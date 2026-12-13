@@ -5,7 +5,10 @@ import os
 import re
 import secrets
 import smtplib
+import ssl
 import time
+import urllib.error
+import urllib.request
 from datetime import date, timedelta
 from email.message import EmailMessage
 from functools import wraps
@@ -253,21 +256,85 @@ def recommend(u, gap, group, budget, prefs):
                  emoji=f["emoji"], img=food_img(f["id"]), fav=f["id"] in favs) for f in pool], note
 
 
-def send_otp_email(email, code):
-    host = os.environ.get("SMTP_HOST")
-    if not host:
-        app.logger.warning("OTP for %s is %s (SMTP not configured)", email, code)
+def _post_json(url, payload, headers=None):
+    hdrs = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "NutritionHeal/1.0"}
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=hdrs, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.status, resp.read().decode("utf-8", errors="replace")
+
+
+def send_otp_email(email, code, title="Verify your email"):
+    subject = f"NutritionHeal - {title}"
+    text = f"Your NutritionHeal OTP is {code}. It expires in 10 minutes. Do not share it with anyone."
+    html = (
+        '<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;border:1px solid #e0e0e0;border-radius:12px">'
+        '<h2 style="color:#188a1c;margin:0 0 8px">NutritionHeal</h2>'
+        f'<p style="margin:0 0 16px;color:#333">{title}</p>'
+        '<p style="margin:0 0 8px;color:#333">Your OTP is:</p>'
+        f'<div style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#188a1c;margin-bottom:16px">{code}</div>'
+        '<p style="color:#666;font-size:13px">Valid for 10 minutes. Do not share this OTP with anyone.</p></div>'
+    )
+    sender = os.environ.get("SMTP_FROM") or os.environ.get("EMAIL_FROM") or os.environ.get("SMTP_USER") or "NutritionHeal <no-reply@example.com>"
+
+    # 1. HTTPS Webhook (e.g. Google Apps Script Web App) - works over port 443 on Render Free Tier
+    webhook = os.environ.get("EMAIL_WEBHOOK_URL", "").strip()
+    if webhook:
+        _post_json(webhook, {"to": email, "subject": subject, "text": text, "html": html})
         return
+
+    # 2. Brevo HTTPS API (300 free/day over port 443)
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip()
+    if brevo_key:
+        from_email = os.environ.get("SMTP_USER") or "teamnutritionheal@gmail.com"
+        _post_json("https://api.brevo.com/v3/smtp/email", {
+            "sender": {"name": "NutritionHeal", "email": from_email},
+            "to": [{"email": email}],
+            "subject": subject,
+            "textContent": text,
+            "htmlContent": html,
+        }, {"api-key": brevo_key})
+        return
+
+    # 3. Resend HTTPS API (over port 443)
+    resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+    if resend_key:
+        _post_json("https://api.resend.com/emails", {
+            "from": sender, "to": [email], "subject": subject, "text": text, "html": html,
+        }, {"Authorization": f"Bearer {resend_key}"})
+        return
+
+    # 4. Standard SMTP (local / paid plans; Render Free Tier blocks ports 465 and 587)
+    host = os.environ.get("SMTP_HOST", "").strip()
+    user = os.environ.get("SMTP_USER", "").strip()
+    pw = (os.environ.get("SMTP_PASSWORD") or os.environ.get("SMTP_PASS") or "").replace(" ", "").strip()
+    if not host or not user or not pw:
+        if SHOW_OTP:
+            app.logger.warning("OTP for %s is %s (email provider not configured)", email, code)
+            return
+        raise RuntimeError("Email not configured. Set EMAIL_WEBHOOK_URL or BREVO_API_KEY (HTTPS) on Render Free Tier.")
+
     msg = EmailMessage()
-    msg["Subject"], msg["To"] = "Your NutritionHeal verification code", email
-    msg["From"] = os.environ.get("SMTP_FROM") or os.environ.get("EMAIL_FROM") or "NutritionHeal <no-reply@example.com>"
-    msg.set_content("Your NutritionHeal code is %s. It expires in 10 minutes." % code)
-    pw = (os.environ.get("SMTP_PASSWORD") or os.environ.get("SMTP_PASS") or "").replace(" ", "")
-    with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", 587)), timeout=15) as s:
-        s.starttls()
-        if os.environ.get("SMTP_USER"):
-            s.login(os.environ["SMTP_USER"], pw)
-        s.send_message(msg)
+    msg["Subject"], msg["To"], msg["From"] = subject, email, sender
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
+    port = int(os.environ.get("SMTP_PORT", 587))
+    ctx = ssl.create_default_context()
+    try:
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, context=ctx, timeout=8) as s:
+                s.login(user, pw)
+                s.send_message(msg)
+        else:
+            with smtplib.SMTP(host, port, timeout=8) as s:
+                s.ehlo()
+                s.starttls(context=ctx)
+                s.ehlo()
+                s.login(user, pw)
+                s.send_message(msg)
+    except OSError as exc:
+        raise RuntimeError("SMTP port blocked or unreachable (Render Free Tier blocks ports 587/465). Use EMAIL_WEBHOOK_URL or BREVO_API_KEY over HTTPS.") from exc
 
 
 def hash_code(email, code):
@@ -354,10 +421,12 @@ def send_otp():
     run("REPLACE INTO otps(email, code_hash, expires_at, sent_at, attempts) VALUES(?,?,?,?,0)",
         (email, hash_code(email, code), time.time() + 600, time.time()))
     try:
-        send_otp_email(email, code)
+        send_otp_email(email, code, "Verify your email")
     except Exception as exc:  # noqa: BLE001
         app.logger.error("OTP email failed: %s", exc)
-        msg = "Could not send the email. Try again later."
+        if SHOW_OTP:
+            return jsonify(ok=True, success=True, message=f"Verification code generated for {email}.", dev_otp=code)
+        msg = str(exc) if "Render Free Tier" in str(exc) or "not configured" in str(exc) else "Could not send the email. Try again later."
         return jsonify(success=False, error=msg, message=msg), 502
     resp = {"ok": True, "success": True, "message": f"OTP sent to {email}. It is valid for 10 minutes."}
     if SHOW_OTP:
@@ -426,15 +495,24 @@ def forgot_password():
     email = str(body().get("email", "")).strip().lower()
     if not EMAIL_RE.match(email):
         return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    dev_otp = None
     if q1("SELECT 1 FROM users WHERE email=?", (email,)):
         code = "%06d" % secrets.randbelow(10 ** 6)
         run("REPLACE INTO otps(email, code_hash, expires_at, sent_at, attempts) VALUES(?,?,?,?,0)",
             (email, hash_code(email, code), time.time() + 600, time.time()))
         try:
-            send_otp_email(email, code)
+            send_otp_email(email, code, "Reset your password")
         except Exception as exc:  # noqa: BLE001
             app.logger.error("Reset email failed: %s", exc)
-    return jsonify(ok=True, success=True, message="If this email is registered, an OTP has been sent to it.")
+            if not SHOW_OTP:
+                msg = str(exc) if "Render Free Tier" in str(exc) or "not configured" in str(exc) else "Could not send reset email."
+                return jsonify(success=False, error=msg, message=msg), 502
+        if SHOW_OTP:
+            dev_otp = code
+    resp = {"ok": True, "success": True, "message": "If this email is registered, an OTP has been sent to it."}
+    if dev_otp:
+        resp["dev_otp"] = dev_otp
+    return jsonify(resp)
 
 
 @app.post("/api/auth/bridge")

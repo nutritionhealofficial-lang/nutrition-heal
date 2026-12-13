@@ -142,7 +142,8 @@ $('#sSend').onclick = async ()=>{
   btn.disabled = true; btn.textContent = 'Sending...';
   try{
     const r = await authApi('/send-otp', {email: $('#sEmail').value.trim()});
-    setStatus(msgEl, r.message || 'OTP sent.', false);
+    const note = (r.message || 'OTP sent.') + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
+    setStatus(msgEl, note, false);
     startOtpCountdown(btn, 60, 'Send OTP');
   }catch(e){
     setStatus(msgEl, e.message, true);
@@ -162,7 +163,9 @@ $('#sGo').onclick = ()=>busy($('#sGo'), async()=>{
       rememberMe: rem
     });
     setStatus(errEl, r.message || 'Account created.', false);
-    await api('/api/auth/bridge', {email: r.user.email, profileCompleted: false, rememberMe: rem});
+    if (!getAuthBase().startsWith('/')) {
+      await api('/api/auth/bridge', {email: r.user.email, profileCompleted: false, rememberMe: rem});
+    }
     location = '/onboarding';
   }catch(e){
     setStatus(errEl, e.message, true);
@@ -180,7 +183,9 @@ $('#lGo').onclick = ()=>busy($('#lGo'), async()=>{
     });
     setStatus(errEl, r.message || 'Login successful.', false);
     const done = !!(r.user && r.user.profileCompleted);
-    await api('/api/auth/bridge', {email: r.user.email, profileCompleted: done, rememberMe: rem});
+    if (!getAuthBase().startsWith('/')) {
+      await api('/api/auth/bridge', {email: r.user.email, profileCompleted: done, rememberMe: rem});
+    }
     location = done ? '/dashboard' : '/onboarding';
   }catch(e){
     setStatus(errEl, e.message, true);
@@ -193,7 +198,8 @@ $('#rSend').onclick = async ()=>{
   btn.disabled = true; btn.textContent = 'Sending...';
   try{
     const r = await authApi('/forgot-password', {email: $('#rEmail').value.trim()});
-    setStatus(msgEl, r.message || 'OTP sent if registered.', false);
+    const note = (r.message || 'OTP sent if registered.') + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
+    setStatus(msgEl, note, false);
     startOtpCountdown(btn, 60, 'Send OTP');
   }catch(e){
     setStatus(msgEl, e.message, true);
