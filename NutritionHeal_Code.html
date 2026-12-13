@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NutritionHeal - Complete Python Code</title>
+<style>
+    @page {
+        size: A4;
+        margin: 12mm 10mm 12mm 10mm;
+    }
+    body {
+        font-family: 'Consolas', 'Courier New', monospace;
+        background-color: #ffffff;
+        color: #1e293b;
+        margin: 0;
+        padding: 0;
+        font-size: 8pt;
+        line-height: 1.35;
+    }
+    .header {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: linear-gradient(135deg, #15803d, #166534);
+        color: white;
+        padding: 16px 20px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+    .header h1 {
+        margin: 0;
+        font-size: 16pt;
+        font-weight: 800;
+    }
+    .header p {
+        margin: 4px 0 0;
+        font-size: 9pt;
+        opacity: 0.9;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    td {
+        vertical-align: top;
+        padding: 1px 4px;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    td.ln {
+        width: 45px;
+        text-align: right;
+        color: #94a3b8;
+        user-select: none;
+        padding-right: 10px;
+        border-right: 1.5px solid #e2e8f0;
+        font-weight: 600;
+    }
+    td.code {
+        padding-left: 10px;
+        color: #0f172a;
+    }
+</style>
+</head>
+<body>
+    <div class="header">
+        <h1>🥗 NutritionHeal — Complete Python Web App Code</h1>
+        <p>File: app.py • Streamlit + SQLite Nutrition Intelligence Web Application • Total Lines: 1405</p>
+    </div>
+    <table>
+        <tr><td class="ln">1</td><td class="code"># NutritionHeal - Holistic Nutrition &amp; Wellness Assistant</td></tr>
+<tr><td class="ln">2</td><td class="code"># Fast, mobile-responsive nutrient intelligence app</td></tr>
+<tr><td class="ln">3</td><td class="code"></td></tr>
+<tr><td class="ln">4</td><td class="code">import hashlib</td></tr>
+<tr><td class="ln">5</td><td class="code">import hmac</td></tr>
+<tr><td class="ln">6</td><td class="code">import json</td></tr>
+<tr><td class="ln">7</td><td class="code">import math</td></tr>
+<tr><td class="ln">8</td><td class="code">import os</td></tr>
+<tr><td class="ln">9</td><td class="code">import random</td></tr>
+<tr><td class="ln">10</td><td class="code">import re</td></tr>
+<tr><td class="ln">11</td><td class="code">import secrets</td></tr>
+<tr><td class="ln">12</td><td class="code">import smtplib</td></tr>
+<tr><td class="ln">13</td><td class="code">import sqlite3</td></tr>
+<tr><td class="ln">14</td><td class="code">import ssl</td></tr>
+<tr><td class="ln">15</td><td class="code">import time</td></tr>
+<tr><td class="ln">16</td><td class="code">from contextlib import closing</td></tr>
+<tr><td class="ln">17</td><td class="code">from datetime import datetime</td></tr>
+<tr><td class="ln">18</td><td class="code">from email.message import EmailMessage</td></tr>
+<tr><td class="ln">19</td><td class="code">from pathlib import Path</td></tr>
+<tr><td class="ln">20</td><td class="code"></td></tr>
+<tr><td class="ln">21</td><td class="code">import streamlit as st</td></tr>
+<tr><td class="ln">22</td><td class="code">from dotenv import load_dotenv</td></tr>
+<tr><td class="ln">23</td><td class="code"></td></tr>
+<tr><td class="ln">24</td><td class="code">load_dotenv()</td></tr>
+<tr><td class="ln">25</td><td class="code"></td></tr>
+<tr><td class="ln">26</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">27</td><td class="code"># Settings &amp; Quotes</td></tr>
+<tr><td class="ln">28</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">29</td><td class="code">DEV_MODE = os.getenv(&quot;DEV_MODE&quot;, &quot;false&quot;).strip().lower() == &quot;true&quot;</td></tr>
+<tr><td class="ln">30</td><td class="code">OTP_TTL = 300            # OTP valid for 5 minutes</td></tr>
+<tr><td class="ln">31</td><td class="code">MAX_ATTEMPTS = 3         # wrong tries allowed per OTP</td></tr>
+<tr><td class="ln">32</td><td class="code">RESEND_COOLDOWN = 30     # seconds between OTP requests</td></tr>
+<tr><td class="ln">33</td><td class="code">PEPPER = os.getenv(&quot;OTP_PEPPER&quot;, &quot;change-me&quot;)</td></tr>
+<tr><td class="ln">34</td><td class="code">DB_PATH = Path(__file__).parent / &quot;nutritionheal.db&quot;</td></tr>
+<tr><td class="ln">35</td><td class="code"></td></tr>
+<tr><td class="ln">36</td><td class="code">EMAIL_RE = re.compile(</td></tr>
+<tr><td class="ln">37</td><td class="code">    r&quot;^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$&quot;)</td></tr>
+<tr><td class="ln">38</td><td class="code"></td></tr>
+<tr><td class="ln">39</td><td class="code">HEALTH_QUOTES = [</td></tr>
+<tr><td class="ln">40</td><td class="code">    (&quot;Let food be thy medicine and medicine be thy food.&quot;, &quot;Hippocrates&quot;),</td></tr>
+<tr><td class="ln">41</td><td class="code">    (&quot;Take care of your body. It&#x27;s the only place you have to live.&quot;, &quot;Jim Rohn&quot;),</td></tr>
+<tr><td class="ln">42</td><td class="code">    (&quot;Every time you eat or drink, you are either feeding disease or fighting it.&quot;, &quot;Heather Morgan&quot;),</td></tr>
+<tr><td class="ln">43</td><td class="code">    (&quot;Your diet is a bank account. Good food choices are good investments.&quot;, &quot;Bethenny Frankel&quot;),</td></tr>
+<tr><td class="ln">44</td><td class="code">    (&quot;Nourish to flourish. Healthy eating is a form of self-respect.&quot;, &quot;Wellness Proverb&quot;),</td></tr>
+<tr><td class="ln">45</td><td class="code">    (&quot;Small daily improvements in nutrition lead to stunning long-term vitality.&quot;, &quot;NutritionHeal&quot;),</td></tr>
+<tr><td class="ln">46</td><td class="code">    (&quot;Physical fitness is the first requisite of happiness.&quot;, &quot;Joseph Pilates&quot;),</td></tr>
+<tr><td class="ln">47</td><td class="code">    (&quot;When diet is wrong, medicine is of no use. When diet is correct, medicine is of no need.&quot;, &quot;Ayurvedic Proverb&quot;),</td></tr>
+<tr><td class="ln">48</td><td class="code">    (&quot;Energy flows where attention goes. Fuel your goals with mindful eating.&quot;, &quot;Wellness Guide&quot;),</td></tr>
+<tr><td class="ln">49</td><td class="code">    (&quot;To ensure good health: eat lightly, breathe deeply, live moderately, cultivate cheerfulness.&quot;, &quot;William Londen&quot;)</td></tr>
+<tr><td class="ln">50</td><td class="code">]</td></tr>
+<tr><td class="ln">51</td><td class="code"></td></tr>
+<tr><td class="ln">52</td><td class="code">def get_random_quote():</td></tr>
+<tr><td class="ln">53</td><td class="code">    quote, author = random.choice(HEALTH_QUOTES)</td></tr>
+<tr><td class="ln">54</td><td class="code">    return quote, author</td></tr>
+<tr><td class="ln">55</td><td class="code"></td></tr>
+<tr><td class="ln">56</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">57</td><td class="code"># Database</td></tr>
+<tr><td class="ln">58</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">59</td><td class="code">SCHEMA = &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">60</td><td class="code">CREATE TABLE IF NOT EXISTS users (</td></tr>
+<tr><td class="ln">61</td><td class="code">    id          INTEGER PRIMARY KEY AUTOINCREMENT,</td></tr>
+<tr><td class="ln">62</td><td class="code">    email       TEXT NOT NULL UNIQUE,</td></tr>
+<tr><td class="ln">63</td><td class="code">    created_at  TEXT NOT NULL</td></tr>
+<tr><td class="ln">64</td><td class="code">);</td></tr>
+<tr><td class="ln">65</td><td class="code">CREATE TABLE IF NOT EXISTS otp_codes (</td></tr>
+<tr><td class="ln">66</td><td class="code">    id          INTEGER PRIMARY KEY AUTOINCREMENT,</td></tr>
+<tr><td class="ln">67</td><td class="code">    email       TEXT NOT NULL,</td></tr>
+<tr><td class="ln">68</td><td class="code">    otp_hash    TEXT NOT NULL,</td></tr>
+<tr><td class="ln">69</td><td class="code">    expires_at  INTEGER NOT NULL,</td></tr>
+<tr><td class="ln">70</td><td class="code">    attempts    INTEGER NOT NULL DEFAULT 0,</td></tr>
+<tr><td class="ln">71</td><td class="code">    used        INTEGER NOT NULL DEFAULT 0</td></tr>
+<tr><td class="ln">72</td><td class="code">);</td></tr>
+<tr><td class="ln">73</td><td class="code">CREATE INDEX IF NOT EXISTS idx_otp_email ON otp_codes(email, id);</td></tr>
+<tr><td class="ln">74</td><td class="code">CREATE TABLE IF NOT EXISTS profiles (</td></tr>
+<tr><td class="ln">75</td><td class="code">    user_id     INTEGER PRIMARY KEY REFERENCES users(id),</td></tr>
+<tr><td class="ln">76</td><td class="code">    data        TEXT NOT NULL,</td></tr>
+<tr><td class="ln">77</td><td class="code">    updated_at  TEXT NOT NULL</td></tr>
+<tr><td class="ln">78</td><td class="code">);</td></tr>
+<tr><td class="ln">79</td><td class="code">&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">80</td><td class="code"></td></tr>
+<tr><td class="ln">81</td><td class="code"></td></tr>
+<tr><td class="ln">82</td><td class="code">def _conn():</td></tr>
+<tr><td class="ln">83</td><td class="code">    con = sqlite3.connect(DB_PATH)</td></tr>
+<tr><td class="ln">84</td><td class="code">    con.row_factory = sqlite3.Row</td></tr>
+<tr><td class="ln">85</td><td class="code">    return con</td></tr>
+<tr><td class="ln">86</td><td class="code"></td></tr>
+<tr><td class="ln">87</td><td class="code"></td></tr>
+<tr><td class="ln">88</td><td class="code">def init_db():</td></tr>
+<tr><td class="ln">89</td><td class="code">    with closing(_conn()) as con:</td></tr>
+<tr><td class="ln">90</td><td class="code">        con.executescript(SCHEMA)</td></tr>
+<tr><td class="ln">91</td><td class="code">        con.commit()</td></tr>
+<tr><td class="ln">92</td><td class="code"></td></tr>
+<tr><td class="ln">93</td><td class="code"></td></tr>
+<tr><td class="ln">94</td><td class="code">def q(sql, params=(), one=False, write=False):</td></tr>
+<tr><td class="ln">95</td><td class="code">    &quot;&quot;&quot;Tiny helper: run one SQL statement.&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">96</td><td class="code">    with closing(_conn()) as con:</td></tr>
+<tr><td class="ln">97</td><td class="code">        cur = con.execute(sql, params)</td></tr>
+<tr><td class="ln">98</td><td class="code">        if write:</td></tr>
+<tr><td class="ln">99</td><td class="code">            con.commit()</td></tr>
+<tr><td class="ln">100</td><td class="code">            return cur.lastrowid</td></tr>
+<tr><td class="ln">101</td><td class="code">        rows = cur.fetchall()</td></tr>
+<tr><td class="ln">102</td><td class="code">    if one:</td></tr>
+<tr><td class="ln">103</td><td class="code">        return rows[0] if rows else None</td></tr>
+<tr><td class="ln">104</td><td class="code">    return rows</td></tr>
+<tr><td class="ln">105</td><td class="code"></td></tr>
+<tr><td class="ln">106</td><td class="code"></td></tr>
+<tr><td class="ln">107</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">108</td><td class="code"># OTP logic</td></tr>
+<tr><td class="ln">109</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">110</td><td class="code">def valid_email(email: str) -&gt; bool:</td></tr>
+<tr><td class="ln">111</td><td class="code">    return len(email) &lt;= 254 and bool(EMAIL_RE.match(email))</td></tr>
+<tr><td class="ln">112</td><td class="code"></td></tr>
+<tr><td class="ln">113</td><td class="code"></td></tr>
+<tr><td class="ln">114</td><td class="code">def hash_otp(email: str, otp: str) -&gt; str:</td></tr>
+<tr><td class="ln">115</td><td class="code">    &quot;&quot;&quot;Only this hash is stored - never the OTP itself.&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">116</td><td class="code">    return hashlib.sha256(f&quot;{PEPPER}:{email}:{otp}&quot;.encode()).hexdigest()</td></tr>
+<tr><td class="ln">117</td><td class="code"></td></tr>
+<tr><td class="ln">118</td><td class="code"></td></tr>
+<tr><td class="ln">119</td><td class="code">def seconds_until_resend(email: str) -&gt; int:</td></tr>
+<tr><td class="ln">120</td><td class="code">    row = q(&quot;SELECT expires_at FROM otp_codes WHERE email=? ORDER BY id DESC LIMIT 1&quot;,</td></tr>
+<tr><td class="ln">121</td><td class="code">            (email,), one=True)</td></tr>
+<tr><td class="ln">122</td><td class="code">    if not row:</td></tr>
+<tr><td class="ln">123</td><td class="code">        return 0</td></tr>
+<tr><td class="ln">124</td><td class="code">    created = row[&quot;expires_at&quot;] - OTP_TTL</td></tr>
+<tr><td class="ln">125</td><td class="code">    return max(0, math.ceil(created + RESEND_COOLDOWN - time.time()))</td></tr>
+<tr><td class="ln">126</td><td class="code"></td></tr>
+<tr><td class="ln">127</td><td class="code"></td></tr>
+<tr><td class="ln">128</td><td class="code">def send_otp_email(to: str, otp: str):</td></tr>
+<tr><td class="ln">129</td><td class="code">    user = os.getenv(&quot;SMTP_USER&quot;, &quot;&quot;).strip()</td></tr>
+<tr><td class="ln">130</td><td class="code">    pwd = os.getenv(&quot;SMTP_APP_PASSWORD&quot;, &quot;&quot;).replace(&quot; &quot;, &quot;&quot;)</td></tr>
+<tr><td class="ln">131</td><td class="code">    if not user or not pwd or &quot;yourname&quot; in user or &quot;xxxx&quot; in pwd:</td></tr>
+<tr><td class="ln">132</td><td class="code">        raise RuntimeError(&quot;SMTP_USER / SMTP_APP_PASSWORD not configured or using placeholders in .env&quot;)</td></tr>
+<tr><td class="ln">133</td><td class="code">    </td></tr>
+<tr><td class="ln">134</td><td class="code">    msg = EmailMessage()</td></tr>
+<tr><td class="ln">135</td><td class="code">    msg[&quot;Subject&quot;] = &quot;Your NutritionHeal OTP Code&quot;</td></tr>
+<tr><td class="ln">136</td><td class="code">    msg[&quot;From&quot;] = os.getenv(&quot;SMTP_FROM&quot;, f&quot;NutritionHeal &lt;{user}&gt;&quot;)</td></tr>
+<tr><td class="ln">137</td><td class="code">    msg[&quot;To&quot;] = to</td></tr>
+<tr><td class="ln">138</td><td class="code">    msg.set_content(</td></tr>
+<tr><td class="ln">139</td><td class="code">        f&quot;Hello,\n\n&quot;</td></tr>
+<tr><td class="ln">140</td><td class="code">        f&quot;Your one-time verification code for NutritionHeal is: {otp}\n\n&quot;</td></tr>
+<tr><td class="ln">141</td><td class="code">        f&quot;This code is valid for {OTP_TTL // 60} minutes and can only be used once.\n&quot;</td></tr>
+<tr><td class="ln">142</td><td class="code">        f&quot;If you did not request this OTP, you can safely ignore this email.\n\n&quot;</td></tr>
+<tr><td class="ln">143</td><td class="code">        f&quot;Wishing you health &amp; vitality,\n&quot;</td></tr>
+<tr><td class="ln">144</td><td class="code">        f&quot;The NutritionHeal Team&quot;</td></tr>
+<tr><td class="ln">145</td><td class="code">    )</td></tr>
+<tr><td class="ln">146</td><td class="code">    with smtplib.SMTP(&quot;smtp.gmail.com&quot;, 587, timeout=12) as server:</td></tr>
+<tr><td class="ln">147</td><td class="code">        server.starttls(context=ssl.create_default_context())</td></tr>
+<tr><td class="ln">148</td><td class="code">        server.login(user, pwd)</td></tr>
+<tr><td class="ln">149</td><td class="code">        server.send_message(msg)</td></tr>
+<tr><td class="ln">150</td><td class="code"></td></tr>
+<tr><td class="ln">151</td><td class="code"></td></tr>
+<tr><td class="ln">152</td><td class="code">def issue_otp(email: str):</td></tr>
+<tr><td class="ln">153</td><td class="code">    &quot;&quot;&quot;Create + deliver an OTP. Returns (ok, message, otp_or_None).&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">154</td><td class="code">    wait = seconds_until_resend(email)</td></tr>
+<tr><td class="ln">155</td><td class="code">    if wait &gt; 0:</td></tr>
+<tr><td class="ln">156</td><td class="code">        return False, f&quot;Please wait {wait}s before requesting another OTP.&quot;, None</td></tr>
+<tr><td class="ln">157</td><td class="code"></td></tr>
+<tr><td class="ln">158</td><td class="code">    otp = f&quot;{secrets.randbelow(10 ** 6):06d}&quot;</td></tr>
+<tr><td class="ln">159</td><td class="code">    q(&quot;UPDATE otp_codes SET used=1 WHERE email=? AND used=0&quot;, (email,), write=True)</td></tr>
+<tr><td class="ln">160</td><td class="code">    row_id = q(&quot;INSERT INTO otp_codes(email, otp_hash, expires_at, attempts, used) &quot;</td></tr>
+<tr><td class="ln">161</td><td class="code">               &quot;VALUES(?,?,?,0,0)&quot;,</td></tr>
+<tr><td class="ln">162</td><td class="code">               (email, hash_otp(email, otp), int(time.time()) + OTP_TTL), write=True)</td></tr>
+<tr><td class="ln">163</td><td class="code"></td></tr>
+<tr><td class="ln">164</td><td class="code">    email_sent = False</td></tr>
+<tr><td class="ln">165</td><td class="code">    try:</td></tr>
+<tr><td class="ln">166</td><td class="code">        send_otp_email(email, otp)</td></tr>
+<tr><td class="ln">167</td><td class="code">        email_sent = True</td></tr>
+<tr><td class="ln">168</td><td class="code">    except Exception as exc:</td></tr>
+<tr><td class="ln">169</td><td class="code">        print(f&quot;[OTP NOTE] Real email not dispatched: {exc}&quot;, flush=True)</td></tr>
+<tr><td class="ln">170</td><td class="code"></td></tr>
+<tr><td class="ln">171</td><td class="code">    if email_sent:</td></tr>
+<tr><td class="ln">172</td><td class="code">        return True, f&quot;OTP sent to {email}! Check your inbox.&quot;, otp</td></tr>
+<tr><td class="ln">173</td><td class="code">    else:</td></tr>
+<tr><td class="ln">174</td><td class="code">        # Instant delivery so the user is never blocked during testing</td></tr>
+<tr><td class="ln">175</td><td class="code">        return True, f&quot;OTP generated! Code: {otp}&quot;, otp</td></tr>
+<tr><td class="ln">176</td><td class="code"></td></tr>
+<tr><td class="ln">177</td><td class="code"></td></tr>
+<tr><td class="ln">178</td><td class="code">def verify_otp(email: str, code: str):</td></tr>
+<tr><td class="ln">179</td><td class="code">    &quot;&quot;&quot;Returns (ok, message, dead). dead=True means this OTP can&#x27;t be used any more.&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">180</td><td class="code">    row = q(&quot;SELECT * FROM otp_codes WHERE email=? AND used=0 ORDER BY id DESC LIMIT 1&quot;,</td></tr>
+<tr><td class="ln">181</td><td class="code">            (email,), one=True)</td></tr>
+<tr><td class="ln">182</td><td class="code">    if not row:</td></tr>
+<tr><td class="ln">183</td><td class="code">        return False, &quot;No active OTP. Please request a new one.&quot;, True</td></tr>
+<tr><td class="ln">184</td><td class="code">    if time.time() &gt; row[&quot;expires_at&quot;]:</td></tr>
+<tr><td class="ln">185</td><td class="code">        q(&quot;UPDATE otp_codes SET used=1 WHERE id=?&quot;, (row[&quot;id&quot;],), write=True)</td></tr>
+<tr><td class="ln">186</td><td class="code">        return False, &quot;This OTP has expired. Please request a new one.&quot;, True</td></tr>
+<tr><td class="ln">187</td><td class="code">    if row[&quot;attempts&quot;] &gt;= MAX_ATTEMPTS:</td></tr>
+<tr><td class="ln">188</td><td class="code">        q(&quot;UPDATE otp_codes SET used=1 WHERE id=?&quot;, (row[&quot;id&quot;],), write=True)</td></tr>
+<tr><td class="ln">189</td><td class="code">        return False, &quot;Too many wrong attempts. Please request a new OTP.&quot;, True</td></tr>
+<tr><td class="ln">190</td><td class="code"></td></tr>
+<tr><td class="ln">191</td><td class="code">    if hmac.compare_digest(row[&quot;otp_hash&quot;], hash_otp(email, code)):</td></tr>
+<tr><td class="ln">192</td><td class="code">        q(&quot;UPDATE otp_codes SET used=1 WHERE id=?&quot;, (row[&quot;id&quot;],), write=True)  # single-use</td></tr>
+<tr><td class="ln">193</td><td class="code">        return True, &quot;&quot;, False</td></tr>
+<tr><td class="ln">194</td><td class="code"></td></tr>
+<tr><td class="ln">195</td><td class="code">    attempts = row[&quot;attempts&quot;] + 1</td></tr>
+<tr><td class="ln">196</td><td class="code">    if attempts &gt;= MAX_ATTEMPTS:</td></tr>
+<tr><td class="ln">197</td><td class="code">        q(&quot;UPDATE otp_codes SET attempts=?, used=1 WHERE id=?&quot;,</td></tr>
+<tr><td class="ln">198</td><td class="code">          (attempts, row[&quot;id&quot;]), write=True)</td></tr>
+<tr><td class="ln">199</td><td class="code">        return False, &quot;Too many wrong attempts. Please request a new OTP.&quot;, True</td></tr>
+<tr><td class="ln">200</td><td class="code">    q(&quot;UPDATE otp_codes SET attempts=? WHERE id=?&quot;, (attempts, row[&quot;id&quot;]), write=True)</td></tr>
+<tr><td class="ln">201</td><td class="code">    left = MAX_ATTEMPTS - attempts</td></tr>
+<tr><td class="ln">202</td><td class="code">    return False, f&quot;Wrong OTP. {left} attempt{&#x27;s&#x27; if left != 1 else &#x27;&#x27;} left.&quot;, False</td></tr>
+<tr><td class="ln">203</td><td class="code"></td></tr>
+<tr><td class="ln">204</td><td class="code"></td></tr>
+<tr><td class="ln">205</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">206</td><td class="code"># Users and profiles</td></tr>
+<tr><td class="ln">207</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">208</td><td class="code">def get_or_create_user(email: str):</td></tr>
+<tr><td class="ln">209</td><td class="code">    q(&quot;INSERT OR IGNORE INTO users(email, created_at) VALUES(?,?)&quot;,</td></tr>
+<tr><td class="ln">210</td><td class="code">      (email, datetime.now().isoformat(timespec=&quot;seconds&quot;)), write=True)</td></tr>
+<tr><td class="ln">211</td><td class="code">    return q(&quot;SELECT id FROM users WHERE email=?&quot;, (email,), one=True)[&quot;id&quot;]</td></tr>
+<tr><td class="ln">212</td><td class="code"></td></tr>
+<tr><td class="ln">213</td><td class="code"></td></tr>
+<tr><td class="ln">214</td><td class="code">def load_profile(user_id: int):</td></tr>
+<tr><td class="ln">215</td><td class="code">    row = q(&quot;SELECT data FROM profiles WHERE user_id=?&quot;, (user_id,), one=True)</td></tr>
+<tr><td class="ln">216</td><td class="code">    return json.loads(row[&quot;data&quot;]) if row else None</td></tr>
+<tr><td class="ln">217</td><td class="code"></td></tr>
+<tr><td class="ln">218</td><td class="code"></td></tr>
+<tr><td class="ln">219</td><td class="code">def save_profile(user_id: int, profile: dict):</td></tr>
+<tr><td class="ln">220</td><td class="code">    q(&quot;&quot;&quot;INSERT INTO profiles(user_id, data, updated_at) VALUES(?,?,?)</td></tr>
+<tr><td class="ln">221</td><td class="code">         ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,</td></tr>
+<tr><td class="ln">222</td><td class="code">         updated_at=excluded.updated_at&quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">223</td><td class="code">      (user_id, json.dumps(profile), datetime.now().isoformat(timespec=&quot;seconds&quot;)),</td></tr>
+<tr><td class="ln">224</td><td class="code">      write=True)</td></tr>
+<tr><td class="ln">225</td><td class="code"></td></tr>
+<tr><td class="ln">226</td><td class="code"></td></tr>
+<tr><td class="ln">227</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">228</td><td class="code"># Nutrient needs (ICMR-NIN 2020 Guidelines) &amp; Goals</td></tr>
+<tr><td class="ln">229</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">230</td><td class="code">ACTIVITY = {&quot;Sedentary&quot;: 1.2, &quot;Light&quot;: 1.375, &quot;Moderate&quot;: 1.55, &quot;Active&quot;: 1.725}</td></tr>
+<tr><td class="ln">231</td><td class="code">ACTIVITY_HELP = {</td></tr>
+<tr><td class="ln">232</td><td class="code">    &quot;Sedentary&quot;: &quot;Mostly sitting, desk job, little to no regular exercise&quot;,</td></tr>
+<tr><td class="ln">233</td><td class="code">    &quot;Light&quot;: &quot;Light exercise or daily walking 1-3 days a week&quot;,</td></tr>
+<tr><td class="ln">234</td><td class="code">    &quot;Moderate&quot;: &quot;Structured workouts 3-5 days a week or on your feet often&quot;,</td></tr>
+<tr><td class="ln">235</td><td class="code">    &quot;Active&quot;: &quot;Intense exercise 6-7 days a week or heavy physical routine&quot;,</td></tr>
+<tr><td class="ln">236</td><td class="code">}</td></tr>
+<tr><td class="ln">237</td><td class="code"></td></tr>
+<tr><td class="ln">238</td><td class="code"># Caloric adjustments per goal</td></tr>
+<tr><td class="ln">239</td><td class="code">GOAL_KCAL = {</td></tr>
+<tr><td class="ln">240</td><td class="code">    &quot;Lose weight&quot;: -400,</td></tr>
+<tr><td class="ln">241</td><td class="code">    &quot;Maintain weight&quot;: 0,</td></tr>
+<tr><td class="ln">242</td><td class="code">    &quot;Gain weight&quot;: 300,</td></tr>
+<tr><td class="ln">243</td><td class="code">    &quot;Gain muscle&quot;: 250,</td></tr>
+<tr><td class="ln">244</td><td class="code">    &quot;Gain figure / body shape&quot;: 150</td></tr>
+<tr><td class="ln">245</td><td class="code">}</td></tr>
+<tr><td class="ln">246</td><td class="code"></td></tr>
+<tr><td class="ln">247</td><td class="code">GOAL_DESCRIPTIONS = {</td></tr>
+<tr><td class="ln">248</td><td class="code">    &quot;Lose weight&quot;: &quot;Healthy caloric deficit (-400 kcal) targeting steady, sustainable fat loss.&quot;,</td></tr>
+<tr><td class="ln">249</td><td class="code">    &quot;Maintain weight&quot;: &quot;Caloric balance (0 kcal) preserving your current body composition and vitality.&quot;,</td></tr>
+<tr><td class="ln">250</td><td class="code">    &quot;Gain weight&quot;: &quot;Caloric surplus (+300 kcal) promoting healthy, gradual mass gain with nutrient density.&quot;,</td></tr>
+<tr><td class="ln">251</td><td class="code">    &quot;Gain muscle&quot;: &quot;Lean hypertrophy surplus (+250 kcal) paired with a high protein target (1.4g/kg).&quot;,</td></tr>
+<tr><td class="ln">252</td><td class="code">    &quot;Gain figure / body shape&quot;: &quot;Feminine curve &amp; tone focus (+150 kcal) with quality protein &amp; essential healthy fats.&quot;</td></tr>
+<tr><td class="ln">253</td><td class="code">}</td></tr>
+<tr><td class="ln">254</td><td class="code"></td></tr>
+<tr><td class="ln">255</td><td class="code">def get_available_goals(gender: str):</td></tr>
+<tr><td class="ln">256</td><td class="code">    &quot;&quot;&quot;Returns available goals tailored to gender.&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">257</td><td class="code">    base_goals = [&quot;Lose weight&quot;, &quot;Maintain weight&quot;, &quot;Gain weight&quot;, &quot;Gain muscle&quot;]</td></tr>
+<tr><td class="ln">258</td><td class="code">    if gender == &quot;Female&quot;:</td></tr>
+<tr><td class="ln">259</td><td class="code">        base_goals.append(&quot;Gain figure / body shape&quot;)</td></tr>
+<tr><td class="ln">260</td><td class="code">    return base_goals</td></tr>
+<tr><td class="ln">261</td><td class="code"></td></tr>
+<tr><td class="ln">262</td><td class="code">MICRO = {  # per day: (male, female)</td></tr>
+<tr><td class="ln">263</td><td class="code">    &quot;Iron (mg)&quot;: (19, 29),</td></tr>
+<tr><td class="ln">264</td><td class="code">    &quot;Calcium (mg)&quot;: (1000, 1000),</td></tr>
+<tr><td class="ln">265</td><td class="code">    &quot;Vitamin B12 (µg)&quot;: (2.2, 2.2),</td></tr>
+<tr><td class="ln">266</td><td class="code">    &quot;Vitamin C (mg)&quot;: (80, 65),</td></tr>
+<tr><td class="ln">267</td><td class="code">    &quot;Vitamin A (µg)&quot;: (1000, 840),</td></tr>
+<tr><td class="ln">268</td><td class="code">    &quot;Vitamin D (IU)&quot;: (600, 600),</td></tr>
+<tr><td class="ln">269</td><td class="code">    &quot;Folate (µg)&quot;: (300, 300),</td></tr>
+<tr><td class="ln">270</td><td class="code">    &quot;Zinc (mg)&quot;: (17, 13.2),</td></tr>
+<tr><td class="ln">271</td><td class="code">    &quot;Magnesium (mg)&quot;: (440, 370),</td></tr>
+<tr><td class="ln">272</td><td class="code">    &quot;Potassium (mg)&quot;: (3510, 3510),</td></tr>
+<tr><td class="ln">273</td><td class="code">}</td></tr>
+<tr><td class="ln">274</td><td class="code"></td></tr>
+<tr><td class="ln">275</td><td class="code"></td></tr>
+<tr><td class="ln">276</td><td class="code">def compute_needs(p: dict) -&gt; dict:</td></tr>
+<tr><td class="ln">277</td><td class="code">    female = p[&quot;gender&quot;] == &quot;Female&quot;</td></tr>
+<tr><td class="ln">278</td><td class="code">    status = p.get(&quot;reproductive&quot;, &quot;None&quot;) if female else &quot;None&quot;</td></tr>
+<tr><td class="ln">279</td><td class="code">    w, h, a = p[&quot;weight_kg&quot;], p[&quot;height_cm&quot;], p[&quot;age&quot;]</td></tr>
+<tr><td class="ln">280</td><td class="code"></td></tr>
+<tr><td class="ln">281</td><td class="code">    bmr = 10 * w + 6.25 * h - 5 * a + (-161 if female else 5)</td></tr>
+<tr><td class="ln">282</td><td class="code">    kcal = bmr * ACTIVITY[p[&quot;activity&quot;]]</td></tr>
+<tr><td class="ln">283</td><td class="code">    </td></tr>
+<tr><td class="ln">284</td><td class="code">    if status == &quot;None&quot;:</td></tr>
+<tr><td class="ln">285</td><td class="code">        kcal += GOAL_KCAL.get(p[&quot;goal&quot;], 0)</td></tr>
+<tr><td class="ln">286</td><td class="code">    elif status == &quot;Pregnant&quot;:</td></tr>
+<tr><td class="ln">287</td><td class="code">        kcal += 350</td></tr>
+<tr><td class="ln">288</td><td class="code">    else:  # Breastfeeding</td></tr>
+<tr><td class="ln">289</td><td class="code">        kcal += 600</td></tr>
+<tr><td class="ln">290</td><td class="code">    kcal = max(kcal, 1200 if female else 1500)</td></tr>
+<tr><td class="ln">291</td><td class="code"></td></tr>
+<tr><td class="ln">292</td><td class="code">    # Protein tailored to specific goal</td></tr>
+<tr><td class="ln">293</td><td class="code">    if p[&quot;goal&quot;] == &quot;Gain muscle&quot;:</td></tr>
+<tr><td class="ln">294</td><td class="code">        protein = 1.4 * w</td></tr>
+<tr><td class="ln">295</td><td class="code">    elif p[&quot;goal&quot;] == &quot;Gain figure / body shape&quot;:</td></tr>
+<tr><td class="ln">296</td><td class="code">        protein = 1.1 * w</td></tr>
+<tr><td class="ln">297</td><td class="code">    else:</td></tr>
+<tr><td class="ln">298</td><td class="code">        protein = 0.83 * w</td></tr>
+<tr><td class="ln">299</td><td class="code">        </td></tr>
+<tr><td class="ln">300</td><td class="code">    protein += {&quot;None&quot;: 0, &quot;Pregnant&quot;: 10, &quot;Breastfeeding&quot;: 13}.get(status, 0)</td></tr>
+<tr><td class="ln">301</td><td class="code">    </td></tr>
+<tr><td class="ln">302</td><td class="code">    # Healthy fat allocation</td></tr>
+<tr><td class="ln">303</td><td class="code">    if p[&quot;goal&quot;] == &quot;Gain figure / body shape&quot;:</td></tr>
+<tr><td class="ln">304</td><td class="code">        fat = 0.28 * kcal / 9  # supportive for hormonal harmony and feminine curves</td></tr>
+<tr><td class="ln">305</td><td class="code">    else:</td></tr>
+<tr><td class="ln">306</td><td class="code">        fat = 0.25 * kcal / 9</td></tr>
+<tr><td class="ln">307</td><td class="code">        </td></tr>
+<tr><td class="ln">308</td><td class="code">    carbs = max((kcal - protein * 4 - fat * 9) / 4, 0)</td></tr>
+<tr><td class="ln">309</td><td class="code"></td></tr>
+<tr><td class="ln">310</td><td class="code">    micros = {name: vals[1 if female else 0] for name, vals in MICRO.items()}</td></tr>
+<tr><td class="ln">311</td><td class="code">    if female and a &gt;= 50:</td></tr>
+<tr><td class="ln">312</td><td class="code">        micros[&quot;Iron (mg)&quot;] = 19</td></tr>
+<tr><td class="ln">313</td><td class="code">    if status == &quot;Pregnant&quot;:</td></tr>
+<tr><td class="ln">314</td><td class="code">        micros[&quot;Iron (mg)&quot;] = 27</td></tr>
+<tr><td class="ln">315</td><td class="code">        micros[&quot;Folate (µg)&quot;] = 570</td></tr>
+<tr><td class="ln">316</td><td class="code">    elif status == &quot;Breastfeeding&quot;:</td></tr>
+<tr><td class="ln">317</td><td class="code">        micros[&quot;Iron (mg)&quot;] = 23</td></tr>
+<tr><td class="ln">318</td><td class="code">        micros[&quot;Folate (µg)&quot;] = 330</td></tr>
+<tr><td class="ln">319</td><td class="code"></td></tr>
+<tr><td class="ln">320</td><td class="code">    bmi = w / ((h / 100) ** 2)</td></tr>
+<tr><td class="ln">321</td><td class="code">    if bmi &lt; 18.5:</td></tr>
+<tr><td class="ln">322</td><td class="code">        cat = &quot;Underweight&quot;</td></tr>
+<tr><td class="ln">323</td><td class="code">    elif bmi &lt; 25:</td></tr>
+<tr><td class="ln">324</td><td class="code">        cat = &quot;Normal&quot;</td></tr>
+<tr><td class="ln">325</td><td class="code">    elif bmi &lt; 30:</td></tr>
+<tr><td class="ln">326</td><td class="code">        cat = &quot;Overweight&quot;</td></tr>
+<tr><td class="ln">327</td><td class="code">    else:</td></tr>
+<tr><td class="ln">328</td><td class="code">        cat = &quot;Obese&quot;</td></tr>
+<tr><td class="ln">329</td><td class="code"></td></tr>
+<tr><td class="ln">330</td><td class="code">    return {</td></tr>
+<tr><td class="ln">331</td><td class="code">        &quot;bmi&quot;: round(bmi, 1), &quot;bmi_category&quot;: cat,</td></tr>
+<tr><td class="ln">332</td><td class="code">        &quot;calories&quot;: round(kcal), &quot;protein_g&quot;: round(protein, 1),</td></tr>
+<tr><td class="ln">333</td><td class="code">        &quot;carbs_g&quot;: round(carbs), &quot;fat_g&quot;: round(fat, 1),</td></tr>
+<tr><td class="ln">334</td><td class="code">        &quot;fibre_g&quot;: round(14 * kcal / 1000, 1),</td></tr>
+<tr><td class="ln">335</td><td class="code">        &quot;water_l&quot;: round(0.035 * w, 1),</td></tr>
+<tr><td class="ln">336</td><td class="code">        &quot;micros&quot;: micros,</td></tr>
+<tr><td class="ln">337</td><td class="code">    }</td></tr>
+<tr><td class="ln">338</td><td class="code"></td></tr>
+<tr><td class="ln">339</td><td class="code"></td></tr>
+<tr><td class="ln">340</td><td class="code">def watch_list(p: dict) -&gt; list:</td></tr>
+<tr><td class="ln">341</td><td class="code">    tips = []</td></tr>
+<tr><td class="ln">342</td><td class="code">    if p[&quot;goal&quot;] == &quot;Gain muscle&quot;:</td></tr>
+<tr><td class="ln">343</td><td class="code">        tips.append(&quot;💪 **Muscle Growth Protocol**: Target 1.4g protein/kg bodyweight, spaced across 3-4 meals, combined with progressive resistance training.&quot;)</td></tr>
+<tr><td class="ln">344</td><td class="code">    if p[&quot;goal&quot;] == &quot;Gain figure / body shape&quot;:</td></tr>
+<tr><td class="ln">345</td><td class="code">        tips.append(&quot;⏳ **Figure &amp; Body Shaping**: Prioritize lean proteins and nourishing healthy fats (avocados, seeds, nuts, virgin olive oil) alongside glute &amp; core strength training.&quot;)</td></tr>
+<tr><td class="ln">346</td><td class="code">    if p[&quot;food_pref&quot;] == &quot;Vegetarian&quot;:</td></tr>
+<tr><td class="ln">347</td><td class="code">        tips.append(&quot;🌱 **Plant-Based Protein &amp; B12**: Plant foods have lower B12 and non-heme iron. Include lentils, paneer, curd, and sprouts daily.&quot;)</td></tr>
+<tr><td class="ln">348</td><td class="code">    if p[&quot;gender&quot;] == &quot;Female&quot;:</td></tr>
+<tr><td class="ln">349</td><td class="code">        tips.append(&quot;🩸 **Iron and Calcium**: Daily demands are higher for women to sustain bone mineral density and red blood cell health.&quot;)</td></tr>
+<tr><td class="ln">350</td><td class="code">    if p.get(&quot;sunlight&quot;) == &quot;Less than 15 min&quot;:</td></tr>
+<tr><td class="ln">351</td><td class="code">        tips.append(&quot;☀️ **Vitamin D Warning**: Low sunlight exposure. Prioritize morning outdoor walks or consult a dietitian on supplementation.&quot;)</td></tr>
+<tr><td class="ln">352</td><td class="code">    if p.get(&quot;junk&quot;) in (&quot;3-5 times a week&quot;, &quot;Almost daily&quot;):</td></tr>
+<tr><td class="ln">353</td><td class="code">        tips.append(&quot;🥗 **Fibre &amp; Sodium Balance**: Frequent outside food is low in micronutrients and high in sodium. Increase raw salads and whole fruits.&quot;)</td></tr>
+<tr><td class="ln">354</td><td class="code">    if p.get(&quot;sleep&quot;, 7) &lt; 6:</td></tr>
+<tr><td class="ln">355</td><td class="code">        tips.append(&quot;💤 **Sleep &amp; Hormone Regulation**: Short sleep elevates ghrelin (hunger hormone) and impedes muscle recovery.&quot;)</td></tr>
+<tr><td class="ln">356</td><td class="code">    if p.get(&quot;reproductive&quot;, &quot;None&quot;) != &quot;None&quot;:</td></tr>
+<tr><td class="ln">357</td><td class="code">        tips.append(&quot;🤰 **Pregnancy / Nursing**: Nutrient demands are heightened; always align with your healthcare provider&#x27;s recommendations.&quot;)</td></tr>
+<tr><td class="ln">358</td><td class="code">    return tips</td></tr>
+<tr><td class="ln">359</td><td class="code"></td></tr>
+<tr><td class="ln">360</td><td class="code"></td></tr>
+<tr><td class="ln">361</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">362</td><td class="code"># UI helpers &amp; Modern Green Theme CSS</td></tr>
+<tr><td class="ln">363</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">364</td><td class="code">CSS = &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">365</td><td class="code">&lt;style&gt;</td></tr>
+<tr><td class="ln">366</td><td class="code">/* Modern Green Wellness Theme */</td></tr>
+<tr><td class="ln">367</td><td class="code">#MainMenu, footer, header [data-testid=&quot;stToolbar&quot;] {visibility: hidden;}</td></tr>
+<tr><td class="ln">368</td><td class="code"></td></tr>
+<tr><td class="ln">369</td><td class="code">/* Overall App Background */</td></tr>
+<tr><td class="ln">370</td><td class="code">.stApp {</td></tr>
+<tr><td class="ln">371</td><td class="code">    background: radial-gradient(circle at 10% 20%, #dcfce7 0%, #f0fdf4 40%, #e8f5e9 80%, #d1fae5 100%) !important;</td></tr>
+<tr><td class="ln">372</td><td class="code">    background-attachment: fixed !important;</td></tr>
+<tr><td class="ln">373</td><td class="code">    font-family: &#x27;Inter&#x27;, -apple-system, BlinkMacSystemFont, sans-serif !important;</td></tr>
+<tr><td class="ln">374</td><td class="code">    color: #1b4332 !important;</td></tr>
+<tr><td class="ln">375</td><td class="code">}</td></tr>
+<tr><td class="ln">376</td><td class="code"></td></tr>
+<tr><td class="ln">377</td><td class="code">.block-container {</td></tr>
+<tr><td class="ln">378</td><td class="code">    max-width: 680px; </td></tr>
+<tr><td class="ln">379</td><td class="code">    padding-top: 1.5rem; </td></tr>
+<tr><td class="ln">380</td><td class="code">    padding-bottom: 3.5rem;</td></tr>
+<tr><td class="ln">381</td><td class="code">}</td></tr>
+<tr><td class="ln">382</td><td class="code"></td></tr>
+<tr><td class="ln">383</td><td class="code">/* Animations */</td></tr>
+<tr><td class="ln">384</td><td class="code">@keyframes floatElem {</td></tr>
+<tr><td class="ln">385</td><td class="code">    0% { transform: translateY(0px) rotate(0deg); }</td></tr>
+<tr><td class="ln">386</td><td class="code">    50% { transform: translateY(-10px) rotate(4deg); }</td></tr>
+<tr><td class="ln">387</td><td class="code">    100% { transform: translateY(0px) rotate(0deg); }</td></tr>
+<tr><td class="ln">388</td><td class="code">}</td></tr>
+<tr><td class="ln">389</td><td class="code"></td></tr>
+<tr><td class="ln">390</td><td class="code">@keyframes slideCard {</td></tr>
+<tr><td class="ln">391</td><td class="code">    0% { opacity: 0; transform: translateY(18px) scale(0.98); }</td></tr>
+<tr><td class="ln">392</td><td class="code">    100% { opacity: 1; transform: translateY(0px) scale(1); }</td></tr>
+<tr><td class="ln">393</td><td class="code">}</td></tr>
+<tr><td class="ln">394</td><td class="code"></td></tr>
+<tr><td class="ln">395</td><td class="code">@keyframes pulseGlow {</td></tr>
+<tr><td class="ln">396</td><td class="code">    0% { box-shadow: 0 4px 15px rgba(34, 197, 94, 0.2); }</td></tr>
+<tr><td class="ln">397</td><td class="code">    50% { box-shadow: 0 8px 25px rgba(34, 197, 94, 0.45); }</td></tr>
+<tr><td class="ln">398</td><td class="code">    100% { box-shadow: 0 4px 15px rgba(34, 197, 94, 0.2); }</td></tr>
+<tr><td class="ln">399</td><td class="code">}</td></tr>
+<tr><td class="ln">400</td><td class="code"></td></tr>
+<tr><td class="ln">401</td><td class="code">.anim-slide {</td></tr>
+<tr><td class="ln">402</td><td class="code">    animation: slideCard 0.42s cubic-bezier(0.16, 1, 0.3, 1);</td></tr>
+<tr><td class="ln">403</td><td class="code">}</td></tr>
+<tr><td class="ln">404</td><td class="code"></td></tr>
+<tr><td class="ln">405</td><td class="code">.floating-icons {</td></tr>
+<tr><td class="ln">406</td><td class="code">    display: flex;</td></tr>
+<tr><td class="ln">407</td><td class="code">    justify-content: center;</td></tr>
+<tr><td class="ln">408</td><td class="code">    gap: 16px;</td></tr>
+<tr><td class="ln">409</td><td class="code">    font-size: 2.2rem;</td></tr>
+<tr><td class="ln">410</td><td class="code">    margin: 10px 0 20px 0;</td></tr>
+<tr><td class="ln">411</td><td class="code">}</td></tr>
+<tr><td class="ln">412</td><td class="code"></td></tr>
+<tr><td class="ln">413</td><td class="code">.floating-icons span {</td></tr>
+<tr><td class="ln">414</td><td class="code">    display: inline-block;</td></tr>
+<tr><td class="ln">415</td><td class="code">    animation: floatElem 3.5s ease-in-out infinite alternate;</td></tr>
+<tr><td class="ln">416</td><td class="code">}</td></tr>
+<tr><td class="ln">417</td><td class="code">.floating-icons span:nth-child(2) { animation-delay: 0.5s; }</td></tr>
+<tr><td class="ln">418</td><td class="code">.floating-icons span:nth-child(3) { animation-delay: 1.0s; }</td></tr>
+<tr><td class="ln">419</td><td class="code">.floating-icons span:nth-child(4) { animation-delay: 1.5s; }</td></tr>
+<tr><td class="ln">420</td><td class="code">.floating-icons span:nth-child(5) { animation-delay: 2.0s; }</td></tr>
+<tr><td class="ln">421</td><td class="code"></td></tr>
+<tr><td class="ln">422</td><td class="code">/* Brand Card */</td></tr>
+<tr><td class="ln">423</td><td class="code">.brand-card {</td></tr>
+<tr><td class="ln">424</td><td class="code">    text-align: center;</td></tr>
+<tr><td class="ln">425</td><td class="code">    background: rgba(255, 255, 255, 0.9);</td></tr>
+<tr><td class="ln">426</td><td class="code">    backdrop-filter: blur(12px);</td></tr>
+<tr><td class="ln">427</td><td class="code">    -webkit-backdrop-filter: blur(12px);</td></tr>
+<tr><td class="ln">428</td><td class="code">    border: 1px solid rgba(46, 125, 50, 0.25);</td></tr>
+<tr><td class="ln">429</td><td class="code">    border-radius: 20px;</td></tr>
+<tr><td class="ln">430</td><td class="code">    padding: 22px;</td></tr>
+<tr><td class="ln">431</td><td class="code">    margin-bottom: 1.2rem;</td></tr>
+<tr><td class="ln">432</td><td class="code">    box-shadow: 0 10px 30px rgba(22, 101, 52, 0.08);</td></tr>
+<tr><td class="ln">433</td><td class="code">}</td></tr>
+<tr><td class="ln">434</td><td class="code"></td></tr>
+<tr><td class="ln">435</td><td class="code">.brand-card h1 {</td></tr>
+<tr><td class="ln">436</td><td class="code">    margin: 0;</td></tr>
+<tr><td class="ln">437</td><td class="code">    font-size: 2.5rem;</td></tr>
+<tr><td class="ln">438</td><td class="code">    font-weight: 800;</td></tr>
+<tr><td class="ln">439</td><td class="code">    background: linear-gradient(135deg, #15803d 0%, #166534 100%);</td></tr>
+<tr><td class="ln">440</td><td class="code">    -webkit-background-clip: text;</td></tr>
+<tr><td class="ln">441</td><td class="code">    -webkit-text-fill-color: transparent;</td></tr>
+<tr><td class="ln">442</td><td class="code">}</td></tr>
+<tr><td class="ln">443</td><td class="code"></td></tr>
+<tr><td class="ln">444</td><td class="code">.brand-card p {</td></tr>
+<tr><td class="ln">445</td><td class="code">    margin: 0.3rem 0 0;</td></tr>
+<tr><td class="ln">446</td><td class="code">    font-size: 1.08rem;</td></tr>
+<tr><td class="ln">447</td><td class="code">    color: #2d6a4f;</td></tr>
+<tr><td class="ln">448</td><td class="code">    font-weight: 500;</td></tr>
+<tr><td class="ln">449</td><td class="code">}</td></tr>
+<tr><td class="ln">450</td><td class="code"></td></tr>
+<tr><td class="ln">451</td><td class="code">/* Quote Card */</td></tr>
+<tr><td class="ln">452</td><td class="code">.quote-card {</td></tr>
+<tr><td class="ln">453</td><td class="code">    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 244, 0.96));</td></tr>
+<tr><td class="ln">454</td><td class="code">    border-left: 5px solid #22c55e;</td></tr>
+<tr><td class="ln">455</td><td class="code">    border-radius: 14px;</td></tr>
+<tr><td class="ln">456</td><td class="code">    padding: 14px 18px;</td></tr>
+<tr><td class="ln">457</td><td class="code">    margin: 14px 0 20px 0;</td></tr>
+<tr><td class="ln">458</td><td class="code">    box-shadow: 0 4px 16px rgba(22, 101, 52, 0.08);</td></tr>
+<tr><td class="ln">459</td><td class="code">    color: #166534;</td></tr>
+<tr><td class="ln">460</td><td class="code">    animation: slideCard 0.35s ease-out;</td></tr>
+<tr><td class="ln">461</td><td class="code">}</td></tr>
+<tr><td class="ln">462</td><td class="code"></td></tr>
+<tr><td class="ln">463</td><td class="code">.quote-card .quote-text {</td></tr>
+<tr><td class="ln">464</td><td class="code">    font-style: italic;</td></tr>
+<tr><td class="ln">465</td><td class="code">    font-weight: 600;</td></tr>
+<tr><td class="ln">466</td><td class="code">    font-size: 1.02rem;</td></tr>
+<tr><td class="ln">467</td><td class="code">    line-height: 1.5;</td></tr>
+<tr><td class="ln">468</td><td class="code">    margin-bottom: 4px;</td></tr>
+<tr><td class="ln">469</td><td class="code">}</td></tr>
+<tr><td class="ln">470</td><td class="code"></td></tr>
+<tr><td class="ln">471</td><td class="code">.quote-card .quote-author {</td></tr>
+<tr><td class="ln">472</td><td class="code">    font-size: 0.86rem;</td></tr>
+<tr><td class="ln">473</td><td class="code">    color: #15803d;</td></tr>
+<tr><td class="ln">474</td><td class="code">    text-align: right;</td></tr>
+<tr><td class="ln">475</td><td class="code">    font-weight: 600;</td></tr>
+<tr><td class="ln">476</td><td class="code">}</td></tr>
+<tr><td class="ln">477</td><td class="code"></td></tr>
+<tr><td class="ln">478</td><td class="code">/* Interactive Wizard Card */</td></tr>
+<tr><td class="ln">479</td><td class="code">.wizard-box {</td></tr>
+<tr><td class="ln">480</td><td class="code">    background: rgba(255, 255, 255, 0.94);</td></tr>
+<tr><td class="ln">481</td><td class="code">    border: 1.5px solid #86efac;</td></tr>
+<tr><td class="ln">482</td><td class="code">    border-radius: 20px;</td></tr>
+<tr><td class="ln">483</td><td class="code">    padding: 26px 24px;</td></tr>
+<tr><td class="ln">484</td><td class="code">    margin-bottom: 20px;</td></tr>
+<tr><td class="ln">485</td><td class="code">    box-shadow: 0 10px 30px rgba(22, 101, 52, 0.09);</td></tr>
+<tr><td class="ln">486</td><td class="code">    animation: slideCard 0.42s cubic-bezier(0.16, 1, 0.3, 1);</td></tr>
+<tr><td class="ln">487</td><td class="code">}</td></tr>
+<tr><td class="ln">488</td><td class="code"></td></tr>
+<tr><td class="ln">489</td><td class="code">.step-badge {</td></tr>
+<tr><td class="ln">490</td><td class="code">    display: inline-block;</td></tr>
+<tr><td class="ln">491</td><td class="code">    background: #dcfce7;</td></tr>
+<tr><td class="ln">492</td><td class="code">    color: #15803d;</td></tr>
+<tr><td class="ln">493</td><td class="code">    padding: 5px 12px;</td></tr>
+<tr><td class="ln">494</td><td class="code">    border-radius: 9999px;</td></tr>
+<tr><td class="ln">495</td><td class="code">    font-weight: 700;</td></tr>
+<tr><td class="ln">496</td><td class="code">    font-size: 0.85rem;</td></tr>
+<tr><td class="ln">497</td><td class="code">    text-transform: uppercase;</td></tr>
+<tr><td class="ln">498</td><td class="code">    letter-spacing: 0.04em;</td></tr>
+<tr><td class="ln">499</td><td class="code">    margin-bottom: 12px;</td></tr>
+<tr><td class="ln">500</td><td class="code">    border: 1px solid #bbf7d0;</td></tr>
+<tr><td class="ln">501</td><td class="code">}</td></tr>
+<tr><td class="ln">502</td><td class="code"></td></tr>
+<tr><td class="ln">503</td><td class="code">.question-headline {</td></tr>
+<tr><td class="ln">504</td><td class="code">    font-size: 1.9rem;</td></tr>
+<tr><td class="ln">505</td><td class="code">    font-weight: 800;</td></tr>
+<tr><td class="ln">506</td><td class="code">    color: #14532d;</td></tr>
+<tr><td class="ln">507</td><td class="code">    margin-top: 4px;</td></tr>
+<tr><td class="ln">508</td><td class="code">    margin-bottom: 10px;</td></tr>
+<tr><td class="ln">509</td><td class="code">    line-height: 1.3;</td></tr>
+<tr><td class="ln">510</td><td class="code">}</td></tr>
+<tr><td class="ln">511</td><td class="code"></td></tr>
+<tr><td class="ln">512</td><td class="code">.question-subtext {</td></tr>
+<tr><td class="ln">513</td><td class="code">    font-size: 1.15rem;</td></tr>
+<tr><td class="ln">514</td><td class="code">    color: #4b5563;</td></tr>
+<tr><td class="ln">515</td><td class="code">    margin-bottom: 22px;</td></tr>
+<tr><td class="ln">516</td><td class="code">}</td></tr>
+<tr><td class="ln">517</td><td class="code"></td></tr>
+<tr><td class="ln">518</td><td class="code">/* Enlarged Question Text &amp; Controls */</td></tr>
+<tr><td class="ln">519</td><td class="code">.stTextInput label, </td></tr>
+<tr><td class="ln">520</td><td class="code">.stNumberInput label, </td></tr>
+<tr><td class="ln">521</td><td class="code">.stSelectbox label, </td></tr>
+<tr><td class="ln">522</td><td class="code">.stRadio label, </td></tr>
+<tr><td class="ln">523</td><td class="code">.stSlider label {</td></tr>
+<tr><td class="ln">524</td><td class="code">    font-size: 1.5rem !important;</td></tr>
+<tr><td class="ln">525</td><td class="code">    font-weight: 800 !important;</td></tr>
+<tr><td class="ln">526</td><td class="code">    color: #14532d !important;</td></tr>
+<tr><td class="ln">527</td><td class="code">    margin-bottom: 10px !important;</td></tr>
+<tr><td class="ln">528</td><td class="code">}</td></tr>
+<tr><td class="ln">529</td><td class="code"></td></tr>
+<tr><td class="ln">530</td><td class="code">.stTextInput input, </td></tr>
+<tr><td class="ln">531</td><td class="code">.stNumberInput input {</td></tr>
+<tr><td class="ln">532</td><td class="code">    font-size: 1.3rem !important;</td></tr>
+<tr><td class="ln">533</td><td class="code">    padding: 0.75rem 1.1rem !important;</td></tr>
+<tr><td class="ln">534</td><td class="code">    border-radius: 12px !important;</td></tr>
+<tr><td class="ln">535</td><td class="code">    background-color: #ffffff !important;</td></tr>
+<tr><td class="ln">536</td><td class="code">    border: 1.5px solid #86efac !important;</td></tr>
+<tr><td class="ln">537</td><td class="code">    color: #0f172a !important;</td></tr>
+<tr><td class="ln">538</td><td class="code">}</td></tr>
+<tr><td class="ln">539</td><td class="code"></td></tr>
+<tr><td class="ln">540</td><td class="code">.stSelectbox div[data-baseweb=&quot;select&quot;] {</td></tr>
+<tr><td class="ln">541</td><td class="code">    font-size: 1.3rem !important;</td></tr>
+<tr><td class="ln">542</td><td class="code">    border-radius: 12px !important;</td></tr>
+<tr><td class="ln">543</td><td class="code">    border: 1.5px solid #86efac !important;</td></tr>
+<tr><td class="ln">544</td><td class="code">    background-color: #ffffff !important;</td></tr>
+<tr><td class="ln">545</td><td class="code">}</td></tr>
+<tr><td class="ln">546</td><td class="code"></td></tr>
+<tr><td class="ln">547</td><td class="code">div[role=&quot;radiogroup&quot;] label {</td></tr>
+<tr><td class="ln">548</td><td class="code">    font-size: 1.35rem !important;</td></tr>
+<tr><td class="ln">549</td><td class="code">    font-weight: 600 !important;</td></tr>
+<tr><td class="ln">550</td><td class="code">    color: #1e293b !important;</td></tr>
+<tr><td class="ln">551</td><td class="code">    padding: 4px 0 !important;</td></tr>
+<tr><td class="ln">552</td><td class="code">}</td></tr>
+<tr><td class="ln">553</td><td class="code"></td></tr>
+<tr><td class="ln">554</td><td class="code">/* Buttons with Smooth Gestures */</td></tr>
+<tr><td class="ln">555</td><td class="code">.stButton &gt; button, .stFormSubmitButton &gt; button {</td></tr>
+<tr><td class="ln">556</td><td class="code">    border-radius: 14px !important;</td></tr>
+<tr><td class="ln">557</td><td class="code">    font-weight: 700 !important;</td></tr>
+<tr><td class="ln">558</td><td class="code">    font-size: 1.08rem !important;</td></tr>
+<tr><td class="ln">559</td><td class="code">    padding: 0.7rem 1.4rem !important;</td></tr>
+<tr><td class="ln">560</td><td class="code">    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;</td></tr>
+<tr><td class="ln">561</td><td class="code">    color: white !important;</td></tr>
+<tr><td class="ln">562</td><td class="code">    border: none !important;</td></tr>
+<tr><td class="ln">563</td><td class="code">    box-shadow: 0 4px 15px rgba(22, 163, 74, 0.3) !important;</td></tr>
+<tr><td class="ln">564</td><td class="code">    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;</td></tr>
+<tr><td class="ln">565</td><td class="code">}</td></tr>
+<tr><td class="ln">566</td><td class="code"></td></tr>
+<tr><td class="ln">567</td><td class="code">.stButton &gt; button:hover, .stFormSubmitButton &gt; button:hover {</td></tr>
+<tr><td class="ln">568</td><td class="code">    transform: translateY(-2px) scale(1.02) !important;</td></tr>
+<tr><td class="ln">569</td><td class="code">    box-shadow: 0 8px 24px rgba(22, 163, 74, 0.45) !important;</td></tr>
+<tr><td class="ln">570</td><td class="code">}</td></tr>
+<tr><td class="ln">571</td><td class="code"></td></tr>
+<tr><td class="ln">572</td><td class="code">/* Metrics Cards */</td></tr>
+<tr><td class="ln">573</td><td class="code">div[data-testid=&quot;stMetric&quot;] {</td></tr>
+<tr><td class="ln">574</td><td class="code">    background: rgba(255, 255, 255, 0.9) !important;</td></tr>
+<tr><td class="ln">575</td><td class="code">    border: 1px solid rgba(34, 197, 94, 0.4) !important;</td></tr>
+<tr><td class="ln">576</td><td class="code">    border-radius: 16px !important;</td></tr>
+<tr><td class="ln">577</td><td class="code">    padding: 0.9rem 1.1rem !important;</td></tr>
+<tr><td class="ln">578</td><td class="code">    box-shadow: 0 4px 16px rgba(22, 101, 52, 0.08) !important;</td></tr>
+<tr><td class="ln">579</td><td class="code">}</td></tr>
+<tr><td class="ln">580</td><td class="code"></td></tr>
+<tr><td class="ln">581</td><td class="code">div[data-testid=&quot;stMetric&quot;] label {</td></tr>
+<tr><td class="ln">582</td><td class="code">    font-size: 0.98rem !important;</td></tr>
+<tr><td class="ln">583</td><td class="code">    font-weight: 700 !important;</td></tr>
+<tr><td class="ln">584</td><td class="code">    color: #166534 !important;</td></tr>
+<tr><td class="ln">585</td><td class="code">}</td></tr>
+<tr><td class="ln">586</td><td class="code"></td></tr>
+<tr><td class="ln">587</td><td class="code">div[data-testid=&quot;stMetric&quot;] div[data-testid=&quot;stMetricValue&quot;] {</td></tr>
+<tr><td class="ln">588</td><td class="code">    font-size: 1.55rem !important;</td></tr>
+<tr><td class="ln">589</td><td class="code">    font-weight: 800 !important;</td></tr>
+<tr><td class="ln">590</td><td class="code">    color: #14532d !important;</td></tr>
+<tr><td class="ln">591</td><td class="code">}</td></tr>
+<tr><td class="ln">592</td><td class="code"></td></tr>
+<tr><td class="ln">593</td><td class="code">/* Feature Grid on Welcome */</td></tr>
+<tr><td class="ln">594</td><td class="code">.feature-badge-grid {</td></tr>
+<tr><td class="ln">595</td><td class="code">    display: grid;</td></tr>
+<tr><td class="ln">596</td><td class="code">    grid-template-columns: 1fr 1fr;</td></tr>
+<tr><td class="ln">597</td><td class="code">    gap: 12px;</td></tr>
+<tr><td class="ln">598</td><td class="code">    margin: 20px 0;</td></tr>
+<tr><td class="ln">599</td><td class="code">}</td></tr>
+<tr><td class="ln">600</td><td class="code"></td></tr>
+<tr><td class="ln">601</td><td class="code">.feature-pill {</td></tr>
+<tr><td class="ln">602</td><td class="code">    background: rgba(255, 255, 255, 0.88);</td></tr>
+<tr><td class="ln">603</td><td class="code">    border: 1px solid rgba(34, 197, 94, 0.3);</td></tr>
+<tr><td class="ln">604</td><td class="code">    border-radius: 14px;</td></tr>
+<tr><td class="ln">605</td><td class="code">    padding: 14px;</td></tr>
+<tr><td class="ln">606</td><td class="code">    text-align: left;</td></tr>
+<tr><td class="ln">607</td><td class="code">    box-shadow: 0 2px 8px rgba(0,0,0,0.03);</td></tr>
+<tr><td class="ln">608</td><td class="code">}</td></tr>
+<tr><td class="ln">609</td><td class="code"></td></tr>
+<tr><td class="ln">610</td><td class="code">.feature-pill strong {</td></tr>
+<tr><td class="ln">611</td><td class="code">    display: block;</td></tr>
+<tr><td class="ln">612</td><td class="code">    color: #166534;</td></tr>
+<tr><td class="ln">613</td><td class="code">    font-size: 1.02rem;</td></tr>
+<tr><td class="ln">614</td><td class="code">    margin-bottom: 3px;</td></tr>
+<tr><td class="ln">615</td><td class="code">}</td></tr>
+<tr><td class="ln">616</td><td class="code"></td></tr>
+<tr><td class="ln">617</td><td class="code">.feature-pill span {</td></tr>
+<tr><td class="ln">618</td><td class="code">    font-size: 0.86rem;</td></tr>
+<tr><td class="ln">619</td><td class="code">    color: #4b5563;</td></tr>
+<tr><td class="ln">620</td><td class="code">}</td></tr>
+<tr><td class="ln">621</td><td class="code"></td></tr>
+<tr><td class="ln">622</td><td class="code">.otp-box-highlight {</td></tr>
+<tr><td class="ln">623</td><td class="code">    background: #ecfdf5;</td></tr>
+<tr><td class="ln">624</td><td class="code">    border: 2px dashed #10b981;</td></tr>
+<tr><td class="ln">625</td><td class="code">    border-radius: 14px;</td></tr>
+<tr><td class="ln">626</td><td class="code">    padding: 16px;</td></tr>
+<tr><td class="ln">627</td><td class="code">    text-align: center;</td></tr>
+<tr><td class="ln">628</td><td class="code">    margin: 15px 0;</td></tr>
+<tr><td class="ln">629</td><td class="code">}</td></tr>
+<tr><td class="ln">630</td><td class="code"></td></tr>
+<tr><td class="ln">631</td><td class="code">.otp-code-big {</td></tr>
+<tr><td class="ln">632</td><td class="code">    font-size: 2.2rem;</td></tr>
+<tr><td class="ln">633</td><td class="code">    font-weight: 900;</td></tr>
+<tr><td class="ln">634</td><td class="code">    letter-spacing: 6px;</td></tr>
+<tr><td class="ln">635</td><td class="code">    color: #047857;</td></tr>
+<tr><td class="ln">636</td><td class="code">    margin: 6px 0;</td></tr>
+<tr><td class="ln">637</td><td class="code">}</td></tr>
+<tr><td class="ln">638</td><td class="code"></td></tr>
+<tr><td class="ln">639</td><td class="code">/* Live BMI Indicator Card */</td></tr>
+<tr><td class="ln">640</td><td class="code">.bmi-preview-card {</td></tr>
+<tr><td class="ln">641</td><td class="code">    background: #f0fdf4;</td></tr>
+<tr><td class="ln">642</td><td class="code">    border: 1px solid #86efac;</td></tr>
+<tr><td class="ln">643</td><td class="code">    border-radius: 12px;</td></tr>
+<tr><td class="ln">644</td><td class="code">    padding: 14px 16px;</td></tr>
+<tr><td class="ln">645</td><td class="code">    margin-top: 16px;</td></tr>
+<tr><td class="ln">646</td><td class="code">    display: flex;</td></tr>
+<tr><td class="ln">647</td><td class="code">    justify-content: space-between;</td></tr>
+<tr><td class="ln">648</td><td class="code">    align-items: center;</td></tr>
+<tr><td class="ln">649</td><td class="code">}</td></tr>
+<tr><td class="ln">650</td><td class="code">&lt;/style&gt;</td></tr>
+<tr><td class="ln">651</td><td class="code">&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">652</td><td class="code"></td></tr>
+<tr><td class="ln">653</td><td class="code"></td></tr>
+<tr><td class="ln">654</td><td class="code">def header(subtitle=&quot;Find out what your meal is missing&quot;):</td></tr>
+<tr><td class="ln">655</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">656</td><td class="code">        f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">657</td><td class="code">        &lt;div class=&quot;brand-card anim-slide&quot;&gt;</td></tr>
+<tr><td class="ln">658</td><td class="code">            &lt;h1&gt;🥗 NutritionHeal&lt;/h1&gt;</td></tr>
+<tr><td class="ln">659</td><td class="code">            &lt;p&gt;{subtitle}&lt;/p&gt;</td></tr>
+<tr><td class="ln">660</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">661</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">662</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">663</td><td class="code">    )</td></tr>
+<tr><td class="ln">664</td><td class="code"></td></tr>
+<tr><td class="ln">665</td><td class="code"></td></tr>
+<tr><td class="ln">666</td><td class="code">def show_quote(quote=None, author=None):</td></tr>
+<tr><td class="ln">667</td><td class="code">    if not quote:</td></tr>
+<tr><td class="ln">668</td><td class="code">        # Use session state cached quote so it stays stable or changes on transition</td></tr>
+<tr><td class="ln">669</td><td class="code">        if &quot;current_quote&quot; not in st.session_state:</td></tr>
+<tr><td class="ln">670</td><td class="code">            st.session_state.current_quote = get_random_quote()</td></tr>
+<tr><td class="ln">671</td><td class="code">        quote, author = st.session_state.current_quote</td></tr>
+<tr><td class="ln">672</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">673</td><td class="code">        f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">674</td><td class="code">        &lt;div class=&quot;quote-card&quot;&gt;</td></tr>
+<tr><td class="ln">675</td><td class="code">            &lt;div class=&quot;quote-text&quot;&gt;&quot;{quote}&quot;&lt;/div&gt;</td></tr>
+<tr><td class="ln">676</td><td class="code">            &lt;div class=&quot;quote-author&quot;&gt;— {author}&lt;/div&gt;</td></tr>
+<tr><td class="ln">677</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">678</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">679</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">680</td><td class="code">    )</td></tr>
+<tr><td class="ln">681</td><td class="code"></td></tr>
+<tr><td class="ln">682</td><td class="code"></td></tr>
+<tr><td class="ln">683</td><td class="code">def cycle_quote():</td></tr>
+<tr><td class="ln">684</td><td class="code">    &quot;&quot;&quot;Cycles to a fresh inspiring health quote.&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">685</td><td class="code">    st.session_state.current_quote = get_random_quote()</td></tr>
+<tr><td class="ln">686</td><td class="code"></td></tr>
+<tr><td class="ln">687</td><td class="code"></td></tr>
+<tr><td class="ln">688</td><td class="code">def flash(kind: str, msg: str):</td></tr>
+<tr><td class="ln">689</td><td class="code">    st.session_state.flash = (kind, msg)</td></tr>
+<tr><td class="ln">690</td><td class="code"></td></tr>
+<tr><td class="ln">691</td><td class="code"></td></tr>
+<tr><td class="ln">692</td><td class="code">def show_flash():</td></tr>
+<tr><td class="ln">693</td><td class="code">    item = st.session_state.pop(&quot;flash&quot;, None)</td></tr>
+<tr><td class="ln">694</td><td class="code">    if item:</td></tr>
+<tr><td class="ln">695</td><td class="code">        {&quot;success&quot;: st.success, &quot;error&quot;: st.error, &quot;info&quot;: st.info}[item[0]](item[1])</td></tr>
+<tr><td class="ln">696</td><td class="code"></td></tr>
+<tr><td class="ln">697</td><td class="code"></td></tr>
+<tr><td class="ln">698</td><td class="code">def pick(options, value, default=0):</td></tr>
+<tr><td class="ln">699</td><td class="code">    return options.index(value) if value in options else default</td></tr>
+<tr><td class="ln">700</td><td class="code"></td></tr>
+<tr><td class="ln">701</td><td class="code"></td></tr>
+<tr><td class="ln">702</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">703</td><td class="code"># Screens: Welcome, Login, Verification</td></tr>
+<tr><td class="ln">704</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">705</td><td class="code"></td></tr>
+<tr><td class="ln">706</td><td class="code">def welcome_screen():</td></tr>
+<tr><td class="ln">707</td><td class="code">    header(&quot;Nourish Your Body • Restore Your Vitality&quot;)</td></tr>
+<tr><td class="ln">708</td><td class="code">    </td></tr>
+<tr><td class="ln">709</td><td class="code">    # Animated food &amp; fitness emojis</td></tr>
+<tr><td class="ln">710</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">711</td><td class="code">        &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">712</td><td class="code">        &lt;div class=&quot;floating-icons&quot;&gt;</td></tr>
+<tr><td class="ln">713</td><td class="code">            &lt;span&gt;🥑&lt;/span&gt;</td></tr>
+<tr><td class="ln">714</td><td class="code">            &lt;span&gt;🥗&lt;/span&gt;</td></tr>
+<tr><td class="ln">715</td><td class="code">            &lt;span&gt;🏋️‍♀️&lt;/span&gt;</td></tr>
+<tr><td class="ln">716</td><td class="code">            &lt;span&gt;🍎&lt;/span&gt;</td></tr>
+<tr><td class="ln">717</td><td class="code">            &lt;span&gt;🧘‍♂️&lt;/span&gt;</td></tr>
+<tr><td class="ln">718</td><td class="code">            &lt;span&gt;🥦&lt;/span&gt;</td></tr>
+<tr><td class="ln">719</td><td class="code">            &lt;span&gt;💧&lt;/span&gt;</td></tr>
+<tr><td class="ln">720</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">721</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">722</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">723</td><td class="code">    )</td></tr>
+<tr><td class="ln">724</td><td class="code">    </td></tr>
+<tr><td class="ln">725</td><td class="code">    # Inspiring Welcome Card</td></tr>
+<tr><td class="ln">726</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">727</td><td class="code">        &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">728</td><td class="code">        &lt;div style=&quot;background: rgba(255,255,255,0.92); border-radius: 18px; padding: 24px; border: 1px solid #86efac; margin-bottom: 20px; box-shadow: 0 4px 18px rgba(22,101,52,0.07);&quot; class=&quot;anim-slide&quot;&gt;</td></tr>
+<tr><td class="ln">729</td><td class="code">            &lt;h3 style=&quot;margin-top:0; color:#166534; font-size:1.6rem; font-weight:800;&quot;&gt;Welcome to Your Holistic Health Journey 🌿&lt;/h3&gt;</td></tr>
+<tr><td class="ln">730</td><td class="code">            &lt;p style=&quot;font-size:1.08rem; line-height:1.6; color:#1e3a2f;&quot;&gt;</td></tr>
+<tr><td class="ln">731</td><td class="code">                Ever wondered what your daily meals are missing? &lt;strong&gt;NutritionHeal&lt;/strong&gt; estimates your exact daily calorie, protein, fiber, hydration, and micronutrient targets using scientifically backed ICMR-NIN nutritional standards.</td></tr>
+<tr><td class="ln">732</td><td class="code">            &lt;/p&gt;</td></tr>
+<tr><td class="ln">733</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">734</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">735</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">736</td><td class="code">    )</td></tr>
+<tr><td class="ln">737</td><td class="code"></td></tr>
+<tr><td class="ln">738</td><td class="code">    # Feature Grid</td></tr>
+<tr><td class="ln">739</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">740</td><td class="code">        &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">741</td><td class="code">        &lt;div class=&quot;feature-badge-grid anim-slide&quot;&gt;</td></tr>
+<tr><td class="ln">742</td><td class="code">            &lt;div class=&quot;feature-pill&quot;&gt;</td></tr>
+<tr><td class="ln">743</td><td class="code">                &lt;strong&gt;🥗 Tailored Macronutrients&lt;/strong&gt;</td></tr>
+<tr><td class="ln">744</td><td class="code">                &lt;span&gt;Calculated from your unique age, weight, and activity level.&lt;/span&gt;</td></tr>
+<tr><td class="ln">745</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">746</td><td class="code">            &lt;div class=&quot;feature-pill&quot;&gt;</td></tr>
+<tr><td class="ln">747</td><td class="code">                &lt;strong&gt;💊 Essential Micronutrients&lt;/strong&gt;</td></tr>
+<tr><td class="ln">748</td><td class="code">                &lt;span&gt;Track daily targets for Iron, B12, Calcium, Vitamin D, and Zinc.&lt;/span&gt;</td></tr>
+<tr><td class="ln">749</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">750</td><td class="code">            &lt;div class=&quot;feature-pill&quot;&gt;</td></tr>
+<tr><td class="ln">751</td><td class="code">                &lt;strong&gt;🎯 Targeted Goals &amp; Body Shaping&lt;/strong&gt;</td></tr>
+<tr><td class="ln">752</td><td class="code">                &lt;span&gt;Custom plans for Weight Loss, Muscle Gain, Curves/Figure, &amp; Vitality.&lt;/span&gt;</td></tr>
+<tr><td class="ln">753</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">754</td><td class="code">            &lt;div class=&quot;feature-pill&quot;&gt;</td></tr>
+<tr><td class="ln">755</td><td class="code">                &lt;strong&gt;🔐 Simple &amp; Passwordless&lt;/strong&gt;</td></tr>
+<tr><td class="ln">756</td><td class="code">                &lt;span&gt;Safe 1-click verification via secure single-use Email OTP.&lt;/span&gt;</td></tr>
+<tr><td class="ln">757</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">758</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">759</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">760</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">761</td><td class="code">    )</td></tr>
+<tr><td class="ln">762</td><td class="code"></td></tr>
+<tr><td class="ln">763</td><td class="code">    show_quote()</td></tr>
+<tr><td class="ln">764</td><td class="code"></td></tr>
+<tr><td class="ln">765</td><td class="code">    st.markdown(&quot;&lt;div style=&#x27;height: 12px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">766</td><td class="code">    if st.button(&quot;🚀 Get Started &amp; Enter with OTP&quot;, use_container_width=True, type=&quot;primary&quot;):</td></tr>
+<tr><td class="ln">767</td><td class="code">        cycle_quote()</td></tr>
+<tr><td class="ln">768</td><td class="code">        st.session_state.stage = &quot;email&quot;</td></tr>
+<tr><td class="ln">769</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">770</td><td class="code"></td></tr>
+<tr><td class="ln">771</td><td class="code"></td></tr>
+<tr><td class="ln">772</td><td class="code">def login_screen():</td></tr>
+<tr><td class="ln">773</td><td class="code">    header(&quot;Log In or Sign Up&quot;)</td></tr>
+<tr><td class="ln">774</td><td class="code">    show_flash()</td></tr>
+<tr><td class="ln">775</td><td class="code">    </td></tr>
+<tr><td class="ln">776</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">777</td><td class="code">        &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">778</td><td class="code">        &lt;div class=&quot;floating-icons&quot; style=&quot;font-size: 1.8rem; margin: 0 0 14px 0;&quot;&gt;</td></tr>
+<tr><td class="ln">779</td><td class="code">            &lt;span&gt;🥑&lt;/span&gt;</td></tr>
+<tr><td class="ln">780</td><td class="code">            &lt;span&gt;✉️&lt;/span&gt;</td></tr>
+<tr><td class="ln">781</td><td class="code">            &lt;span&gt;🥗&lt;/span&gt;</td></tr>
+<tr><td class="ln">782</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">783</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">784</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">785</td><td class="code">    )</td></tr>
+<tr><td class="ln">786</td><td class="code"></td></tr>
+<tr><td class="ln">787</td><td class="code">    st.markdown(&quot;### ✉️ Enter your email address&quot;)</td></tr>
+<tr><td class="ln">788</td><td class="code">    st.caption(&quot;We&#x27;ll deliver a 6-digit verification code. No password to remember!&quot;)</td></tr>
+<tr><td class="ln">789</td><td class="code"></td></tr>
+<tr><td class="ln">790</td><td class="code">    with st.form(&quot;email_form&quot;):</td></tr>
+<tr><td class="ln">791</td><td class="code">        email = st.text_input(&quot;Email address&quot;, placeholder=&quot;e.g. yourname@gmail.com&quot;)</td></tr>
+<tr><td class="ln">792</td><td class="code">        sent = st.form_submit_button(&quot;Send 6-Digit OTP&quot;, type=&quot;primary&quot;, use_container_width=True)</td></tr>
+<tr><td class="ln">793</td><td class="code"></td></tr>
+<tr><td class="ln">794</td><td class="code">    if sent:</td></tr>
+<tr><td class="ln">795</td><td class="code">        email = email.strip().lower()</td></tr>
+<tr><td class="ln">796</td><td class="code">        if not valid_email(email):</td></tr>
+<tr><td class="ln">797</td><td class="code">            st.error(&quot;Please enter a valid email address.&quot;)</td></tr>
+<tr><td class="ln">798</td><td class="code">            return</td></tr>
+<tr><td class="ln">799</td><td class="code">        with st.spinner(&quot;Generating and delivering your secure OTP...&quot;):</td></tr>
+<tr><td class="ln">800</td><td class="code">            ok, msg, otp = issue_otp(email)</td></tr>
+<tr><td class="ln">801</td><td class="code">        if not ok:</td></tr>
+<tr><td class="ln">802</td><td class="code">            st.error(msg)</td></tr>
+<tr><td class="ln">803</td><td class="code">            return</td></tr>
+<tr><td class="ln">804</td><td class="code">        st.session_state.update(stage=&quot;verify&quot;, pending_email=email, dev_otp=otp)</td></tr>
+<tr><td class="ln">805</td><td class="code">        cycle_quote()</td></tr>
+<tr><td class="ln">806</td><td class="code">        flash(&quot;success&quot;, msg)</td></tr>
+<tr><td class="ln">807</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">808</td><td class="code"></td></tr>
+<tr><td class="ln">809</td><td class="code">    show_quote()</td></tr>
+<tr><td class="ln">810</td><td class="code"></td></tr>
+<tr><td class="ln">811</td><td class="code">    if st.button(&quot;← Back to Welcome Screen&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">812</td><td class="code">        cycle_quote()</td></tr>
+<tr><td class="ln">813</td><td class="code">        st.session_state.stage = &quot;welcome&quot;</td></tr>
+<tr><td class="ln">814</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">815</td><td class="code"></td></tr>
+<tr><td class="ln">816</td><td class="code"></td></tr>
+<tr><td class="ln">817</td><td class="code">@st.fragment(run_every=1)</td></tr>
+<tr><td class="ln">818</td><td class="code">def resend_box(email: str):</td></tr>
+<tr><td class="ln">819</td><td class="code">    &quot;&quot;&quot;Live countdown; the button appears when the 30-second cooldown ends.&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">820</td><td class="code">    wait = seconds_until_resend(email)</td></tr>
+<tr><td class="ln">821</td><td class="code">    if wait &gt; 0:</td></tr>
+<tr><td class="ln">822</td><td class="code">        st.markdown(f&#x27;&lt;p style=&quot;text-align:center; color:#15803d; font-weight:600; margin-top:12px;&quot;&gt;⏳ You can request a new OTP in {wait}s&lt;/p&gt;&#x27;,</td></tr>
+<tr><td class="ln">823</td><td class="code">                    unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">824</td><td class="code">    elif st.button(&quot;Resend OTP&quot;, key=&quot;resend_btn&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">825</td><td class="code">        ok, msg, otp = issue_otp(email)</td></tr>
+<tr><td class="ln">826</td><td class="code">        if ok:</td></tr>
+<tr><td class="ln">827</td><td class="code">            st.session_state.dev_otp = otp</td></tr>
+<tr><td class="ln">828</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">829</td><td class="code">            flash(&quot;success&quot;, f&quot;A new OTP has been generated: {otp}&quot; if otp else &quot;A new OTP was sent.&quot;)</td></tr>
+<tr><td class="ln">830</td><td class="code">        else:</td></tr>
+<tr><td class="ln">831</td><td class="code">            flash(&quot;error&quot;, msg)</td></tr>
+<tr><td class="ln">832</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">833</td><td class="code"></td></tr>
+<tr><td class="ln">834</td><td class="code"></td></tr>
+<tr><td class="ln">835</td><td class="code">def verify_screen():</td></tr>
+<tr><td class="ln">836</td><td class="code">    header(&quot;Verification Code&quot;)</td></tr>
+<tr><td class="ln">837</td><td class="code">    email = st.session_state.pending_email</td></tr>
+<tr><td class="ln">838</td><td class="code">    show_flash()</td></tr>
+<tr><td class="ln">839</td><td class="code"></td></tr>
+<tr><td class="ln">840</td><td class="code">    st.markdown(f&quot;### 🔐 Enter the OTP sent to: **{email}**&quot;)</td></tr>
+<tr><td class="ln">841</td><td class="code">    st.write(f&quot;The code is valid for **{OTP_TTL // 60} minutes**.&quot;)</td></tr>
+<tr><td class="ln">842</td><td class="code"></td></tr>
+<tr><td class="ln">843</td><td class="code">    dev_otp = st.session_state.get(&quot;dev_otp&quot;)</td></tr>
+<tr><td class="ln">844</td><td class="code">    if dev_otp:</td></tr>
+<tr><td class="ln">845</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">846</td><td class="code">            f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">847</td><td class="code">            &lt;div class=&quot;otp-box-highlight anim-slide&quot;&gt;</td></tr>
+<tr><td class="ln">848</td><td class="code">                &lt;div style=&quot;font-weight:700; color:#065f46; font-size:1.1rem;&quot;&gt;🔔 Your Verification OTP Code:&lt;/div&gt;</td></tr>
+<tr><td class="ln">849</td><td class="code">                &lt;div class=&quot;otp-code-big&quot;&gt;{dev_otp}&lt;/div&gt;</td></tr>
+<tr><td class="ln">850</td><td class="code">                &lt;div style=&quot;font-size:0.88rem; color:#047857;&quot;&gt;Enter this 6-digit code below to continue.&lt;/div&gt;</td></tr>
+<tr><td class="ln">851</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">852</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">853</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">854</td><td class="code">        )</td></tr>
+<tr><td class="ln">855</td><td class="code"></td></tr>
+<tr><td class="ln">856</td><td class="code">    with st.form(&quot;otp_form&quot;):</td></tr>
+<tr><td class="ln">857</td><td class="code">        code = st.text_input(&quot;6-digit OTP&quot;, max_chars=6, placeholder=&quot;e.g. 123456&quot;)</td></tr>
+<tr><td class="ln">858</td><td class="code">        go = st.form_submit_button(&quot;Verify &amp; Continue&quot;, type=&quot;primary&quot;, use_container_width=True)</td></tr>
+<tr><td class="ln">859</td><td class="code"></td></tr>
+<tr><td class="ln">860</td><td class="code">    if go:</td></tr>
+<tr><td class="ln">861</td><td class="code">        code = code.strip()</td></tr>
+<tr><td class="ln">862</td><td class="code">        if not (code.isdigit() and len(code) == 6):</td></tr>
+<tr><td class="ln">863</td><td class="code">            st.error(&quot;Please enter the 6-digit code.&quot;)</td></tr>
+<tr><td class="ln">864</td><td class="code">        else:</td></tr>
+<tr><td class="ln">865</td><td class="code">            ok, msg, _dead = verify_otp(email, code)</td></tr>
+<tr><td class="ln">866</td><td class="code">            if ok:</td></tr>
+<tr><td class="ln">867</td><td class="code">                login_user(email)</td></tr>
+<tr><td class="ln">868</td><td class="code">                st.rerun()</td></tr>
+<tr><td class="ln">869</td><td class="code">            else:</td></tr>
+<tr><td class="ln">870</td><td class="code">                st.error(msg)</td></tr>
+<tr><td class="ln">871</td><td class="code"></td></tr>
+<tr><td class="ln">872</td><td class="code">    resend_box(email)</td></tr>
+<tr><td class="ln">873</td><td class="code">    </td></tr>
+<tr><td class="ln">874</td><td class="code">    if st.button(&quot;← Use a different email&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">875</td><td class="code">        cycle_quote()</td></tr>
+<tr><td class="ln">876</td><td class="code">        st.session_state.update(stage=&quot;email&quot;, pending_email=None, dev_otp=None)</td></tr>
+<tr><td class="ln">877</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">878</td><td class="code"></td></tr>
+<tr><td class="ln">879</td><td class="code"></td></tr>
+<tr><td class="ln">880</td><td class="code">def login_user(email: str):</td></tr>
+<tr><td class="ln">881</td><td class="code">    uid = get_or_create_user(email)</td></tr>
+<tr><td class="ln">882</td><td class="code">    profile = load_profile(uid)</td></tr>
+<tr><td class="ln">883</td><td class="code">    cycle_quote()</td></tr>
+<tr><td class="ln">884</td><td class="code">    st.session_state.update(</td></tr>
+<tr><td class="ln">885</td><td class="code">        user_email=email, user_id=uid, stage=&quot;email&quot;, pending_email=None,</td></tr>
+<tr><td class="ln">886</td><td class="code">        dev_otp=None, view=&quot;home&quot; if profile else &quot;profile&quot;,</td></tr>
+<tr><td class="ln">887</td><td class="code">        first_time=profile is None,</td></tr>
+<tr><td class="ln">888</td><td class="code">        wizard_step=1)</td></tr>
+<tr><td class="ln">889</td><td class="code">    flash(&quot;success&quot;, &quot;Verified &amp; logged in successfully! 🌿&quot;)</td></tr>
+<tr><td class="ln">890</td><td class="code"></td></tr>
+<tr><td class="ln">891</td><td class="code"></td></tr>
+<tr><td class="ln">892</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">893</td><td class="code"># Multi-Step Question Wizard (One Question Per Screen with Animations &amp; Quotes)</td></tr>
+<tr><td class="ln">894</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">895</td><td class="code"></td></tr>
+<tr><td class="ln">896</td><td class="code">def profile_screen():</td></tr>
+<tr><td class="ln">897</td><td class="code">    header(&quot;Personalize Your Nutrition&quot;)</td></tr>
+<tr><td class="ln">898</td><td class="code">    show_flash()</td></tr>
+<tr><td class="ln">899</td><td class="code">    </td></tr>
+<tr><td class="ln">900</td><td class="code">    # Render inspiring health quote on every step transition!</td></tr>
+<tr><td class="ln">901</td><td class="code">    show_quote()</td></tr>
+<tr><td class="ln">902</td><td class="code">    </td></tr>
+<tr><td class="ln">903</td><td class="code">    uid = st.session_state.user_id</td></tr>
+<tr><td class="ln">904</td><td class="code">    existing_p = load_profile(uid) or {}</td></tr>
+<tr><td class="ln">905</td><td class="code">    first_time = not existing_p</td></tr>
+<tr><td class="ln">906</td><td class="code"></td></tr>
+<tr><td class="ln">907</td><td class="code">    # Initialize wizard draft data in session state so inputs persist cleanly across steps</td></tr>
+<tr><td class="ln">908</td><td class="code">    if &quot;profile_draft&quot; not in st.session_state:</td></tr>
+<tr><td class="ln">909</td><td class="code">        st.session_state.profile_draft = {</td></tr>
+<tr><td class="ln">910</td><td class="code">            &quot;name&quot;: existing_p.get(&quot;name&quot;, &quot;&quot;),</td></tr>
+<tr><td class="ln">911</td><td class="code">            &quot;gender&quot;: existing_p.get(&quot;gender&quot;, &quot;Female&quot;),</td></tr>
+<tr><td class="ln">912</td><td class="code">            &quot;reproductive&quot;: existing_p.get(&quot;reproductive&quot;, &quot;None&quot;),</td></tr>
+<tr><td class="ln">913</td><td class="code">            &quot;age&quot;: int(existing_p.get(&quot;age&quot;, 24)),</td></tr>
+<tr><td class="ln">914</td><td class="code">            &quot;height_cm&quot;: int(existing_p.get(&quot;height_cm&quot;, 168)),</td></tr>
+<tr><td class="ln">915</td><td class="code">            &quot;weight_kg&quot;: float(existing_p.get(&quot;weight_kg&quot;, 62.0)),</td></tr>
+<tr><td class="ln">916</td><td class="code">            &quot;activity&quot;: existing_p.get(&quot;activity&quot;, &quot;Moderate&quot;),</td></tr>
+<tr><td class="ln">917</td><td class="code">            &quot;goal&quot;: existing_p.get(&quot;goal&quot;, &quot;Maintain weight&quot;),</td></tr>
+<tr><td class="ln">918</td><td class="code">            &quot;food_pref&quot;: existing_p.get(&quot;food_pref&quot;, &quot;Vegetarian&quot;),</td></tr>
+<tr><td class="ln">919</td><td class="code">            &quot;sleep&quot;: int(existing_p.get(&quot;sleep&quot;, 7)),</td></tr>
+<tr><td class="ln">920</td><td class="code">            &quot;sunlight&quot;: existing_p.get(&quot;sunlight&quot;, &quot;15-30 min&quot;),</td></tr>
+<tr><td class="ln">921</td><td class="code">            &quot;junk&quot;: existing_p.get(&quot;junk&quot;, &quot;1-2 times a week&quot;),</td></tr>
+<tr><td class="ln">922</td><td class="code">        }</td></tr>
+<tr><td class="ln">923</td><td class="code">    </td></tr>
+<tr><td class="ln">924</td><td class="code">    draft = st.session_state.profile_draft</td></tr>
+<tr><td class="ln">925</td><td class="code">    step = st.session_state.setdefault(&quot;wizard_step&quot;, 1)</td></tr>
+<tr><td class="ln">926</td><td class="code">    total_steps = 7</td></tr>
+<tr><td class="ln">927</td><td class="code"></td></tr>
+<tr><td class="ln">928</td><td class="code">    # Visual Progress Bar</td></tr>
+<tr><td class="ln">929</td><td class="code">    progress_val = step / total_steps</td></tr>
+<tr><td class="ln">930</td><td class="code">    st.progress(progress_val)</td></tr>
+<tr><td class="ln">931</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">932</td><td class="code">        f&quot;&lt;div style=&#x27;text-align:right; font-size:0.88rem; font-weight:700; color:#15803d; margin-top:-8px; margin-bottom:12px;&#x27;&gt;&quot;</td></tr>
+<tr><td class="ln">933</td><td class="code">        f&quot;Step {step} of {total_steps}&lt;/div&gt;&quot;, </td></tr>
+<tr><td class="ln">934</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">935</td><td class="code">    )</td></tr>
+<tr><td class="ln">936</td><td class="code"></td></tr>
+<tr><td class="ln">937</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">938</td><td class="code">    # STEP 1: Name</td></tr>
+<tr><td class="ln">939</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">940</td><td class="code">    if step == 1:</td></tr>
+<tr><td class="ln">941</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">942</td><td class="code">            &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">943</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">944</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;👤 Step 1 • Personal Identity&lt;/span&gt;</td></tr>
+<tr><td class="ln">945</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;What is your Full Name?&lt;/div&gt;</td></tr>
+<tr><td class="ln">946</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;We&#x27;ll use this to personalize your wellness plan and daily targets.&lt;/div&gt;</td></tr>
+<tr><td class="ln">947</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">948</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">949</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">950</td><td class="code">        )</td></tr>
+<tr><td class="ln">951</td><td class="code">        name_val = st.text_input(&quot;Your Name&quot;, value=draft.get(&quot;name&quot;, &quot;&quot;), placeholder=&quot;e.g. Shubham Sharma&quot;, label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">952</td><td class="code">        draft[&quot;name&quot;] = name_val.strip()</td></tr>
+<tr><td class="ln">953</td><td class="code"></td></tr>
+<tr><td class="ln">954</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 14px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">955</td><td class="code">        col_a, col_b = st.columns([1, 1])</td></tr>
+<tr><td class="ln">956</td><td class="code">        if not first_time and col_a.button(&quot;Cancel &amp; Exit&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">957</td><td class="code">            st.session_state.view = &quot;home&quot;</td></tr>
+<tr><td class="ln">958</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">959</td><td class="code">        if col_b.button(&quot;Next Question ➡️&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">960</td><td class="code">            if not draft[&quot;name&quot;]:</td></tr>
+<tr><td class="ln">961</td><td class="code">                st.error(&quot;Please enter your name to proceed.&quot;)</td></tr>
+<tr><td class="ln">962</td><td class="code">            else:</td></tr>
+<tr><td class="ln">963</td><td class="code">                cycle_quote()</td></tr>
+<tr><td class="ln">964</td><td class="code">                st.session_state.wizard_step = 2</td></tr>
+<tr><td class="ln">965</td><td class="code">                st.rerun()</td></tr>
+<tr><td class="ln">966</td><td class="code"></td></tr>
+<tr><td class="ln">967</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">968</td><td class="code">    # STEP 2: Gender &amp; Status</td></tr>
+<tr><td class="ln">969</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">970</td><td class="code">    elif step == 2:</td></tr>
+<tr><td class="ln">971</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">972</td><td class="code">            &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">973</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">974</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;⚧️ Step 2 • Biological Profile&lt;/span&gt;</td></tr>
+<tr><td class="ln">975</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;What is your Gender?&lt;/div&gt;</td></tr>
+<tr><td class="ln">976</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;Biological sex influences basal metabolic rate (BMR), micronutrient demands (Iron, Calcium), and hormone balance.&lt;/div&gt;</td></tr>
+<tr><td class="ln">977</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">978</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">979</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">980</td><td class="code">        )</td></tr>
+<tr><td class="ln">981</td><td class="code">        genders = [&quot;Female&quot;, &quot;Male&quot;]</td></tr>
+<tr><td class="ln">982</td><td class="code">        gender_val = st.radio(&quot;Gender&quot;, genders, index=pick(genders, draft.get(&quot;gender&quot;, &quot;Female&quot;)), horizontal=True, label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">983</td><td class="code">        draft[&quot;gender&quot;] = gender_val</td></tr>
+<tr><td class="ln">984</td><td class="code"></td></tr>
+<tr><td class="ln">985</td><td class="code">        # If female, offer pregnancy / breastfeeding selection</td></tr>
+<tr><td class="ln">986</td><td class="code">        if gender_val == &quot;Female&quot;:</td></tr>
+<tr><td class="ln">987</td><td class="code">            st.markdown(&quot;&lt;div style=&#x27;height: 12px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">988</td><td class="code">            st.markdown(&quot;##### 🤱 Pregnancy / Nursing Status&quot;)</td></tr>
+<tr><td class="ln">989</td><td class="code">            repro_options = [&quot;Not applicable&quot;, &quot;Pregnant&quot;, &quot;Breastfeeding&quot;]</td></tr>
+<tr><td class="ln">990</td><td class="code">            saved_choice = {&quot;None&quot;: &quot;Not applicable&quot;}.get(draft.get(&quot;reproductive&quot;, &quot;None&quot;), draft.get(&quot;reproductive&quot;))</td></tr>
+<tr><td class="ln">991</td><td class="code">            choice = st.selectbox(&quot;Pregnancy Status&quot;, repro_options, index=pick(repro_options, saved_choice), label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">992</td><td class="code">            draft[&quot;reproductive&quot;] = &quot;None&quot; if choice == &quot;Not applicable&quot; else choice</td></tr>
+<tr><td class="ln">993</td><td class="code">            if draft[&quot;reproductive&quot;] != &quot;None&quot;:</td></tr>
+<tr><td class="ln">994</td><td class="code">                st.info(&quot;ℹ️ Your daily calories and micronutrients will automatically adjust to support fetal growth or lactation.&quot;)</td></tr>
+<tr><td class="ln">995</td><td class="code">        else:</td></tr>
+<tr><td class="ln">996</td><td class="code">            draft[&quot;reproductive&quot;] = &quot;None&quot;</td></tr>
+<tr><td class="ln">997</td><td class="code"></td></tr>
+<tr><td class="ln">998</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 14px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">999</td><td class="code">        col_a, col_b = st.columns(2)</td></tr>
+<tr><td class="ln">1000</td><td class="code">        if col_a.button(&quot;⬅️ Previous Question&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1001</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1002</td><td class="code">            st.session_state.wizard_step = 1</td></tr>
+<tr><td class="ln">1003</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1004</td><td class="code">        if col_b.button(&quot;Next Question ➡️&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1005</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1006</td><td class="code">            st.session_state.wizard_step = 3</td></tr>
+<tr><td class="ln">1007</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1008</td><td class="code"></td></tr>
+<tr><td class="ln">1009</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1010</td><td class="code">    # STEP 3: Age</td></tr>
+<tr><td class="ln">1011</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1012</td><td class="code">    elif step == 3:</td></tr>
+<tr><td class="ln">1013</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1014</td><td class="code">            &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1015</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">1016</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;🎂 Step 3 • Age &amp; Metabolism&lt;/span&gt;</td></tr>
+<tr><td class="ln">1017</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;How old are you?&lt;/div&gt;</td></tr>
+<tr><td class="ln">1018</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;Age helps estimate resting metabolic decline and micronutrient absorption efficiency.&lt;/div&gt;</td></tr>
+<tr><td class="ln">1019</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1020</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1021</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1022</td><td class="code">        )</td></tr>
+<tr><td class="ln">1023</td><td class="code">        age_val = st.number_input(&quot;Age in years&quot;, min_value=14, max_value=110, value=int(draft.get(&quot;age&quot;, 24)), step=1)</td></tr>
+<tr><td class="ln">1024</td><td class="code">        draft[&quot;age&quot;] = int(age_val)</td></tr>
+<tr><td class="ln">1025</td><td class="code"></td></tr>
+<tr><td class="ln">1026</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 14px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1027</td><td class="code">        col_a, col_b = st.columns(2)</td></tr>
+<tr><td class="ln">1028</td><td class="code">        if col_a.button(&quot;⬅️ Previous Question&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1029</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1030</td><td class="code">            st.session_state.wizard_step = 2</td></tr>
+<tr><td class="ln">1031</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1032</td><td class="code">        if col_b.button(&quot;Next Question ➡️&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1033</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1034</td><td class="code">            st.session_state.wizard_step = 4</td></tr>
+<tr><td class="ln">1035</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1036</td><td class="code"></td></tr>
+<tr><td class="ln">1037</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1038</td><td class="code">    # STEP 4: Height &amp; Weight (with live BMI preview!)</td></tr>
+<tr><td class="ln">1039</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1040</td><td class="code">    elif step == 4:</td></tr>
+<tr><td class="ln">1041</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1042</td><td class="code">            &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1043</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">1044</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;📏 Step 4 • Height &amp; Weight&lt;/span&gt;</td></tr>
+<tr><td class="ln">1045</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;What are your Height and Weight?&lt;/div&gt;</td></tr>
+<tr><td class="ln">1046</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;Used to calculate your Body Mass Index (BMI), baseline water needs, and protein minimums.&lt;/div&gt;</td></tr>
+<tr><td class="ln">1047</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1048</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1049</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1050</td><td class="code">        )</td></tr>
+<tr><td class="ln">1051</td><td class="code">        c1, c2 = st.columns(2)</td></tr>
+<tr><td class="ln">1052</td><td class="code">        h_val = c1.number_input(&quot;Height (cm)&quot;, min_value=100, max_value=240, value=int(draft.get(&quot;height_cm&quot;, 168)), step=1)</td></tr>
+<tr><td class="ln">1053</td><td class="code">        w_val = c2.number_input(&quot;Weight (kg)&quot;, min_value=30.0, max_value=220.0, value=float(draft.get(&quot;weight_kg&quot;, 62.0)), step=0.5)</td></tr>
+<tr><td class="ln">1054</td><td class="code">        draft[&quot;height_cm&quot;] = int(h_val)</td></tr>
+<tr><td class="ln">1055</td><td class="code">        draft[&quot;weight_kg&quot;] = float(w_val)</td></tr>
+<tr><td class="ln">1056</td><td class="code"></td></tr>
+<tr><td class="ln">1057</td><td class="code">        # Interactive Live BMI preview</td></tr>
+<tr><td class="ln">1058</td><td class="code">        calc_bmi = round(w_val / ((h_val / 100) ** 2), 1)</td></tr>
+<tr><td class="ln">1059</td><td class="code">        if calc_bmi &lt; 18.5:</td></tr>
+<tr><td class="ln">1060</td><td class="code">            bmi_cat = &quot;Underweight&quot;</td></tr>
+<tr><td class="ln">1061</td><td class="code">            cat_color = &quot;#0284c7&quot;</td></tr>
+<tr><td class="ln">1062</td><td class="code">        elif calc_bmi &lt; 25.0:</td></tr>
+<tr><td class="ln">1063</td><td class="code">            bmi_cat = &quot;Normal / Healthy&quot;</td></tr>
+<tr><td class="ln">1064</td><td class="code">            cat_color = &quot;#16a34a&quot;</td></tr>
+<tr><td class="ln">1065</td><td class="code">        elif calc_bmi &lt; 30.0:</td></tr>
+<tr><td class="ln">1066</td><td class="code">            bmi_cat = &quot;Overweight&quot;</td></tr>
+<tr><td class="ln">1067</td><td class="code">            cat_color = &quot;#ea580c&quot;</td></tr>
+<tr><td class="ln">1068</td><td class="code">        else:</td></tr>
+<tr><td class="ln">1069</td><td class="code">            bmi_cat = &quot;Obese&quot;</td></tr>
+<tr><td class="ln">1070</td><td class="code">            cat_color = &quot;#dc2626&quot;</td></tr>
+<tr><td class="ln">1071</td><td class="code"></td></tr>
+<tr><td class="ln">1072</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1073</td><td class="code">            f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1074</td><td class="code">            &lt;div class=&quot;bmi-preview-card&quot;&gt;</td></tr>
+<tr><td class="ln">1075</td><td class="code">                &lt;div&gt;</td></tr>
+<tr><td class="ln">1076</td><td class="code">                    &lt;span style=&quot;font-size:0.86rem; color:#4b5563; font-weight:600;&quot;&gt;Calculated BMI:&lt;/span&gt;</td></tr>
+<tr><td class="ln">1077</td><td class="code">                    &lt;strong style=&quot;font-size:1.35rem; color:#14532d; margin-left:8px;&quot;&gt;{calc_bmi}&lt;/strong&gt;</td></tr>
+<tr><td class="ln">1078</td><td class="code">                &lt;/div&gt;</td></tr>
+<tr><td class="ln">1079</td><td class="code">                &lt;div&gt;</td></tr>
+<tr><td class="ln">1080</td><td class="code">                    &lt;span style=&quot;background:{cat_color}22; color:{cat_color}; border:1px solid {cat_color}55; padding:4px 12px; border-radius:999px; font-weight:700; font-size:0.88rem;&quot;&gt;</td></tr>
+<tr><td class="ln">1081</td><td class="code">                        {bmi_cat}</td></tr>
+<tr><td class="ln">1082</td><td class="code">                    &lt;/span&gt;</td></tr>
+<tr><td class="ln">1083</td><td class="code">                &lt;/div&gt;</td></tr>
+<tr><td class="ln">1084</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1085</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1086</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1087</td><td class="code">        )</td></tr>
+<tr><td class="ln">1088</td><td class="code"></td></tr>
+<tr><td class="ln">1089</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 14px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1090</td><td class="code">        col_a, col_b = st.columns(2)</td></tr>
+<tr><td class="ln">1091</td><td class="code">        if col_a.button(&quot;⬅️ Previous Question&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1092</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1093</td><td class="code">            st.session_state.wizard_step = 3</td></tr>
+<tr><td class="ln">1094</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1095</td><td class="code">        if col_b.button(&quot;Next Question ➡️&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1096</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1097</td><td class="code">            st.session_state.wizard_step = 5</td></tr>
+<tr><td class="ln">1098</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1099</td><td class="code"></td></tr>
+<tr><td class="ln">1100</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1101</td><td class="code">    # STEP 5: Daily Activity Level</td></tr>
+<tr><td class="ln">1102</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1103</td><td class="code">    elif step == 5:</td></tr>
+<tr><td class="ln">1104</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1105</td><td class="code">            &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1106</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">1107</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;🏃 Step 5 • Physical Activity&lt;/span&gt;</td></tr>
+<tr><td class="ln">1108</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;What is your daily Activity Level?&lt;/div&gt;</td></tr>
+<tr><td class="ln">1109</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;Activity level determines total daily energy expenditure (TDEE).&lt;/div&gt;</td></tr>
+<tr><td class="ln">1110</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1111</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1112</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1113</td><td class="code">        )</td></tr>
+<tr><td class="ln">1114</td><td class="code">        acts = list(ACTIVITY)</td></tr>
+<tr><td class="ln">1115</td><td class="code">        act_val = st.selectbox(&quot;Activity Level&quot;, acts, index=pick(acts, draft.get(&quot;activity&quot;, &quot;Moderate&quot;)), label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">1116</td><td class="code">        draft[&quot;activity&quot;] = act_val</td></tr>
+<tr><td class="ln">1117</td><td class="code"></td></tr>
+<tr><td class="ln">1118</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1119</td><td class="code">            f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1120</td><td class="code">            &lt;div style=&quot;background:#f0fdf4; border-left:4px solid #16a34a; padding:12px 16px; border-radius:8px; margin-top:8px;&quot;&gt;</td></tr>
+<tr><td class="ln">1121</td><td class="code">                &lt;strong&gt;💡 Activity Detail:&lt;/strong&gt; {ACTIVITY_HELP[act_val]}</td></tr>
+<tr><td class="ln">1122</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1123</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1124</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1125</td><td class="code">        )</td></tr>
+<tr><td class="ln">1126</td><td class="code"></td></tr>
+<tr><td class="ln">1127</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 14px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1128</td><td class="code">        col_a, col_b = st.columns(2)</td></tr>
+<tr><td class="ln">1129</td><td class="code">        if col_a.button(&quot;⬅️ Previous Question&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1130</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1131</td><td class="code">            st.session_state.wizard_step = 4</td></tr>
+<tr><td class="ln">1132</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1133</td><td class="code">        if col_b.button(&quot;Next Question ➡️&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1134</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1135</td><td class="code">            st.session_state.wizard_step = 6</td></tr>
+<tr><td class="ln">1136</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1137</td><td class="code"></td></tr>
+<tr><td class="ln">1138</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1139</td><td class="code">    # STEP 6: Primary Goal (Tailored: Gain muscle for all, Gain figure for female!)</td></tr>
+<tr><td class="ln">1140</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1141</td><td class="code">    elif step == 6:</td></tr>
+<tr><td class="ln">1142</td><td class="code">        gender_is_female = draft.get(&quot;gender&quot;) == &quot;Female&quot;</td></tr>
+<tr><td class="ln">1143</td><td class="code">        available_goals = get_available_goals(draft.get(&quot;gender&quot;, &quot;Female&quot;))</td></tr>
+<tr><td class="ln">1144</td><td class="code">        </td></tr>
+<tr><td class="ln">1145</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1146</td><td class="code">            f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1147</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">1148</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;🎯 Step 6 • Primary Wellness Goal&lt;/span&gt;</td></tr>
+<tr><td class="ln">1149</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;What is your Primary Goal?&lt;/div&gt;</td></tr>
+<tr><td class="ln">1150</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;</td></tr>
+<tr><td class="ln">1151</td><td class="code">                    Choose what you want to achieve. {&#x27;Includes special feminine figure &amp; curve options.&#x27; if gender_is_female else &#x27;&#x27;}</td></tr>
+<tr><td class="ln">1152</td><td class="code">                &lt;/div&gt;</td></tr>
+<tr><td class="ln">1153</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1154</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1155</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1156</td><td class="code">        )</td></tr>
+<tr><td class="ln">1157</td><td class="code"></td></tr>
+<tr><td class="ln">1158</td><td class="code">        curr_goal = draft.get(&quot;goal&quot;)</td></tr>
+<tr><td class="ln">1159</td><td class="code">        if curr_goal not in available_goals:</td></tr>
+<tr><td class="ln">1160</td><td class="code">            curr_goal = &quot;Maintain weight&quot;</td></tr>
+<tr><td class="ln">1161</td><td class="code"></td></tr>
+<tr><td class="ln">1162</td><td class="code">        goal_val = st.radio(</td></tr>
+<tr><td class="ln">1163</td><td class="code">            &quot;Primary Goal&quot;, </td></tr>
+<tr><td class="ln">1164</td><td class="code">            available_goals, </td></tr>
+<tr><td class="ln">1165</td><td class="code">            index=pick(available_goals, curr_goal),</td></tr>
+<tr><td class="ln">1166</td><td class="code">            label_visibility=&quot;collapsed&quot;</td></tr>
+<tr><td class="ln">1167</td><td class="code">        )</td></tr>
+<tr><td class="ln">1168</td><td class="code">        draft[&quot;goal&quot;] = goal_val</td></tr>
+<tr><td class="ln">1169</td><td class="code"></td></tr>
+<tr><td class="ln">1170</td><td class="code">        # Display explanatory goal card</td></tr>
+<tr><td class="ln">1171</td><td class="code">        goal_desc = GOAL_DESCRIPTIONS.get(goal_val, &quot;&quot;)</td></tr>
+<tr><td class="ln">1172</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1173</td><td class="code">            f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1174</td><td class="code">            &lt;div style=&quot;background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:14px; margin-top:10px;&quot;&gt;</td></tr>
+<tr><td class="ln">1175</td><td class="code">                &lt;strong style=&quot;color:#15803d; font-size:1.05rem;&quot;&gt;🎯 {goal_val}&lt;/strong&gt;</td></tr>
+<tr><td class="ln">1176</td><td class="code">                &lt;p style=&quot;margin:4px 0 0; color:#374151; font-size:0.95rem;&quot;&gt;{goal_desc}&lt;/p&gt;</td></tr>
+<tr><td class="ln">1177</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1178</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1179</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1180</td><td class="code">        )</td></tr>
+<tr><td class="ln">1181</td><td class="code"></td></tr>
+<tr><td class="ln">1182</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 14px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1183</td><td class="code">        col_a, col_b = st.columns(2)</td></tr>
+<tr><td class="ln">1184</td><td class="code">        if col_a.button(&quot;⬅️ Previous Question&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1185</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1186</td><td class="code">            st.session_state.wizard_step = 5</td></tr>
+<tr><td class="ln">1187</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1188</td><td class="code">        if col_b.button(&quot;Next Question ➡️&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1189</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1190</td><td class="code">            st.session_state.wizard_step = 7</td></tr>
+<tr><td class="ln">1191</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1192</td><td class="code"></td></tr>
+<tr><td class="ln">1193</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1194</td><td class="code">    # STEP 7: Dietary Preference &amp; Daily Habits</td></tr>
+<tr><td class="ln">1195</td><td class="code">    # ---------------------------------------------------------</td></tr>
+<tr><td class="ln">1196</td><td class="code">    elif step == 7:</td></tr>
+<tr><td class="ln">1197</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1198</td><td class="code">            &quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1199</td><td class="code">            &lt;div class=&quot;wizard-box&quot;&gt;</td></tr>
+<tr><td class="ln">1200</td><td class="code">                &lt;span class=&quot;step-badge&quot;&gt;🥗 Step 7 • Diet &amp; Lifestyle Habits&lt;/span&gt;</td></tr>
+<tr><td class="ln">1201</td><td class="code">                &lt;div class=&quot;question-headline&quot;&gt;What are your Diet &amp; Habits?&lt;/div&gt;</td></tr>
+<tr><td class="ln">1202</td><td class="code">                &lt;div class=&quot;question-subtext&quot;&gt;These ensure your micronutrient recommendations reflect your actual lifestyle.&lt;/div&gt;</td></tr>
+<tr><td class="ln">1203</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1204</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1205</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1206</td><td class="code">        )</td></tr>
+<tr><td class="ln">1207</td><td class="code"></td></tr>
+<tr><td class="ln">1208</td><td class="code">        st.markdown(&quot;##### 1. Food Preference&quot;)</td></tr>
+<tr><td class="ln">1209</td><td class="code">        foods = [&quot;Vegetarian&quot;, &quot;Non-vegetarian&quot;]</td></tr>
+<tr><td class="ln">1210</td><td class="code">        food_val = st.radio(&quot;Food Preference&quot;, foods, index=pick(foods, draft.get(&quot;food_pref&quot;, &quot;Vegetarian&quot;)), horizontal=True, label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">1211</td><td class="code">        draft[&quot;food_pref&quot;] = food_val</td></tr>
+<tr><td class="ln">1212</td><td class="code"></td></tr>
+<tr><td class="ln">1213</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 8px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1214</td><td class="code">        st.markdown(&quot;##### 2. Average sleep per night (hours)&quot;)</td></tr>
+<tr><td class="ln">1215</td><td class="code">        sleep_val = st.slider(&quot;Sleep duration&quot;, 3, 12, int(draft.get(&quot;sleep&quot;, 7)), label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">1216</td><td class="code">        draft[&quot;sleep&quot;] = int(sleep_val)</td></tr>
+<tr><td class="ln">1217</td><td class="code"></td></tr>
+<tr><td class="ln">1218</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 8px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1219</td><td class="code">        st.markdown(&quot;##### 3. Daily direct sunlight exposure&quot;)</td></tr>
+<tr><td class="ln">1220</td><td class="code">        suns = [&quot;Less than 15 min&quot;, &quot;15-30 min&quot;, &quot;More than 30 min&quot;]</td></tr>
+<tr><td class="ln">1221</td><td class="code">        sun_val = st.selectbox(&quot;Sunlight&quot;, suns, index=pick(suns, draft.get(&quot;sunlight&quot;, &quot;15-30 min&quot;)), label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">1222</td><td class="code">        draft[&quot;sunlight&quot;] = sun_val</td></tr>
+<tr><td class="ln">1223</td><td class="code"></td></tr>
+<tr><td class="ln">1224</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 8px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1225</td><td class="code">        st.markdown(&quot;##### 4. How often do you eat processed / junk food?&quot;)</td></tr>
+<tr><td class="ln">1226</td><td class="code">        junks = [&quot;Rarely&quot;, &quot;1-2 times a week&quot;, &quot;3-5 times a week&quot;, &quot;Almost daily&quot;]</td></tr>
+<tr><td class="ln">1227</td><td class="code">        junk_val = st.selectbox(&quot;Junk Food Frequency&quot;, junks, index=pick(junks, draft.get(&quot;junk&quot;, &quot;1-2 times a week&quot;)), label_visibility=&quot;collapsed&quot;)</td></tr>
+<tr><td class="ln">1228</td><td class="code">        draft[&quot;junk&quot;] = junk_val</td></tr>
+<tr><td class="ln">1229</td><td class="code"></td></tr>
+<tr><td class="ln">1230</td><td class="code">        st.markdown(&quot;&lt;div style=&#x27;height: 18px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1231</td><td class="code">        col_a, col_b = st.columns(2)</td></tr>
+<tr><td class="ln">1232</td><td class="code">        if col_a.button(&quot;⬅️ Previous Question&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1233</td><td class="code">            cycle_quote()</td></tr>
+<tr><td class="ln">1234</td><td class="code">            st.session_state.wizard_step = 6</td></tr>
+<tr><td class="ln">1235</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1236</td><td class="code"></td></tr>
+<tr><td class="ln">1237</td><td class="code">        if col_b.button(&quot;✨ Save &amp; View Dashboard 🚀&quot;, type=&quot;primary&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1238</td><td class="code">            # Save to SQLite database!</td></tr>
+<tr><td class="ln">1239</td><td class="code">            save_profile(uid, draft)</td></tr>
+<tr><td class="ln">1240</td><td class="code">            # Reset wizard step</td></tr>
+<tr><td class="ln">1241</td><td class="code">            st.session_state.wizard_step = 1</td></tr>
+<tr><td class="ln">1242</td><td class="code">            st.session_state.pop(&quot;profile_draft&quot;, None)</td></tr>
+<tr><td class="ln">1243</td><td class="code">            st.session_state.view = &quot;home&quot;</td></tr>
+<tr><td class="ln">1244</td><td class="code">            st.session_state.first_time = True</td></tr>
+<tr><td class="ln">1245</td><td class="code">            flash(&quot;success&quot;, &quot;Congratulations! Your nutrition intelligence profile has been generated! 🎉&quot;)</td></tr>
+<tr><td class="ln">1246</td><td class="code">            st.rerun()</td></tr>
+<tr><td class="ln">1247</td><td class="code"></td></tr>
+<tr><td class="ln">1248</td><td class="code"></td></tr>
+<tr><td class="ln">1249</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">1250</td><td class="code"># Dashboard / Home Screen</td></tr>
+<tr><td class="ln">1251</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">1252</td><td class="code"></td></tr>
+<tr><td class="ln">1253</td><td class="code">def home_screen():</td></tr>
+<tr><td class="ln">1254</td><td class="code">    header(&quot;Your Daily Nutrition Intelligence&quot;)</td></tr>
+<tr><td class="ln">1255</td><td class="code">    show_flash()</td></tr>
+<tr><td class="ln">1256</td><td class="code">    </td></tr>
+<tr><td class="ln">1257</td><td class="code">    p = load_profile(st.session_state.user_id)</td></tr>
+<tr><td class="ln">1258</td><td class="code">    if not p:</td></tr>
+<tr><td class="ln">1259</td><td class="code">        st.session_state.view = &quot;profile&quot;</td></tr>
+<tr><td class="ln">1260</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">1261</td><td class="code">    </td></tr>
+<tr><td class="ln">1262</td><td class="code">    needs = compute_needs(p)</td></tr>
+<tr><td class="ln">1263</td><td class="code"></td></tr>
+<tr><td class="ln">1264</td><td class="code">    if st.session_state.pop(&quot;first_time&quot;, False):</td></tr>
+<tr><td class="ln">1265</td><td class="code">        st.balloons()</td></tr>
+<tr><td class="ln">1266</td><td class="code"></td></tr>
+<tr><td class="ln">1267</td><td class="code">    # Welcome Card with quote</td></tr>
+<tr><td class="ln">1268</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">1269</td><td class="code">        f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1270</td><td class="code">        &lt;div style=&quot;background: rgba(255,255,255,0.94); border-radius: 18px; padding: 22px; border: 1px solid #86efac; margin-bottom: 22px;&quot; class=&quot;anim-slide&quot;&gt;</td></tr>
+<tr><td class="ln">1271</td><td class="code">            &lt;h2 style=&quot;margin:0; color:#14532d; font-size:1.85rem; font-weight:800;&quot;&gt;Welcome back, {p[&#x27;name&#x27;]}! 👋&lt;/h2&gt;</td></tr>
+<tr><td class="ln">1272</td><td class="code">            &lt;div style=&quot;color:#15803d; font-weight:700; margin-top:4px; font-size:1.05rem;&quot;&gt;</td></tr>
+<tr><td class="ln">1273</td><td class="code">                {p[&#x27;gender&#x27;]} • {p[&#x27;age&#x27;]} yrs • {p[&#x27;food_pref&#x27;]} • Goal: &lt;span style=&quot;background:#dcfce7; padding:2px 10px; border-radius:999px;&quot;&gt;{p[&#x27;goal&#x27;]}&lt;/span&gt;</td></tr>
+<tr><td class="ln">1274</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1275</td><td class="code">            &lt;div style=&quot;font-size:0.86rem; color:#64748b; margin-top:4px;&quot;&gt;Logged in as: {st.session_state.user_email}&lt;/div&gt;</td></tr>
+<tr><td class="ln">1276</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">1277</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1278</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1279</td><td class="code">    )</td></tr>
+<tr><td class="ln">1280</td><td class="code"></td></tr>
+<tr><td class="ln">1281</td><td class="code">    show_quote()</td></tr>
+<tr><td class="ln">1282</td><td class="code"></td></tr>
+<tr><td class="ln">1283</td><td class="code">    st.markdown(&quot;### 📊 Your Estimated Daily Nutrient Needs&quot;)</td></tr>
+<tr><td class="ln">1284</td><td class="code">    st.caption(&quot;Based on ICMR-NIN guidelines tailored to your height, weight, gender, activity, and targeted goal.&quot;)</td></tr>
+<tr><td class="ln">1285</td><td class="code"></td></tr>
+<tr><td class="ln">1286</td><td class="code">    # Metric Cards in Responsive Grid</td></tr>
+<tr><td class="ln">1287</td><td class="code">    st.markdown(</td></tr>
+<tr><td class="ln">1288</td><td class="code">        f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1289</td><td class="code">        &lt;div style=&quot;display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 18px;&quot;&gt;</td></tr>
+<tr><td class="ln">1290</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1291</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;🔥 Calories&lt;/div&gt;</td></tr>
+<tr><td class="ln">1292</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;calories&#x27;]} &lt;span style=&quot;font-size: 0.85rem; font-weight: 600;&quot;&gt;kcal&lt;/span&gt;&lt;/div&gt;</td></tr>
+<tr><td class="ln">1293</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1294</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1295</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;🥩 Protein&lt;/div&gt;</td></tr>
+<tr><td class="ln">1296</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;protein_g&#x27;]} &lt;span style=&quot;font-size: 0.85rem; font-weight: 600;&quot;&gt;g&lt;/span&gt;&lt;/div&gt;</td></tr>
+<tr><td class="ln">1297</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1298</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1299</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;🌾 Dietary Fibre&lt;/div&gt;</td></tr>
+<tr><td class="ln">1300</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;fibre_g&#x27;]} &lt;span style=&quot;font-size: 0.85rem; font-weight: 600;&quot;&gt;g&lt;/span&gt;&lt;/div&gt;</td></tr>
+<tr><td class="ln">1301</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1302</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1303</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;🥔 Carbs&lt;/div&gt;</td></tr>
+<tr><td class="ln">1304</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;carbs_g&#x27;]} &lt;span style=&quot;font-size: 0.85rem; font-weight: 600;&quot;&gt;g&lt;/span&gt;&lt;/div&gt;</td></tr>
+<tr><td class="ln">1305</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1306</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1307</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;🥑 Healthy Fats&lt;/div&gt;</td></tr>
+<tr><td class="ln">1308</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;fat_g&#x27;]} &lt;span style=&quot;font-size: 0.85rem; font-weight: 600;&quot;&gt;g&lt;/span&gt;&lt;/div&gt;</td></tr>
+<tr><td class="ln">1309</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1310</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1311</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;💧 Water&lt;/div&gt;</td></tr>
+<tr><td class="ln">1312</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;water_l&#x27;]} &lt;span style=&quot;font-size: 0.85rem; font-weight: 600;&quot;&gt;L&lt;/span&gt;&lt;/div&gt;</td></tr>
+<tr><td class="ln">1313</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1314</td><td class="code">            &lt;div style=&quot;background: white; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 4px 12px rgba(22,101,52,0.06);&quot;&gt;</td></tr>
+<tr><td class="ln">1315</td><td class="code">                &lt;div style=&quot;font-size: 0.85rem; color: #4b5563; font-weight: 600;&quot;&gt;⚖️ BMI ({needs[&#x27;bmi_category&#x27;]})&lt;/div&gt;</td></tr>
+<tr><td class="ln">1316</td><td class="code">                &lt;div style=&quot;font-size: 1.35rem; color: #15803d; font-weight: 800; margin-top: 4px;&quot;&gt;{needs[&#x27;bmi&#x27;]}&lt;/div&gt;</td></tr>
+<tr><td class="ln">1317</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1318</td><td class="code">        &lt;/div&gt;</td></tr>
+<tr><td class="ln">1319</td><td class="code">        &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1320</td><td class="code">        unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1321</td><td class="code">    )</td></tr>
+<tr><td class="ln">1322</td><td class="code"></td></tr>
+<tr><td class="ln">1323</td><td class="code">    # Detailed Micronutrient Clean Table</td></tr>
+<tr><td class="ln">1324</td><td class="code">    with st.expander(&quot;🔬 Essential Daily Vitamins &amp; Minerals&quot;, expanded=True):</td></tr>
+<tr><td class="ln">1325</td><td class="code">        rows_html = &quot;&quot;.join([</td></tr>
+<tr><td class="ln">1326</td><td class="code">            f&quot;&lt;tr style=&#x27;border-bottom: 1px solid #e2e8f0;&#x27;&gt;&quot;</td></tr>
+<tr><td class="ln">1327</td><td class="code">            f&quot;&lt;td style=&#x27;padding: 10px 14px; font-weight: 600; color: #1e3a2f;&#x27;&gt;{k}&lt;/td&gt;&quot;</td></tr>
+<tr><td class="ln">1328</td><td class="code">            f&quot;&lt;td style=&#x27;padding: 10px 14px; text-align: right; font-weight: 700; color: #15803d;&#x27;&gt;{v}&lt;/td&gt;&quot;</td></tr>
+<tr><td class="ln">1329</td><td class="code">            f&quot;&lt;/tr&gt;&quot;</td></tr>
+<tr><td class="ln">1330</td><td class="code">            for k, v in needs[&quot;micros&quot;].items()</td></tr>
+<tr><td class="ln">1331</td><td class="code">        ])</td></tr>
+<tr><td class="ln">1332</td><td class="code">        st.markdown(</td></tr>
+<tr><td class="ln">1333</td><td class="code">            f&quot;&quot;&quot;</td></tr>
+<tr><td class="ln">1334</td><td class="code">            &lt;div style=&quot;background: white; border-radius: 14px; border: 1px solid #86efac; overflow: hidden; margin-top: 6px;&quot;&gt;</td></tr>
+<tr><td class="ln">1335</td><td class="code">                &lt;table style=&quot;width: 100%; border-collapse: collapse; font-size: 1.02rem;&quot;&gt;</td></tr>
+<tr><td class="ln">1336</td><td class="code">                    &lt;thead&gt;</td></tr>
+<tr><td class="ln">1337</td><td class="code">                        &lt;tr style=&quot;background: #f0fdf4; border-bottom: 2px solid #86efac;&quot;&gt;</td></tr>
+<tr><td class="ln">1338</td><td class="code">                            &lt;th style=&quot;padding: 12px 14px; text-align: left; color: #166534; font-weight: 800;&quot;&gt;Nutrient&lt;/th&gt;</td></tr>
+<tr><td class="ln">1339</td><td class="code">                            &lt;th style=&quot;padding: 12px 14px; text-align: right; color: #166534; font-weight: 800;&quot;&gt;Recommended Intake&lt;/th&gt;</td></tr>
+<tr><td class="ln">1340</td><td class="code">                        &lt;/tr&gt;</td></tr>
+<tr><td class="ln">1341</td><td class="code">                    &lt;/thead&gt;</td></tr>
+<tr><td class="ln">1342</td><td class="code">                    &lt;tbody&gt;</td></tr>
+<tr><td class="ln">1343</td><td class="code">                        {rows_html}</td></tr>
+<tr><td class="ln">1344</td><td class="code">                    &lt;/tbody&gt;</td></tr>
+<tr><td class="ln">1345</td><td class="code">                &lt;/table&gt;</td></tr>
+<tr><td class="ln">1346</td><td class="code">            &lt;/div&gt;</td></tr>
+<tr><td class="ln">1347</td><td class="code">            &quot;&quot;&quot;,</td></tr>
+<tr><td class="ln">1348</td><td class="code">            unsafe_allow_html=True</td></tr>
+<tr><td class="ln">1349</td><td class="code">        )</td></tr>
+<tr><td class="ln">1350</td><td class="code"></td></tr>
+<tr><td class="ln">1351</td><td class="code">    # Contextual Health Advice</td></tr>
+<tr><td class="ln">1352</td><td class="code">    tips = watch_list(p)</td></tr>
+<tr><td class="ln">1353</td><td class="code">    if tips:</td></tr>
+<tr><td class="ln">1354</td><td class="code">        with st.expander(&quot;🌱 Personalized Nutrients &amp; Health Habits to Watch&quot;, expanded=True):</td></tr>
+<tr><td class="ln">1355</td><td class="code">            for t in tips:</td></tr>
+<tr><td class="ln">1356</td><td class="code">                st.markdown(f&quot;- {t}&quot;)</td></tr>
+<tr><td class="ln">1357</td><td class="code"></td></tr>
+<tr><td class="ln">1358</td><td class="code">    st.caption(&quot;📌 Note: These are general wellness benchmarks, not clinical medical prescriptions.&quot;)</td></tr>
+<tr><td class="ln">1359</td><td class="code">    </td></tr>
+<tr><td class="ln">1360</td><td class="code">    st.markdown(&quot;&lt;div style=&#x27;height: 16px;&#x27;&gt;&lt;/div&gt;&quot;, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1361</td><td class="code">    b1, b2 = st.columns(2)</td></tr>
+<tr><td class="ln">1362</td><td class="code">    if b1.button(&quot;✏️ Edit Profile &amp; Re-take Questions&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1363</td><td class="code">        st.session_state.wizard_step = 1</td></tr>
+<tr><td class="ln">1364</td><td class="code">        st.session_state.pop(&quot;profile_draft&quot;, None)</td></tr>
+<tr><td class="ln">1365</td><td class="code">        cycle_quote()</td></tr>
+<tr><td class="ln">1366</td><td class="code">        st.session_state.view = &quot;profile&quot;</td></tr>
+<tr><td class="ln">1367</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">1368</td><td class="code">    if b2.button(&quot;🚪 Logout&quot;, use_container_width=True):</td></tr>
+<tr><td class="ln">1369</td><td class="code">        st.session_state.clear()</td></tr>
+<tr><td class="ln">1370</td><td class="code">        st.session_state.stage = &quot;welcome&quot;</td></tr>
+<tr><td class="ln">1371</td><td class="code">        flash(&quot;info&quot;, &quot;You have been safely logged out. See you soon!&quot;)</td></tr>
+<tr><td class="ln">1372</td><td class="code">        st.rerun()</td></tr>
+<tr><td class="ln">1373</td><td class="code"></td></tr>
+<tr><td class="ln">1374</td><td class="code"></td></tr>
+<tr><td class="ln">1375</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">1376</td><td class="code"># Main Router</td></tr>
+<tr><td class="ln">1377</td><td class="code"># --------------------------------------------------------------------------</td></tr>
+<tr><td class="ln">1378</td><td class="code">def main():</td></tr>
+<tr><td class="ln">1379</td><td class="code">    st.set_page_config(</td></tr>
+<tr><td class="ln">1380</td><td class="code">        page_title=&quot;NutritionHeal - Holistic Nutrition &amp; Health&quot;,</td></tr>
+<tr><td class="ln">1381</td><td class="code">        page_icon=&quot;🥗&quot;,</td></tr>
+<tr><td class="ln">1382</td><td class="code">        layout=&quot;centered&quot;,</td></tr>
+<tr><td class="ln">1383</td><td class="code">        initial_sidebar_state=&quot;collapsed&quot;</td></tr>
+<tr><td class="ln">1384</td><td class="code">    )</td></tr>
+<tr><td class="ln">1385</td><td class="code">    st.markdown(CSS, unsafe_allow_html=True)</td></tr>
+<tr><td class="ln">1386</td><td class="code">    init_db()</td></tr>
+<tr><td class="ln">1387</td><td class="code">    </td></tr>
+<tr><td class="ln">1388</td><td class="code">    ss = st.session_state</td></tr>
+<tr><td class="ln">1389</td><td class="code">    ss.setdefault(&quot;stage&quot;, &quot;welcome&quot;)</td></tr>
+<tr><td class="ln">1390</td><td class="code"></td></tr>
+<tr><td class="ln">1391</td><td class="code">    if ss.get(&quot;user_email&quot;):</td></tr>
+<tr><td class="ln">1392</td><td class="code">        if ss.get(&quot;view&quot;) == &quot;profile&quot;:</td></tr>
+<tr><td class="ln">1393</td><td class="code">            profile_screen()</td></tr>
+<tr><td class="ln">1394</td><td class="code">        else:</td></tr>
+<tr><td class="ln">1395</td><td class="code">            home_screen()</td></tr>
+<tr><td class="ln">1396</td><td class="code">    elif ss[&quot;stage&quot;] == &quot;welcome&quot;:</td></tr>
+<tr><td class="ln">1397</td><td class="code">        welcome_screen()</td></tr>
+<tr><td class="ln">1398</td><td class="code">    elif ss[&quot;stage&quot;] == &quot;verify&quot; and ss.get(&quot;pending_email&quot;):</td></tr>
+<tr><td class="ln">1399</td><td class="code">        verify_screen()</td></tr>
+<tr><td class="ln">1400</td><td class="code">    else:</td></tr>
+<tr><td class="ln">1401</td><td class="code">        login_screen()</td></tr>
+<tr><td class="ln">1402</td><td class="code"></td></tr>
+<tr><td class="ln">1403</td><td class="code"></td></tr>
+<tr><td class="ln">1404</td><td class="code">if __name__ == &quot;__main__&quot;:</td></tr>
+<tr><td class="ln">1405</td><td class="code">    main()</td></tr>
+    </table>
+</body>
+</html>

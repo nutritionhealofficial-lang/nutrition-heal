@@ -1,0 +1,83 @@
+"""End-to-end smoke test: python smoke_test.py"""
+import os
+import tempfile
+
+os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "t.db")
+os.environ["DEV_SHOW_OTP"] = "1"
+os.environ["DEV_DISABLE_GEMINI"] = "1"
+
+import app as A
+
+c = A.app.test_client()
+H = lambda: {"X-CSRF-Token": s()}
+
+
+def s():
+    with c.session_transaction() as ss:
+        ss.setdefault("csrf", "tok")
+        return ss["csrf"]
+
+
+def post(u, j=None, **kw):
+    return c.post(u, json=j, headers=H(), **kw)
+
+
+def get(u):
+    r = c.get(u)
+    assert r.status_code in (200, 302), (u, r.status_code)
+    return r
+
+
+for u in ("/", "/auth", "/auth?mode=signup", "/healthz"):
+    get(u)
+assert post("/api/auth/send-otp", {"email": "a@b.co"}).status_code == 200
+otp = post("/api/auth/send-otp", {"email": "x@b.co"}).get_json()["dev_otp"]
+r = post("/api/auth/signup", {"email": "x@b.co", "otp": otp, "password": "secret123", "confirm": "secret123"})
+assert r.status_code == 200, r.get_json()
+assert get("/dashboard").status_code == 302  # needs onboarding
+get("/onboarding")
+r = post("/api/profile", {"name": "Aryan", "goal": "Maintain Health", "diet": "Vegetarian",
+                          "activity": "Moderately Active", "water": "2 - 3 L", "allergies": "None", "notes": ""})
+assert r.status_code == 200, r.get_json()
+for u in ("/dashboard", "/dashboard?open=analysis", "/my-dashboard", "/settings", "/fasting", "/recipes", "/remedy",
+          "/analysis/start", "/analysis/cuisine", "/analysis/meal-time", "/analysis/preferences", "/analysis/log",
+          "/analysis/camera"):
+    get(u)
+assert post("/api/flow", {"cuisine": "Maharashtrian", "meal_time": "l",
+                          "prefs": {"meal_type": "Vegetarian", "food_pref": "Homemade Food",
+                                    "cooking_time": "Under 15 Minutes"}}).status_code == 200
+assert len(c.get("/api/foods?q=dal").get_json()) >= 2
+assert post("/api/flow/items", {"items": [{"id": "roti", "qty": 2}, {"id": "sabji", "qty": 1}]}).status_code == 200
+get("/analysis/detected")
+# scan: named file -> confident detection
+png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+r = post("/api/scan", data={"image": (__import__("io").BytesIO(png), "veg_pulao.png")}, content_type="multipart/form-data")
+assert r.get_json()["status"] == "ok", r.get_json()
+assert post("/api/scan", data={"image": (__import__("io").BytesIO(b"nope"), "x.png")},
+            content_type="multipart/form-data").status_code == 400
+r = post("/api/meals", {"meal_time": "l", "items": [{"id": "veg_pulao", "qty": 1}]})
+assert r.status_code == 200
+for u in ("/analysis/overview", "/analysis/gap", "/analysis/recommendations?cuisine=North+Indian&budget=medium"):
+    get(u)
+r = c.get("/api/recommendations?cuisine=Indian+Street+Food&budget=budget").get_json()
+assert r["foods"], r
+assert post("/api/favorites", {"food_id": r["foods"][0]["id"]}).get_json()["fav"] is True
+# ambiguous path: two low-confidence scans
+for i in range(2):
+    r = post("/api/scan", data={"image": (__import__("io").BytesIO(b"\xff\xd8\xff" + bytes([i]) * 40), "blur%d.jpg" % i)},
+             content_type="multipart/form-data").get_json()
+    print("scan results ->", r["status"])
+    if r["status"] == "ambiguous":
+        get("/analysis/choose")
+        assert post("/api/flow/choose", {"key": "veg_pulao"}).status_code in (200, 400)
+sm = c.get("/api/summary").get_json()
+assert sm["consumed"]["kcal"] > 0, sm
+assert post("/api/fast/start", {"plan": "16:8"}).get_json()["fast"]
+assert post("/api/fast/stop", {}).get_json()["fast"] is None
+assert post("/api/lang", {"lang": "hi"}).status_code == 200
+assert "\u0939\u094b\u092e" in get("/").get_data(as_text=True)
+assert c.post("/api/profile", json={}).status_code == 400  # CSRF enforced
+get("/demo")
+get("/dashboard")
+assert post("/api/account/delete", {}).get_json()["ok"]
+print("ALL OK")

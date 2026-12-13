@@ -1,0 +1,31 @@
+# Database (don't expose user data)
+nutritionheal.db
+*.db
+instance/
+
+# Environment secrets
+.env
+*.env.local
+
+# Virtual environments & logs
+venv/
+.venv/
+*.log
+
+# Cloudflare tunnel binary
+cloudflared.exe
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Root-only legacy Flask files (do NOT ignore nutritionheal_flask/templates, static, db.py)
+/templates/
+/static/
+/db.py
+
+# OS junk
+.DS_Store
+Thumbs.db

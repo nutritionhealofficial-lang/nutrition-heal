@@ -1,0 +1,913 @@
+"""NutritionHeal - Flask backend + server-rendered pages. Run: python app.py"""
+import hashlib
+import json
+import os
+import re
+import secrets
+import smtplib
+import time
+from datetime import date, timedelta
+from email.message import EmailMessage
+from functools import wraps
+
+from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
+from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import db
+import nutrition_data as nd
+import vision
+from i18n import LANGS, t as translate
+
+
+def _load_local_env():
+    """Load key=value pairs from .env without requiring external packages."""
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if not os.path.isfile(env_path):
+        return
+    with open(env_path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_local_env()
+
+app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+PROD = os.environ.get("FLASK_ENV") == "production"
+if PROD and not os.environ.get("SECRET_KEY"):
+    raise RuntimeError("Set SECRET_KEY in production")
+app.config.update(
+    SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-secret-change-me"),
+    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+    SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=PROD,
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30))
+DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "nutritionheal.db"))
+SHOW_OTP = os.environ.get("DEV_SHOW_OTP", "0" if PROD else "1") == "1"
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hello@example.com")
+AUTH_API_URL = os.environ.get("AUTH_API_URL", "").strip().rstrip("/")
+db.init(DB_PATH)
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+# ---------------------------------------------------------------- helpers
+def conn():
+    if "db" not in g:
+        g.db = db.connect(DB_PATH)
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(_):
+    c = g.pop("db", None)
+    if c:
+        c.close()
+
+
+def q(sql, args=()):
+    return conn().execute(sql, args).fetchall()
+
+
+def q1(sql, args=()):
+    return conn().execute(sql, args).fetchone()
+
+
+def run(sql, args=()):
+    cur = conn().execute(sql, args)
+    conn().commit()
+    return cur
+
+
+def me():
+    if "user" not in g:
+        g.user = None
+        if session.get("uid"):
+            r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.goal, p.diet, p.activity, p.water, "
+                   "p.allergies, p.notes, p.onboarded FROM users u LEFT JOIN profiles p "
+                   "ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
+            g.user = dict(r) if r else None
+    return g.user
+
+
+def login_required(onboarded=True):
+    def deco(f):
+        @wraps(f)
+        def inner(*a, **kw):
+            u = me()
+            if not u:
+                if request.path.startswith("/api/"):
+                    return jsonify(error="Please log in"), 401
+                return redirect(url_for("auth_page"))
+            if onboarded and not u["onboarded"] and not request.path.startswith("/api/"):
+                return redirect(url_for("onboarding"))
+            return f(*a, **kw)
+        return inner
+    return deco
+
+
+@app.before_request
+def csrf_guard():
+    session.setdefault("csrf", secrets.token_hex(16))
+    if request.method in ("POST", "PUT", "DELETE"):
+        if request.headers.get("X-CSRF-Token") != session["csrf"]:
+            return jsonify(error="Session expired, please refresh the page"), 400
+
+
+_STATIC_IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
+
+
+def food_img(food_id):
+    jpg = os.path.join(_STATIC_IMG, "foods", f"{food_id}.jpg")
+    if os.path.isfile(jpg):
+        return url_for("static", filename=f"img/foods/{food_id}.jpg")
+    return url_for("static", filename=f"img/foods/{food_id}.svg")
+
+
+def cuisine_img(name):
+    slug = re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_") or "other"
+    if slug in ("other", "others"):
+        return url_for("static", filename=f"img/cuisines/{slug}.svg")
+    jpg = os.path.join(_STATIC_IMG, "cuisines", f"{slug}.jpg")
+    if os.path.isfile(jpg):
+        return url_for("static", filename=f"img/cuisines/{slug}.jpg")
+    return url_for("static", filename=f"img/cuisines/{slug}.svg")
+
+
+def meal_img(meal_id):
+    jpg = os.path.join(_STATIC_IMG, "meals", f"{meal_id}.jpg")
+    if os.path.isfile(jpg):
+        return url_for("static", filename=f"img/meals/{meal_id}.jpg")
+    return url_for("static", filename=f"img/meals/{meal_id}.svg")
+
+
+@app.context_processor
+def inject():
+    lang = session.get("lang", "en")
+    return dict(t=lambda k: translate(k, lang), lang=lang, langs=LANGS, csrf_token=session.get("csrf", ""),
+                user=me(), contact_email=CONTACT_EMAIL, auth_api_url=AUTH_API_URL, nd=nd,
+                food_img=food_img, cuisine_img=cuisine_img, meal_img=meal_img)
+
+
+@app.after_request
+def headers(r):
+    r.headers["X-Content-Type-Options"] = "nosniff"
+    r.headers["X-Frame-Options"] = "DENY"
+    r.headers["Referrer-Policy"] = "same-origin"
+    if request.path.startswith("/api/"):
+        r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+def r1(x):
+    return round(float(x), 1)
+
+
+def today():
+    return date.today().isoformat()
+
+
+def flow():
+    return session.setdefault("flow", {})
+
+
+def save_flow():
+    session.modified = True
+
+
+def items_valid(items):
+    if not isinstance(items, list) or not 1 <= len(items) <= 12:
+        return None
+    out = []
+    for it in items:
+        try:
+            fid, qty = it["id"], float(it["qty"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if fid not in nd.FOODS_BY_ID or not 0.5 <= qty <= 10:
+            return None
+        out.append({"id": fid, "qty": qty})
+    return out
+
+
+def consumed(uid, day=None):
+    row = q1("SELECT " + ",".join("COALESCE(SUM(%s),0) AS %s" % (k, k) for k in nd.NUT) +
+             " FROM meals WHERE user_id=? AND day=?", (uid, day or today()))
+    return {k: float(row[k]) for k in nd.NUT}
+
+
+def summary(u):
+    tg, c = nd.targets(u), consumed(u["id"])
+    pct = {k: min(100, round(c[k] / tg[k] * 100)) for k in nd.NUT}
+    left = {k: r1(max(0, tg[k] - c[k])) for k in nd.NUT}
+    return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
+            "pct": pct, "left": left, "covered": pct["kcal"],
+            "meals_today": q1("SELECT COUNT(*) n FROM meals WHERE user_id=? AND day=?", (u["id"], today()))["n"]}
+
+
+def meal_overview(u, m):
+    tg, share = nd.targets(u), nd.MEAL_SHARE.get(m["meal_time"], 0.3)
+    rows = []
+    for k in nd.NUT[:6]:
+        target = tg[k] * share
+        pct = min(100, round(m[k] / target * 100)) if target else 100
+        rows.append({"key": k, "label": nd.LABEL[k], "unit": nd.UNIT[k], "got": r1(m[k]), "target": r1(target),
+                     "pct": pct, "covered": pct >= 85, "gap": r1(max(0, target - m[k]))})
+    return {"id": m["id"], "name": m["name"], "meal_time": nd.MEAL_LABEL.get(m["meal_time"], "Meal"),
+            "rows": rows, "overall": round(sum(r["pct"] for r in rows) / len(rows)),
+            "gap": {r["key"]: r["gap"] for r in rows}}
+
+
+def current_meal(u):
+    mid = flow().get("meal_id")
+    m = q1("SELECT * FROM meals WHERE id=? AND user_id=?", (mid, u["id"])) if mid else None
+    return m
+
+
+def recommend(u, gap, group, budget, prefs):
+    diet = (prefs or {}).get("meal_type") or u["diet"]
+    max_cook = nd.COOK_TIME.get((prefs or {}).get("cooking_time"), 999)
+    if (prefs or {}).get("food_pref") == "Quick & Easy Meals":
+        max_cook = min(max_cook, 20)
+    lo, hi = nd.BUDGETS.get(budget, nd.BUDGETS["medium"])[1:]
+    names = nd.REC_CUISINES.get(group, [])
+    base = [f for f in nd.FOODS if not f["component"] and nd.diet_ok(f, diet)
+            and nd.allergy_ok(f, u["allergies"]) and f["cook"] <= max_cook]
+    by_cuisine = [f for f in base if set(f["cuisines"]) & set(names)]
+    steps = [([f for f in by_cuisine if lo <= f["price"] <= hi], ""),
+             ([f for f in by_cuisine], "Few matches in this budget, showing other prices."),
+             ([f for f in base if lo <= f["price"] <= hi], "Few matches in this cuisine, showing others."),
+             (base, "Showing the closest matches.")]
+    note, pool = "", []
+    for cand, msg in steps:
+        if len(cand) >= 3 or cand is steps[-1][0]:
+            pool, note = cand, msg
+            break
+    gk, gp = max(gap.get("kcal", 0), 150), max(gap.get("protein", 0), 5)
+    pool = sorted(pool, key=lambda f: 0.6 * abs(f["kcal"] - gk) / gk + 0.4 * max(0, gp - f["protein"]) / gp)[:4]
+    favs = {r["food_id"] for r in q("SELECT food_id FROM favorites WHERE user_id=?", (u["id"],))}
+    return [dict(id=f["id"], name=f["name"], kcal=f["kcal"], protein=f["protein"], price=f["price"], unit=f["unit"],
+                 emoji=f["emoji"], img=food_img(f["id"]), fav=f["id"] in favs) for f in pool], note
+
+
+def send_otp_email(email, code):
+    host = os.environ.get("SMTP_HOST")
+    if not host:
+        app.logger.warning("OTP for %s is %s (SMTP not configured)", email, code)
+        return
+    msg = EmailMessage()
+    msg["Subject"], msg["To"] = "Your NutritionHeal verification code", email
+    msg["From"] = os.environ.get("SMTP_FROM") or os.environ.get("EMAIL_FROM") or "NutritionHeal <no-reply@example.com>"
+    msg.set_content("Your NutritionHeal code is %s. It expires in 10 minutes." % code)
+    pw = (os.environ.get("SMTP_PASSWORD") or os.environ.get("SMTP_PASS") or "").replace(" ", "")
+    with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", 587)), timeout=15) as s:
+        s.starttls()
+        if os.environ.get("SMTP_USER"):
+            s.login(os.environ["SMTP_USER"], pw)
+        s.send_message(msg)
+
+
+def hash_code(email, code):
+    return hashlib.sha256((app.config["SECRET_KEY"] + email + code).encode()).hexdigest()
+
+
+def check_otp(email, code):
+    row = q1("SELECT * FROM otps WHERE email=?", (email,))
+    if not row or row["expires_at"] < time.time() or row["attempts"] >= 5:
+        return False
+    run("UPDATE otps SET attempts=attempts+1 WHERE email=?", (email,))
+    if secrets.compare_digest(row["code_hash"], hash_code(email, str(code).strip())):
+        run("DELETE FROM otps WHERE email=?", (email,))
+        return True
+    return False
+
+
+def start_session(uid, remember=True):
+    session.clear()
+    session["uid"] = uid
+    session["csrf"] = secrets.token_hex(16)
+    session.permanent = bool(remember)
+
+
+def new_user(email=None, pw=None, guest=0):
+    cur = run("INSERT INTO users(email, password_hash, is_guest) VALUES(?,?,?)",
+              (email, generate_password_hash(pw) if pw else None, guest))
+    run("INSERT INTO profiles(user_id) VALUES(?)", (cur.lastrowid,))
+    return cur.lastrowid
+
+
+def body():
+    return request.get_json(silent=True) or {}
+
+
+# ---------------------------------------------------------------- public pages
+@app.get("/")
+def landing():
+    return render_template("landing.html")
+
+
+@app.get("/auth")
+def auth_page():
+    if me():
+        return redirect(url_for("dashboard"))
+    return render_template("auth.html", mode=request.args.get("mode", "login"))
+
+
+@app.get("/logout")
+def logout():
+    session.clear()
+    if request.args.get("next") == "auth":
+        return redirect(url_for("auth_page"))
+    return redirect(url_for("landing"))
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"
+
+
+@app.get("/demo")
+def demo():
+    uid = new_user(guest=1)
+    run("UPDATE profiles SET name='Aryan', goal='Maintain Health', diet='Vegetarian', "
+        "activity='Moderately Active', water='2 - 3 L', allergies='', notes='', onboarded=1 WHERE user_id=?", (uid,))
+    for mt, items in (("b", [{"id": "poha", "qty": 1}]), ("l", [{"id": "dal_rice", "qty": 1}])):
+        _save_meal(uid, mt, items)
+    start_session(uid)
+    return redirect(url_for("dashboard"))
+
+
+# ---------------------------------------------------------------- auth API
+@app.post("/api/auth/send-otp")
+def send_otp():
+    email = str(body().get("email", "")).strip().lower()
+    if not EMAIL_RE.match(email):
+        return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    row = q1("SELECT sent_at FROM otps WHERE email=?", (email,))
+    if row and time.time() - row["sent_at"] < 30:
+        msg = "Please wait 30 seconds before requesting another code"
+        return jsonify(success=False, error=msg, message=msg), 429
+    code = "%06d" % secrets.randbelow(10 ** 6)
+    run("REPLACE INTO otps(email, code_hash, expires_at, sent_at, attempts) VALUES(?,?,?,?,0)",
+        (email, hash_code(email, code), time.time() + 600, time.time()))
+    try:
+        send_otp_email(email, code)
+    except Exception as exc:  # noqa: BLE001
+        app.logger.error("OTP email failed: %s", exc)
+        msg = "Could not send the email. Try again later."
+        return jsonify(success=False, error=msg, message=msg), 502
+    resp = {"ok": True, "success": True, "message": f"OTP sent to {email}. It is valid for 10 minutes."}
+    if SHOW_OTP:
+        resp["dev_otp"] = code
+    return jsonify(resp)
+
+
+@app.post("/api/auth/signup")
+def signup():
+    d = body()
+    email, pw = str(d.get("email", "")).strip().lower(), str(d.get("password", ""))
+    conf = d.get("confirmPassword") if "confirmPassword" in d else d.get("confirm")
+    rem = d.get("rememberMe") if "rememberMe" in d else d.get("remember", True)
+    if not EMAIL_RE.match(email):
+        return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    if len(pw) < 8:
+        msg = "Password must be at least 8 characters"
+        return jsonify(success=False, error=msg, message=msg), 400
+    if pw != conf:
+        return jsonify(success=False, error="Passwords do not match", message="Passwords do not match"), 400
+    if q1("SELECT 1 FROM users WHERE email=?", (email,)):
+        msg = "An account with this email already exists. Please login."
+        return jsonify(success=False, error=msg, message=msg), 409
+    if not check_otp(email, d.get("otp", "")):
+        msg = "Invalid or expired verification code"
+        return jsonify(success=False, error=msg, message=msg), 400
+    uid = new_user(email, pw)
+    start_session(uid, rem)
+    return jsonify(ok=True, success=True, message="Account created successfully.",
+                   user={"id": uid, "email": email, "profileCompleted": False},
+                   next=url_for("onboarding"))
+
+
+@app.post("/api/auth/login")
+def login():
+    d = body()
+    email = str(d.get("email", "")).strip().lower()
+    rem = d.get("rememberMe") if "rememberMe" in d else d.get("remember", True)
+    u = q1("SELECT u.id, u.email, u.password_hash, p.onboarded FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.email=?", (email,))
+    if not u or not check_password_hash(u["password_hash"] or "", str(d.get("password", ""))):
+        msg = "Incorrect email or password"
+        return jsonify(success=False, error=msg, message=msg), 401
+    start_session(u["id"], rem)
+    prof_done = bool(u["onboarded"])
+    return jsonify(ok=True, success=True, message="Login successful.",
+                   user={"id": u["id"], "email": u["email"], "profileCompleted": prof_done},
+                   next=url_for("dashboard") if prof_done else url_for("onboarding"))
+
+
+@app.post("/api/auth/logout")
+def api_logout():
+    session.clear()
+    return jsonify(ok=True, success=True, message="Logged out successfully.")
+
+
+@app.get("/api/auth/me")
+def api_me():
+    u = me()
+    if not u:
+        return jsonify(success=False, message="Not logged in. Please login first."), 401
+    return jsonify(success=True, user={"id": u["id"], "email": u["email"], "profileCompleted": bool(u["onboarded"])})
+
+
+@app.post("/api/auth/forgot-password")
+def forgot_password():
+    email = str(body().get("email", "")).strip().lower()
+    if not EMAIL_RE.match(email):
+        return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    if q1("SELECT 1 FROM users WHERE email=?", (email,)):
+        code = "%06d" % secrets.randbelow(10 ** 6)
+        run("REPLACE INTO otps(email, code_hash, expires_at, sent_at, attempts) VALUES(?,?,?,?,0)",
+            (email, hash_code(email, code), time.time() + 600, time.time()))
+        try:
+            send_otp_email(email, code)
+        except Exception as exc:  # noqa: BLE001
+            app.logger.error("Reset email failed: %s", exc)
+    return jsonify(ok=True, success=True, message="If this email is registered, an OTP has been sent to it.")
+
+
+@app.post("/api/auth/bridge")
+def auth_bridge():
+    d = body()
+    email = str(d.get("email", "")).strip().lower()
+    if not EMAIL_RE.match(email):
+        return jsonify(error="Invalid email"), 400
+    u = q1("SELECT id FROM users WHERE email=?", (email,))
+    if u:
+        uid = u["id"]
+    else:
+        uid = new_user(email=email, pw=None, guest=0)
+    prof_ok = bool(d.get("profileCompleted"))
+    if prof_ok:
+        run("UPDATE profiles SET onboarded=1 WHERE user_id=?", (uid,))
+    p = q1("SELECT onboarded FROM profiles WHERE user_id=?", (uid,))
+    is_onboarded = bool(p and p["onboarded"]) and prof_ok
+    start_session(uid, d.get("rememberMe", True))
+    nxt = url_for("dashboard") if is_onboarded else url_for("onboarding")
+    return jsonify(ok=True, next=nxt)
+
+
+@app.post("/api/auth/guest")
+def guest():
+    start_session(new_user(guest=1), False)
+    return jsonify(ok=True, next=url_for("onboarding"))
+
+
+@app.post("/api/auth/reset")
+@app.post("/api/auth/reset-password")
+def reset_password():
+    d = body()
+    email = str(d.get("email", "")).strip().lower()
+    pw = str(d.get("newPassword") if "newPassword" in d else d.get("password", ""))
+    if "confirmPassword" in d and pw != d.get("confirmPassword"):
+        return jsonify(success=False, error="Passwords do not match", message="Passwords do not match"), 400
+    if len(pw) < 8:
+        msg = "Password must be at least 8 characters"
+        return jsonify(success=False, error=msg, message=msg), 400
+    if not q1("SELECT 1 FROM users WHERE email=?", (email,)) or not check_otp(email, d.get("otp", "")):
+        msg = "Invalid or expired verification code"
+        return jsonify(success=False, error=msg, message=msg), 400
+    run("UPDATE users SET password_hash=? WHERE email=?", (generate_password_hash(pw), email))
+    return jsonify(ok=True, success=True, message="Password reset successful. Please login with your new password.")
+
+
+@app.post("/api/lang")
+def set_lang():
+    lang = body().get("lang")
+    if lang not in dict(LANGS):
+        return jsonify(error="Unsupported language"), 400
+    session["lang"] = lang
+    return jsonify(ok=True)
+
+
+@app.post("/api/account/delete")
+@login_required(onboarded=False)
+def delete_account():
+    uid = me()["id"]
+    for tbl, col in (("meals", "user_id"), ("favorites", "user_id"), ("fasts", "user_id"),
+                     ("profiles", "user_id"), ("users", "id")):
+        run("DELETE FROM %s WHERE %s=?" % (tbl, col), (uid,))
+    session.clear()
+    return jsonify(ok=True, next=url_for("landing"))
+
+
+# ---------------------------------------------------------------- profile / onboarding
+@app.get("/onboarding")
+@login_required(onboarded=False)
+def onboarding():
+    return render_template("onboarding.html", p=me())
+
+
+@app.get("/api/profile")
+@login_required(onboarded=False)
+def get_profile():
+    return jsonify(profile=me())
+
+
+@app.route("/api/profile", methods=["POST", "PUT"])
+@login_required(onboarded=False)
+def save_profile():
+    d = body()
+    name = str(d.get("name", "")).strip()[:60]
+    checks = (("goal", nd.GOALS), ("diet", nd.DIETS), ("activity", nd.ACTIVITY), ("water", nd.WATER))
+    vals = {}
+    for key, allowed in checks:
+        v = d.get(key)
+        if v not in allowed:
+            return jsonify(error="Please choose a valid option for %s" % key), 400
+        vals[key] = v
+    if not name:
+        return jsonify(error="Please enter your name"), 400
+    run("UPDATE profiles SET name=?, goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, onboarded=1 "
+        "WHERE user_id=?", (name, vals["goal"], vals["diet"], vals["activity"], vals["water"],
+                            str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], me()["id"]))
+    return jsonify(ok=True, next=url_for("dashboard"))
+
+
+@app.get("/settings")
+@login_required()
+def settings():
+    return render_template("settings.html", p=me(), active="settings")
+
+
+# ---------------------------------------------------------------- app pages
+@app.get("/dashboard")
+@login_required()
+def dashboard():
+    return render_template("home.html", s=summary(me()), active="dashboard")
+
+
+@app.get("/api/summary")
+@login_required()
+def api_summary():
+    return jsonify(summary(me()))
+
+
+@app.get("/my-dashboard")
+@login_required()
+def my_dashboard():
+    return render_template("mydash.html", s=summary(me()))
+
+
+@app.get("/fasting")
+@login_required()
+def fasting():
+    return render_template("fasting.html", active="fasting")
+
+
+@app.get("/recipes")
+@login_required()
+def recipes():
+    u = me()
+    foods = [f for f in nd.FOODS if not f["component"] and nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
+    return render_template("recipes.html", foods=foods, active="recipes")
+
+
+@app.get("/remedy")
+@login_required()
+def remedy():
+    return render_template("remedy.html", junk=nd.JUNK, active="remedy")
+
+
+# ---------------------------------------------------------------- analysis flow
+@app.get("/analysis/start")
+@login_required()
+def analysis_start():
+    session["flow"] = {}
+    return redirect(url_for("flow_cuisine"))
+
+
+@app.get("/analysis/cuisine")
+@login_required()
+def flow_cuisine():
+    opts = [dict(id=n, label=n, emoji=e, img=cuisine_img(n)) for n, e in nd.CUISINES]
+    return render_template("flow_select.html", step=1, key="cuisine", options=opts, selected=flow().get("cuisine"),
+                           title="Select Your Cuisine Type", sub="Choose the cuisine you usually prefer for your meals.",
+                           next_url=url_for("flow_meal_time"), back_url=url_for("dashboard"))
+
+
+@app.get("/analysis/meal-time")
+@login_required()
+def flow_meal_time():
+    opts = [dict(id=i, label=l, emoji=e, img=meal_img(i)) for i, l, e, _ in nd.MEAL_TIMES]
+    return render_template("flow_select.html", step=2, key="meal_time", options=opts, selected=flow().get("meal_time"),
+                           title="Select Your Meal Time", sub="Choose when you usually have this meal.",
+                           next_url=url_for("flow_prefs"), back_url=url_for("flow_cuisine"))
+
+
+@app.get("/analysis/preferences")
+@login_required()
+def flow_prefs():
+    p = flow().get("prefs") or {"meal_type": me()["diet"] or "Vegetarian", "food_pref": nd.FOOD_PREF[0],
+                                "cooking_time": "Under 15 Minutes"}
+    return render_template("flow_select.html", step=3, key="prefs", prefs=p, title="Meal Preferences",
+                           sub="Tell us your food preferences so we can personalize your meals for you.",
+                           next_url=url_for("flow_log"), back_url=url_for("flow_meal_time"))
+
+
+@app.post("/api/flow")
+@login_required()
+def api_flow():
+    d, fl = body(), flow()
+    if "cuisine" in d and d["cuisine"] in [c[0] for c in nd.CUISINES]:
+        fl["cuisine"] = d["cuisine"]
+    if "meal_time" in d and d["meal_time"] in nd.MEAL_SHARE:
+        fl["meal_time"] = d["meal_time"]
+    if isinstance(d.get("prefs"), dict):
+        p = d["prefs"]
+        if p.get("meal_type") in nd.DIETS and p.get("food_pref") in nd.FOOD_PREF and p.get("cooking_time") in nd.COOK_TIME:
+            fl["prefs"] = {k: p[k] for k in ("meal_type", "food_pref", "cooking_time")}
+    save_flow()
+    return jsonify(ok=True)
+
+
+@app.get("/analysis/log")
+@login_required()
+def flow_log():
+    return render_template("log.html")
+
+
+@app.get("/api/foods")
+@app.get("/api/foods/search")
+@login_required()
+def api_foods():
+    qs = request.args.get("q", "").strip().lower()[:40]
+    show_all = request.args.get("all") == "1"
+    if qs:
+        found = [f for f in nd.FOODS if qs in f["name"].lower() or any(qs in c.lower() for c in f["cuisines"])]
+        limit = 16
+    elif show_all:
+        found = [f for f in nd.FOODS if not f["component"]]
+        limit = 15
+    else:
+        found = [nd.FOODS_BY_ID[i] for i in nd.POPULAR]
+        limit = 12
+    return jsonify([dict(id=f["id"], name=f["name"], kcal=f["kcal"], emoji=f["emoji"], img=food_img(f["id"])) for f in found[:limit]])
+
+
+@app.get("/api/foods/<fid>")
+@login_required()
+def api_food_detail(fid):
+    f = nd.FOODS_BY_ID.get(fid)
+    if not f:
+        return jsonify(error="Not found"), 404
+    return jsonify(dict(f, img=food_img(fid)))
+
+
+@app.get("/api/options/cuisines")
+def api_opt_cuisines():
+    return jsonify([{"id": n, "label": n, "img": cuisine_img(n)} for n, _ in nd.CUISINES])
+
+
+@app.get("/api/options/meal-times")
+def api_opt_meals():
+    return jsonify([{"id": i, "label": l, "img": meal_img(i)} for i, l, _, _ in nd.MEAL_TIMES])
+
+
+@app.get("/api/options/goals")
+def api_opt_goals():
+    return jsonify(nd.GOALS)
+
+
+@app.get("/api/dashboard/today")
+@app.get("/api/dashboard/summary")
+@login_required()
+def api_dashboard_today():
+    return jsonify(summary(me()))
+
+
+@app.get("/api/nutrition-gap")
+@login_required()
+def api_nutrition_gap():
+    m = current_meal(me())
+    if m:
+        return jsonify(meal_overview(me(), m)["gap"])
+    return jsonify(summary(me())["left"])
+
+
+@app.post("/api/flow/rename")
+@login_required()
+def flow_rename():
+    m = current_meal(me())
+    name = str(body().get("name", "")).strip()[:120]
+    if not m or not name:
+        return jsonify(error="Enter a valid meal name"), 400
+    run("UPDATE meals SET name=? WHERE id=? AND user_id=?", (name, m["id"], me()["id"]))
+    return jsonify(ok=True, name=name)
+
+
+@app.post("/api/flow/items")
+@login_required()
+def flow_items():
+    items = items_valid(body().get("items"))
+    if not items:
+        return jsonify(error="Select at least one food"), 400
+    flow()["items"] = [{"id": i["id"], "qty": 1 if i["id"] not in nd.COMPONENTS else i["qty"]} for i in items]
+    save_flow()
+    return jsonify(ok=True, next=url_for("flow_detected"))
+
+
+@app.get("/analysis/camera")
+@login_required()
+def flow_camera():
+    return render_template("camera.html")
+
+
+@app.post("/api/scan")
+@login_required()
+def api_scan():
+    f = request.files.get("image")
+    data = f.read() if f else b""
+    ok = data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+    if not ok:
+        return jsonify(error="Please upload a JPG, PNG or WEBP image"), 400
+    fl = flow()
+    fl["attempts"] = fl.get("attempts", 0) + 1
+    cands = vision.detect(data, f.filename or "", nd.FOODS_BY_ID)
+    top = cands[0]
+    if top["confidence"] >= 0.75:
+        fl.update(items=top["items"], attempts=0)
+        save_flow()
+        return jsonify(status="ok", next=url_for("flow_detected"))
+    if fl["attempts"] >= 2:
+        fl.update(cands=[dict(key=c["key"], label=c["label"], items=c["items"]) for c in cands[:7]], attempts=0)
+        save_flow()
+        return jsonify(status="ambiguous", next=url_for("flow_choose"))
+    save_flow()
+    return jsonify(status="retry", message="We could not identify the food. Try again with better light.")
+
+
+@app.get("/analysis/choose")
+@login_required()
+def flow_choose():
+    cands = flow().get("cands")
+    if not cands:
+        return redirect(url_for("flow_log"))
+    det_map = {"veg_pulao": "det_pulao", "dal_khichdi": "det_khichdi"}
+    for c in cands:
+        fid = c["items"][0]["id"]
+        f = nd.FOODS_BY_ID[fid]
+        c["emoji"] = f["emoji"]
+        img_id = "roti_sabji_rice" if c["key"] == "roti_sabji_rice" else det_map.get(fid, fid)
+        c["img"] = food_img(img_id)
+    return render_template("choose.html", cands=cands)
+
+
+@app.post("/api/flow/choose")
+@login_required()
+def flow_choose_post():
+    key = body().get("key")
+    for c in flow().get("cands", []):
+        if c["key"] == key:
+            flow()["items"] = c["items"]
+            save_flow()
+            return jsonify(ok=True, next=url_for("flow_detected"))
+    return jsonify(error="Choose one of the options"), 400
+
+
+@app.get("/analysis/detected")
+@login_required()
+def flow_detected():
+    items = flow().get("items")
+    if not items:
+        return redirect(url_for("flow_log"))
+    foods = [dict(nd.FOODS_BY_ID[i["id"]], qty=i["qty"]) for i in items]
+    item_ids = {i["id"] for i in items}
+    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= item_ids else items[0]["id"]
+    return render_template("detected.html", foods=foods, title=", ".join(f["name"] for f in foods),
+                           hero_photo=food_img(hero_id))
+
+
+def _save_meal(uid, meal_time, items):
+    tot, names = nd.totals(items)
+    cur = run("INSERT INTO meals(user_id, day, meal_time, name, items, " + ",".join(nd.NUT) + ") VALUES(?,?,?,?,?," +
+              ",".join("?" * len(nd.NUT)) + ")",
+              (uid, today(), meal_time, ", ".join(names)[:120], json.dumps(items), *[tot[k] for k in nd.NUT]))
+    return cur.lastrowid
+
+
+@app.post("/api/meals")
+@login_required()
+def api_meals():
+    d = body()
+    items = items_valid(d.get("items"))
+    mt = d.get("meal_time") or flow().get("meal_time") or "o"
+    if not items or mt not in nd.MEAL_SHARE:
+        return jsonify(error="Invalid meal"), 400
+    mid = _save_meal(me()["id"], mt, items)
+    flow().update(meal_id=mid, items=items)
+    save_flow()
+    return jsonify(ok=True, id=mid, next=url_for("flow_overview"))
+
+
+@app.get("/analysis/overview")
+@login_required()
+def flow_overview():
+    m = current_meal(me())
+    if not m:
+        return redirect(url_for("flow_log"))
+    ov = meal_overview(me(), m)
+    try:
+        m_items = json.loads(m["items"] or "[]")
+    except Exception:
+        m_items = []
+    item_ids = {i.get("id") for i in m_items if isinstance(i, dict)}
+    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= item_ids else (m_items[0]["id"] if m_items else "veg_pulao")
+    ov["img"] = food_img(hero_id)
+    flow()["gap"] = ov["gap"]
+    save_flow()
+    return render_template("overview.html", ov=ov)
+
+
+@app.get("/analysis/gap")
+@login_required()
+def flow_gap():
+    m = current_meal(me())
+    if not m:
+        return redirect(url_for("flow_log"))
+    ov = meal_overview(me(), m)
+    sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
+    return render_template("gap.html", ov=ov, groups=list(nd.REC_CUISINES),
+                           sel=sel if sel in nd.REC_CUISINES else "Indian Street Food",
+                           budgets=nd.BUDGETS)
+
+
+@app.get("/analysis/recommendations")
+@login_required()
+def flow_recs():
+    m = current_meal(me())
+    if not m:
+        return redirect(url_for("flow_log"))
+    ov = meal_overview(me(), m)
+    return render_template("recs.html", ov=ov, groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
+                           group=request.args.get("cuisine", "Indian Street Food"),
+                           budget=request.args.get("budget", "budget"))
+
+
+@app.get("/api/recommendations")
+@login_required()
+def api_recs():
+    u, m = me(), current_meal(me())
+    gap = meal_overview(u, m)["gap"] if m else {}
+    foods, note = recommend(u, gap, request.args.get("cuisine", ""), request.args.get("budget", "medium"),
+                            flow().get("prefs"))
+    return jsonify(foods=foods, note=note)
+
+
+@app.post("/api/favorites")
+@login_required()
+def api_fav():
+    fid, uid = body().get("food_id"), me()["id"]
+    if fid not in nd.FOODS_BY_ID:
+        return jsonify(error="Unknown food"), 400
+    if q1("SELECT 1 FROM favorites WHERE user_id=? AND food_id=?", (uid, fid)):
+        run("DELETE FROM favorites WHERE user_id=? AND food_id=?", (uid, fid))
+        return jsonify(fav=False)
+    run("INSERT INTO favorites VALUES(?,?)", (uid, fid))
+    return jsonify(fav=True)
+
+
+# ---------------------------------------------------------------- fasting
+def active_fast(uid):
+    r = q1("SELECT * FROM fasts WHERE user_id=? AND ended_at IS NULL ORDER BY id DESC LIMIT 1", (uid,))
+    return dict(r) if r else None
+
+
+@app.get("/api/fast")
+@login_required()
+def fast_status():
+    return jsonify(fast=active_fast(me()["id"]), now=time.time())
+
+
+@app.post("/api/fast/start")
+@login_required()
+def fast_start():
+    plan = body().get("plan")
+    if plan not in ("12:12", "14:10", "16:8", "18:6"):
+        return jsonify(error="Choose a plan"), 400
+    uid = me()["id"]
+    if not active_fast(uid):
+        run("INSERT INTO fasts(user_id, plan, started_at) VALUES(?,?,?)", (uid, plan, time.time()))
+    return jsonify(fast=active_fast(uid), now=time.time())
+
+
+@app.post("/api/fast/stop")
+@login_required()
+def fast_stop():
+    run("UPDATE fasts SET ended_at=? WHERE user_id=? AND ended_at IS NULL", (time.time(), me()["id"]))
+    return jsonify(fast=None)
+
+
+if __name__ == "__main__":
+    app.run(debug=not PROD, port=int(os.environ.get("PORT", 8000)))

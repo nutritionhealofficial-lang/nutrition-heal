@@ -1,0 +1,16 @@
+{% extends "app_shell.html" %}
+{% block title %}Remedy to Junk Food - NutritionHeal{% endblock %}
+{% block content %}
+<h1>&#127860; {{ t('remedy') }}</h1>
+<p class="mut">Had something indulgent? Choose what you ate for a gentle balancing plan. No guilt, just the next good step.</p>
+<div class="opts" id="o">{% for k in junk %}<div class="opt" data-k="{{ k }}" tabindex="0" role="button">{{ k }}</div>{% endfor %}</div>
+<div class="card mt hidden" id="res"><h3 id="rt"></h3><ul id="rl"></ul><p class="hint">General wellness tips, not medical advice.</p></div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+const J = {{ junk|tojson }};
+$$('.opt').forEach(o=>o.onclick=()=>{ $$('.opt').forEach(x=>x.classList.remove('sel')); o.classList.add('sel');
+  $('#rt').textContent='Your balancing plan: '+o.dataset.k; $('#rl').innerHTML=J[o.dataset.k].map(t=>'<li>'+esc(t)+'</li>').join(''); $('#res').classList.remove('hidden'); });
+</script>
+{% endblock %}

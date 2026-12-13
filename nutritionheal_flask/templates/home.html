@@ -1,0 +1,149 @@
+{% extends "app_shell.html" %}
+{% block title %}Dashboard - NutritionHeal{% endblock %}
+{% block content %}
+<div class="hello">
+  <h1>{{ t('hi') }}, {{ user.name or 'there' }}! &#128075;</h1>
+  <p class="mut" style="font-size:1.15rem;margin-top:.2rem">{{ t('dash_sub') }}</p>
+</div>
+
+<div class="big">
+  <button class="bigcard bg-g" onclick="openM('mDash')">
+    <span class="bigcard-left">
+      <span class="tile-ico ti-g">&#128202;</span>
+      <span>{{ t('my_dashboard') }}</span>
+    </span>
+    <span>&rarr;</span>
+  </button>
+  <button class="bigcard bg-p" onclick="openM('mTools')">
+    <span class="bigcard-left">
+      <span class="tile-ico ti-p">&#9638;</span>
+      <span>{{ t('smart_tools') }}</span>
+    </span>
+    <span>&rarr;</span>
+  </button>
+</div>
+
+<div class="card dash-summary">
+  <div class="rings">
+    <div class="row">
+      <span class="tile-ico ti-g" style="width:48px;height:48px;border-radius:50%">&#127919;</span>
+      <div>
+        <small class="mut" style="font-weight:600">Today's Goal</small>
+        <div style="font-size:1.55rem;font-weight:800">{{ s.targets.kcal|int }} kcal</div>
+      </div>
+    </div>
+    <div class="gauge-row">
+      {% for k, c, l in [('protein','#188a1c','Protein'),('carbs','#f07a1a','Carbs'),('fats','#f5c400','Fats')] %}
+      <div class="arc-gauge">
+        <svg viewBox="0 0 120 82" aria-hidden="true">
+          <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="#e3e8e3" stroke-width="11" stroke-linecap="round"/>
+          <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="{{ c }}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{{ s.pct[k] }} 100"/>
+        </svg>
+        <div class="arc-gauge-lbl"><small>{{ l }}</small><b>{{ s.pct[k] }}%</b></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="motto-rule">Eat &bull; Track &bull; Improve &bull; Heal</div>
+
+<!-- Screen 9: My Dashboard Modal -->
+<div class="modal" id="mDash"><div class="sheet"><button class="x" onclick="closeM()" aria-label="Close">&times;</button>
+  <div class="row" style="margin-bottom:.7rem">
+    <span class="tile-ico ti-g" style="width:46px;height:46px;border-radius:14px">&#128202;</span>
+    <div>
+      <h2 style="margin:0">{{ t('my_dashboard') }}</h2>
+      <p class="mut" style="margin:0;font-size:.88rem">Your daily nutrition overview</p>
+    </div>
+  </div>
+  <div class="row wrapf" style="gap:.85rem">
+    <div class="card grow" style="background:linear-gradient(135deg,#fff8ec,#ffffff);padding:1rem">
+      <div class="row"><span style="font-size:1.6rem">&#128293;</span>
+        <div><small class="mut">Total Goal</small><div style="font-size:1.45rem;font-weight:800">{{ s.targets.kcal|int }} kcal</div></div>
+      </div>
+    </div>
+    <div class="card grow" style="background:linear-gradient(135deg,#eef9ff,#ffffff);padding:1rem">
+      <div class="row"><span style="font-size:1.6rem">&#128167;</span>
+        <div><small class="mut">Water Intake</small><div style="font-size:1.45rem;font-weight:800">{{ s.targets.water }} L <small class="mut" style="font-size:.8rem">Required</small></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="row mt wrapf" style="gap:1.4rem;align-items:center">
+    <div class="ring" style="--p:{{ s.pct.kcal }};--s:152px">
+      <div><span style="font-size:1.45rem">{{ s.consumed.kcal|int }}</span><small class="mut">/ {{ s.targets.kcal|int }} kcal</small><span style="color:var(--g1)">{{ s.pct.kcal }}%</span></div>
+    </div>
+    <div class="grow" style="min-width:220px">
+      {% for k, c, l in [('protein','#18a02f','Protein'),('carbs','#f97316','Carbs'),('fats','#facc15','Fats')] %}
+      <div class="macro">
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ c }};margin-right:4px"></i>{{ l }}</span>
+        <div class="bar" style="--c:{{ c }}"><i style="width:{{ s.pct[k] }}%"></i></div>
+        <b>{{ s.consumed[k]|int }} g ({{ s.pct[k] }}%)</b>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="row mt">
+    <a class="btn bg-g grow" href="/my-dashboard" style="border-color:#bbf7d0;color:#14532d">&#128202; Progress Insights &rarr;</a>
+    <a class="btn bg-p grow" href="/settings" style="border-color:#e9d5ff;color:#4c1d95">&#127919; Goal &amp; Plan &rarr;</a>
+  </div>
+</div></div>
+
+<!-- Screen 10: Smart Nutrition Tools Modal -->
+<div class="modal" id="mTools"><div class="sheet" style="max-width:740px"><button class="x" onclick="closeM()" aria-label="Close">&times;</button>
+  <div class="row">
+    <span class="tile-ico ti-p" style="width:46px;height:46px;border-radius:14px">&#9638;</span>
+    <div>
+      <h2 style="margin:0">{{ t('smart_tools') }}</h2>
+      <p class="mut" style="margin:0;font-size:.88rem">Your all-in-one nutrition toolkit</p>
+    </div>
+  </div>
+  <div class="tools">
+    <a class="tool bg-g" href="#" onclick="closeM();openM('mAnalysis');return false"><span class="tile-ico ti-g" style="width:42px;height:42px;font-size:1.2rem">&#128202;</span><span>{{ t('nutritional_analysis') }}</span><span class="tool-arrow">&rarr;</span></a>
+    <a class="tool bg-p" href="/fasting"><span class="tile-ico ti-p" style="width:42px;height:42px;font-size:1.2rem">&#9201;</span><span>{{ t('fasting_mode') }}</span><span class="tool-arrow">&rarr;</span></a>
+    <a class="tool bg-t" href="/analysis/start"><span class="tile-ico ti-t" style="width:42px;height:42px;font-size:1.2rem">&#128247;</span><span>{{ t('scanning') }}</span><span class="tool-arrow">&rarr;</span></a>
+    <a class="tool med bg-o" href="/recipes"><span class="tile-ico ti-o" style="width:42px;height:42px;font-size:1.2rem">&#128104;&#8205;&#127859;</span><span>{{ t('recipes') }}</span><span class="tool-arrow">&rarr;</span></a>
+    <a class="tool wide bg-k" href="/remedy"><span class="tile-ico ti-k" style="width:42px;height:42px;font-size:1.2rem">&#127860;</span><span>{{ t('remedy') }}</span><span class="tool-arrow">&rarr;</span></a>
+  </div>
+</div></div>
+
+<!-- Screen 11: Nutritional Analysis Modal -->
+<div class="modal" id="mAnalysis"><div class="sheet sheet-analysis center" style="max-width:560px"><button class="x" onclick="closeM()" aria-label="Close">&times;</button>
+  <div class="row" style="justify-content:center;text-align:left">
+    <span class="tile-ico ti-g" style="width:48px;height:48px;border-radius:14px">&#128202;</span>
+    <div>
+      <h2 style="margin:0">{{ t('nutritional_analysis') }}</h2>
+      <p class="mut" style="margin:0;font-size:.86rem">Understand your diet, find gaps, and get personalized nutrition insights.</p>
+    </div>
+  </div>
+  <svg viewBox="0 0 260 180" width="220" height="152" style="display:block;margin:.5rem auto" aria-hidden="true">
+    <path d="M55 135 C20 120 20 85 45 70 C50 98 65 118 75 135Z" fill="#9ee59a"/>
+    <path d="M205 135 C240 120 240 85 215 70 C210 98 195 118 185 135Z" fill="#7fd67a"/>
+    <rect x="78" y="30" width="96" height="122" rx="14" fill="#1f9e24"/>
+    <rect x="86" y="40" width="80" height="104" rx="9" fill="#ffffff"/>
+    <rect x="108" y="22" width="36" height="16" rx="8" fill="#188a1c"/>
+    <circle cx="126" cy="28" r="3" fill="#ffffff"/>
+    <path d="M98 62 l5 5 l9-9 M98 86 l5 5 l9-9 M98 110 l5 5 l9-9" fill="none" stroke="#188a1c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="118" y="61" width="36" height="5" rx="2.5" fill="#bfe8bc"/><rect x="118" y="85" width="30" height="5" rx="2.5" fill="#bfe8bc"/><rect x="118" y="109" width="26" height="5" rx="2.5" fill="#bfe8bc"/>
+    <circle cx="164" cy="112" r="24" fill="#f3fff2" stroke="#188a1c" stroke-width="5.5"/>
+    <rect x="150" y="114" width="5" height="9" rx="2" fill="#1f9e24"/><rect x="158" y="108" width="5" height="15" rx="2" fill="#1f9e24"/><rect x="166" y="102" width="5" height="21" rx="2" fill="#188a1c"/><rect x="174" y="96" width="5" height="27" rx="2" fill="#0d4a14"/>
+    <line x1="181" y1="129" x2="198" y2="147" stroke="#0d4a14" stroke-width="7" stroke-linecap="round"/>
+  </svg>
+  <div class="card" style="text-align:left;padding:.9rem 1.1rem">
+    <div class="row">
+      <span class="tile-ico ti-g" style="width:38px;height:38px;border-radius:50%;font-size:1.1rem">&#127919;</span>
+      <div><b>Nutritional Gap Finder</b><br><small class="mut">Identify missing or imbalanced nutrients in your diet.</small></div>
+    </div>
+  </div>
+  <a class="btn btn-p btn-block mt" href="/analysis/start">{{ t('get_started') }} &rarr;</a>
+</div></div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+function openM(id){ closeM(); $('#'+id).classList.add('open'); }
+function closeM(){ $$('.modal').forEach(m=>m.classList.remove('open')); }
+const o = new URLSearchParams(location.search).get('open');
+if (o === 'analysis') openM('mAnalysis');
+</script>
+{% endblock %}

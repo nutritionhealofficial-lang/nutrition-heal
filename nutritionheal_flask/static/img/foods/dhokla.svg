@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs>
+    <radialGradient id="pbg" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fffdf8"/>
+    </radialGradient>
+    <filter id="ds" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f3d1b" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="160" height="120" rx="14" fill="#f7fbf6"/>
+  <circle cx="80" cy="60" r="46" fill="url(#pbg)" stroke="#e2e8f0" stroke-width="3" filter="url(#ds)"/>
+  <circle cx="80" cy="60" r="39" fill="none" stroke="#16a34a" stroke-opacity="0.14" stroke-width="1.5"/>
+  <rect x="52" y="40" width="22" height="20" rx="4" fill="#facc15" stroke="#eab308"/><rect x="78" y="38" width="22" height="20" rx="4" fill="#fde047" stroke="#eab308"/><rect x="56" y="64" width="22" height="20" rx="4" fill="#fde047" stroke="#eab308"/><rect x="82" y="62" width="22" height="20" rx="4" fill="#facc15" stroke="#eab308"/><circle cx="64" cy="50" r="2" fill="#15803d"/><circle cx="89" cy="48" r="2" fill="#15803d"/><circle cx="70" cy="74" r="2" fill="#15803d"/><circle cx="95" cy="71" r="2" fill="#15803d"/>
+</svg>

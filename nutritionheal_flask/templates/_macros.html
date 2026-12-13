@@ -1,0 +1,47 @@
+{% macro logo(show_mark=True) -%}
+<a class="logo" href="/">
+  {% if show_mark %}<img src="{{ url_for('static', filename='img/logo-n.svg') }}" alt="" class="logo-mark">{% endif %}
+  <span>Nutrition<b>Heal</b></span>
+</a>
+{%- endmacro %}
+
+{% macro langsel(short=False) -%}
+<span class="lang-wrap">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+  </svg>
+  <select class="lang" onchange="setLang(this.value)" aria-label="Language">
+    {% for c, n in langs %}<option value="{{ c }}" {{ 'selected' if c == lang }}>{{ c|upper if short else n }}</option>{% endfor %}
+  </select>
+</span>
+{%- endmacro %}
+
+{% macro flowhead(back, home_pill=False, show_mark=False, back_label='') -%}
+<div class="flowhead">
+  {% if home_pill %}
+    <a class="pill-nav" href="/dashboard">&#127968; Home</a>
+  {% elif back_label %}
+    <a class="pill-nav" href="{{ back }}">&larr; {{ back_label }}</a>
+  {% else %}
+    <a class="iconbtn" href="{{ back }}" aria-label="Back">&larr;</a>
+  {% endif %}
+  {{ logo(show_mark=show_mark) }}
+  <div class="row">
+    {{ langsel() }}
+    {% if not home_pill %}<a class="iconbtn" href="/dashboard" aria-label="Home">&#127968;</a>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro stepper(n, total) -%}
+{% set labels = ['Cuisine Type', 'Meal Time', 'Meal Preferences'] %}
+<div class="stepper">
+  {% for i in range(1, total + 1) %}
+    <div class="step-node">
+      <span class="dot {{ 'on' if i <= n }}">{{ i }}</span>
+      <span>{{ labels[i - 1] }}</span>
+    </div>
+    {% if i < total %}<hr class="{{ 'on' if i < n }}">{% endif %}
+  {% endfor %}
+</div>
+{%- endmacro %}

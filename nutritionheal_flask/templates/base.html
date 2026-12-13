@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<meta name="theme-color" content="#0b7a1c">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo-n.svg') }}">
+<title>{% block title %}NutritionHeal - Your Personal Nutrition &amp; Wellness Companion{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='5') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}" data-auth-check="{{ '1' if user and not user.is_guest else '0' }}" data-auth-api="{{ auth_api_url }}">
+{% block body %}{% endblock %}
+<div id="toast" role="status"></div>
+<script src="{{ url_for('static', filename='js/app.js', v='5') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

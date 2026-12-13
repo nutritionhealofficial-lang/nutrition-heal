@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead with context %}
+{% block title %}Scanned Food Detected - NutritionHeal{% endblock %}
+{% block body_class %}bg-sky{% endblock %}
+{% block body %}
+{{ flowhead('/analysis/log', back_label='Back') }}
+<div class="flowbody">
+  <div class="center">
+    <div class="row" style="justify-content:center;gap:.5rem">
+      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.15rem">&#9635;</span>
+      <h1 style="margin:0">Scanned Food Detected</h1>
+    </div>
+    <p class="mut" style="margin-top:.3rem">Please confirm the detected food and set the quantity.</p>
+  </div>
+
+  <div class="split mt">
+    <div class="card center">
+      <div id="photo">
+        <img src="{{ hero_photo }}" alt="{{ title }}" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">
+      </div>
+      <div class="macros4">
+        <div>&#128293;<br><b>&asymp; <span id="tK">0</span> kcal</b><br><small class="mut">Calories</small></div>
+        <div>&#128170;<br><b>&asymp; <span id="tP">0</span> g</b><br><small class="mut">Protein</small></div>
+        <div>&#127811;<br><b>&asymp; <span id="tC">0</span> g</b><br><small class="mut">Carbs</small></div>
+        <div>&#128167;<br><b>&asymp; <span id="tF">0</span> g</b><br><small class="mut">Fats</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Detected Meal</h3>
+      <div class="pill" style="font-size:1rem;width:100%;display:flex;align-items:center;gap:.55rem;padding:.5rem .85rem">
+        <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem">&#127860;</span>
+        <span>{{ title }}</span>
+      </div>
+      <h3 class="mt">Set Quantity</h3>
+      {% for f in foods %}
+      <div class="qty mt" data-id="{{ f.id }}" style="justify-content:space-between;background:#eef9ec;padding:.55rem .8rem">
+        <div class="row">
+          <div class="dish-thumb" style="width:42px;height:42px"><img src="{{ food_img(f.id) }}" alt="{{ f.name }}"></div>
+          <div><b>{{ f.name }}</b><br><small class="mut">({{ f.unit }})</small></div>
+        </div>
+        <div class="row" style="gap:.45rem">
+          <button type="button" data-d="-1">&minus;</button>
+          <b>{{ f.qty|int if f.qty == f.qty|int else f.qty }}</b>
+          <button type="button" data-d="1">+</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row mt" style="margin-top:1.3rem">
+    <a class="btn grow" href="/analysis/camera">&#8635; Scan Again</a>
+    <button class="btn btn-p grow" id="next">{{ t('next') }} &rarr;</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const DB = {{ foods|tojson }}, meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
+const qty = Object.fromEntries(DB.map(f=>[f.id, f.qty]));
+function calc(){ const t={kcal:0,protein:0,carbs:0,fats:0};
+  DB.forEach(f=>{ for(const k in t) t[k]+=f[k]*qty[f.id]; });
+  $('#tK').textContent=Math.round(t.kcal); $('#tP').textContent=Math.round(t.protein); $('#tC').textContent=Math.round(t.carbs); $('#tF').textContent=Math.round(t.fats); }
+$$('.qty button').forEach(b=>b.onclick=()=>{ const id=b.closest('[data-id]').dataset.id;
+  qty[id]=Math.min(10,Math.max(1,qty[id]+(+b.dataset.d))); b.parentElement.querySelector('b').textContent=qty[id]; calc(); });
+const img = sessionStorage.getItem('scanImg');
+if (img) $('#photo').innerHTML = `<img src="${img}" alt="Your meal" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">`;
+$('#next').onclick = ()=>busy($('#next'), async()=>{
+  const r = await api('/api/meals', {meal_time: meal, items: DB.map(f=>({id:f.id, qty:qty[f.id]}))});
+  sessionStorage.removeItem('scanImg'); location = r.next; });
+calc();
+</script>
+{% endblock %}

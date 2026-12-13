@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead, stepper with context %}
+{% block title %}{{ title }} - NutritionHeal{% endblock %}
+{% block body_class %}bg-waves{% endblock %}
+{% block body %}
+{{ flowhead(back_url, home_pill=(step in [1, 3]), show_mark=(step == 3)) }}
+<div class="flowbody">
+  {{ stepper(step, 2 if step < 3 else 3) }}
+  <div class="center">
+    <div class="row" style="justify-content:center;gap:.55rem">
+      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.2rem">{% if step == 1 %}&#128104;&#8205;&#127859;{% else %}&#127860;{% endif %}</span>
+      <h1 style="margin:0">{{ title }}</h1>
+    </div>
+    <p class="mut" style="margin-top:.35rem">{{ sub }}</p>
+  </div>
+
+  {% if step < 3 %}
+  <div class="{{ 'opts-4' if step == 1 else 'opts-meals' }} mt" id="opts">
+    {% for o in options %}
+    <div class="opt {{ 'sel' if selected == o.id }}" data-id="{{ o.id }}" tabindex="0" role="button">
+      <div class="opt-media">
+        <img src="{{ o.img }}" alt="{{ o.label }}">
+      </div>
+      <div>{{ o.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card mt" id="prefs">
+    <div class="prefrow">
+      <div class="pref-label"><span style="color:var(--g1)">&#127807;</span> Meal Type</div>
+      <div class="chips pref-chips-desktop" data-k="meal_type">
+        {% set diet_ico = {'Vegetarian':'&#127807;','Non-Vegetarian':'&#127831;','Eggetarian':'&#129370;','Vegan':'&#127793;','Jain':'&#128591;'} %}
+        {% for v in nd.DIETS %}<span class="chip {{ 'sel' if prefs.meal_type == v }}" data-v="{{ v }}"><span>{{ diet_ico.get(v, '&#127807;')|safe }}</span> {{ v }}</span>{% endfor %}
+      </div>
+      <div class="mob-pref-selects field" style="margin:0">
+        <label style="font-size:.82rem;margin:0 0 .25rem">&#127807; Meal Type</label>
+        <select class="mob-sel" data-k="meal_type">{% for v in nd.DIETS %}<option {{ 'selected' if prefs.meal_type == v }}>{{ v }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <div class="prefrow">
+      <div class="pref-label"><span style="color:var(--g1)">&#128104;&#8205;&#127859;</span> Food Preference</div>
+      <div class="chips pref-chips-desktop" data-k="food_pref">
+        {% set fp_ico = {'Homemade Food':'&#127968;','Restaurant-style Food':'&#127869;','Quick & Easy Meals':'&#9889;','Traditional Indian Meals':'&#127858;'} %}
+        {% for v in nd.FOOD_PREF %}<span class="chip {{ 'sel' if prefs.food_pref == v }}" data-v="{{ v }}"><span>{{ fp_ico.get(v, '&#127858;')|safe }}</span> {{ v }}</span>{% endfor %}
+      </div>
+      <div class="mob-pref-selects field" style="margin:0">
+        <label style="font-size:.82rem;margin:0 0 .25rem">&#128104;&#8205;&#127859; Food Preference</label>
+        <select class="mob-sel" data-k="food_pref">{% for v in nd.FOOD_PREF %}<option {{ 'selected' if prefs.food_pref == v }}>{{ v }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <div class="prefrow" style="margin-bottom:0">
+      <div class="pref-label"><span style="color:var(--g1)">&#9201;</span> Cooking Time</div>
+      <div class="chips pref-chips-desktop" data-k="cooking_time">
+        {% for v in nd.COOK_TIME %}<span class="chip {{ 'sel' if prefs.cooking_time == v }}" data-v="{{ v }}"><span>{{ '&#8734;' if 'No Time' in v else '&#128338;' }}</span> {{ v }}</span>{% endfor %}
+      </div>
+      <div class="mob-pref-selects field" style="margin:0">
+        <label style="font-size:.82rem;margin:0 0 .25rem">&#9201; Cooking Time</label>
+        <select class="mob-sel" data-k="cooking_time">{% for v in nd.COOK_TIME %}<option {{ 'selected' if prefs.cooking_time == v }}>{{ v }}</option>{% endfor %}</select>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row mt" style="justify-content:center;margin-top:1.3rem">
+    {% if step > 1 %}<a class="btn" href="{{ back_url }}">&larr; {{ t('back') }}</a>{% endif %}
+    <button class="btn btn-p" id="next" style="min-width:210px">{{ 'Save & Continue' if step == 3 else t('next') }} &rarr;</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const key = {{ key|tojson }}, nextUrl = {{ next_url|tojson }};
+let val = {{ (selected or '')|tojson }};
+$$('.opt').forEach(o=>{
+  const pick=()=>{ $$('.opt').forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); val=o.dataset.id; };
+  o.onclick=pick; o.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } };
+});
+$$('.chips').forEach(g=>g.onclick=e=>{
+  const chip = e.target.closest('.chip'); if(!chip) return;
+  $$('.chip', g).forEach(c=>c.classList.remove('sel')); chip.classList.add('sel');
+  const sel = $(`.mob-sel[data-k="${g.dataset.k}"]`); if(sel) sel.value = chip.dataset.v || chip.textContent.trim();
+});
+$$('.mob-sel').forEach(s=>s.onchange=()=>{
+  const g = $(`.chips[data-k="${s.dataset.k}"]`);
+  if(g) $$('.chip', g).forEach(c=>c.classList.toggle('sel', (c.dataset.v || c.textContent.trim()) === s.value));
+});
+$('#next').onclick = ()=>busy($('#next'), async()=>{
+  let payload;
+  if (key === 'prefs') {
+    const p={};
+    $$('.chips').forEach(g=>{
+      const mob = $(`.mob-sel[data-k="${g.dataset.k}"]`);
+      const activeChip = $('.chip.sel', g);
+      p[g.dataset.k] = (window.innerWidth <= 800 && mob) ? mob.value : (activeChip ? (activeChip.dataset.v || activeChip.textContent.trim()) : mob.value);
+    });
+    payload={prefs:p};
+  } else {
+    if(!val){ toast('Please choose an option'); return; }
+    payload={[key]:val};
+  }
+  await api('/api/flow', payload); location = nextUrl;
+});
+</script>
+{% endblock %}

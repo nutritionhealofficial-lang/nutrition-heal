@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead with context %}
+{% block title %}Multiple Detections - NutritionHeal{% endblock %}
+{% block body_class %}bg-peach{% endblock %}
+{% block body %}
+{{ flowhead('/analysis/camera', back_label='Back') }}
+<div class="flowbody">
+  <div class="center">
+    <div class="row" style="justify-content:center;gap:.5rem">
+      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.15rem">&#10067;</span>
+      <h1 style="margin:0">Multiple Detections Found</h1>
+    </div>
+    <p class="mut" style="margin-top:.3rem">We're still unsure about your food after multiple scans.<br>Please select your meal from the options below.</p>
+  </div>
+
+  <div class="card mt">
+    <div class="opts-4">
+      {% for c in cands[:4] %}
+      <div class="opt {{ 'sel' if loop.first }}" data-key="{{ c.key }}" tabindex="0" role="button">
+        <div class="opt-media" style="width:100%;height:115px;border-radius:16px">
+          <img src="{{ c.img }}" alt="{{ c.label }}">
+        </div>
+        <div class="pill" style="width:100%;margin-top:.2rem">{{ c.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if cands|length > 4 %}
+    <details class="mt">
+      <summary class="more-bar">
+        <span>&#9638; More Options ({{ cands|length - 4 }})</span>
+        <span>&#8964;</span>
+      </summary>
+      <div class="opts-4 mt">
+        {% for c in cands[4:] %}
+        <div class="opt" data-key="{{ c.key }}" tabindex="0" role="button">
+          <div class="opt-media" style="width:100%;height:105px;border-radius:16px">
+            <img src="{{ c.img }}" alt="{{ c.label }}">
+          </div>
+          <div class="pill" style="width:100%;margin-top:.2rem">{{ c.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="row mt" style="margin-top:1.3rem">
+    <a class="btn grow" href="/analysis/camera">&#8635; Scan Again</a>
+    <button class="btn btn-p grow" id="next">{{ t('next') }} &rarr;</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let key = $('.opt.sel').dataset.key;
+$$('.opt').forEach(o=>o.onclick=()=>{ $$('.opt').forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); key=o.dataset.key; });
+$('#next').onclick = ()=>busy($('#next'), async()=>{ const r = await api('/api/flow/choose', {key}); location=r.next; });
+</script>
+{% endblock %}

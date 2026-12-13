@@ -1,0 +1,18 @@
+{% extends "app_shell.html" %}
+{% block title %}Recipes - NutritionHeal{% endblock %}
+{% block content %}
+<h1>&#128104;&#8205;&#127859; {{ t('recipes') }}</h1>
+<p class="mut">Dishes matching your dietary preference and allergies. Tap "Log" to add one to today.</p>
+<div class="field"><input id="q" placeholder="Search dishes or cuisines"></div>
+<div class="cards4" id="cards">{% for f in foods %}
+  <div class="card meal" data-s="{{ (f.name ~ ' ' ~ f.cuisines|join(' '))|lower }}"><div class="ph"><img src="{{ food_img(f.id) }}" alt="{{ f.name }}"></div>
+    <div class="in"><b>{{ f.name }}</b><br><small class="mut">{{ f.cuisines|join(', ') }} &bull; {{ f.cook }} min &bull; {{ f.kcal }} kcal &bull; {{ f.protein }} g protein</small>
+    <div class="row between mt"><span class="pill">&#8377;{{ f.price }}</span><button class="btn btn-sm" data-id="{{ f.id }}">+ Log</button></div></div></div>{% endfor %}</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+$('#q').oninput = e=>{ const v=e.target.value.toLowerCase(); $$('#cards .card').forEach(c=>c.classList.toggle('hidden', !c.dataset.s.includes(v))); };
+$$('[data-id]').forEach(b=>b.onclick=()=>busy(b,async()=>{ await api('/api/meals',{meal_time:'o', items:[{id:b.dataset.id, qty:1}]}); toast('Added to today\'s log'); }));
+</script>
+{% endblock %}

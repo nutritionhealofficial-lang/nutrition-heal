@@ -1,0 +1,30 @@
+{% extends "app_shell.html" %}
+{% block title %}Fasting Mode - NutritionHeal{% endblock %}
+{% block content %}
+<h1>&#9201; {{ t('fasting_mode') }}</h1>
+<div class="card" style="max-width:560px"><p class="mut">Pick a plan and start your fasting window. Intermittent fasting is not suitable for everyone (for example during pregnancy, with diabetes or a history of disordered eating). Check with your doctor first.</p>
+  <div class="timer" id="clock">00:00:00</div><div class="bar mt"><i id="prog" style="width:0"></i></div><p class="center mut" id="state">No fast running</p>
+  <div class="chips mt" id="plans">{% for p in ['12:12','14:10','16:8','18:6'] %}<span class="chip {{ 'sel' if p == '16:8' }}">{{ p }}</span>{% endfor %}</div>
+  <div class="row mt"><button class="btn btn-p grow" id="start">Start fast</button><button class="btn grow hidden" id="stop">End fast</button></div></div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+let fast=null, off=0, tick;
+function plan(){ return $('#plans .sel').textContent; }
+function draw(){
+  $('#start').classList.toggle('hidden', !!fast); $('#stop').classList.toggle('hidden', !fast);
+  clearInterval(tick); if(!fast){ $('#clock').textContent='00:00:00'; $('#prog').style.width='0'; $('#state').textContent='No fast running'; return; }
+  const goal = +fast.plan.split(':')[0]*3600;
+  const f=()=>{ const s=Math.max(0,Math.floor(Date.now()/1000+off-fast.started_at)); const p=n=>String(n).padStart(2,'0');
+    $('#clock').textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60);
+    $('#prog').style.width=Math.min(100,s/goal*100)+'%'; $('#state').textContent=s>=goal?'Goal reached! You can end your fast.':'Fasting ('+fast.plan+')'; };
+  f(); tick=setInterval(f,1000);
+}
+async function sync(r){ fast=r.fast; off=r.now-Date.now()/1000; draw(); }
+api('/api/fast').then(sync);
+$$('#plans .chip').forEach(c=>c.onclick=()=>{ $$('#plans .chip').forEach(x=>x.classList.remove('sel')); c.classList.add('sel'); });
+$('#start').onclick=()=>busy($('#start'),async()=>sync(await api('/api/fast/start',{plan:plan()})));
+$('#stop').onclick=()=>busy($('#stop'),async()=>sync(await api('/api/fast/stop',{})));
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead with context %}
+{% block title %}Food Camera - NutritionHeal{% endblock %}
+{% block body_class %}bg-sky{% endblock %}
+{% block body %}
+{{ flowhead('/analysis/log') }}
+<div class="flowbody">
+  <div class="center">
+    <div class="row" style="justify-content:center;gap:.5rem">
+      <span class="tile-ico ti-g" style="width:36px;height:36px;border-radius:10px;font-size:1.1rem">&#128247;</span>
+      <h1 style="margin:0">Food Camera</h1>
+    </div>
+    <p class="mut" style="margin-top:.3rem">Capture your meal to identify the food and log it quickly.</p>
+  </div>
+
+  <div class="cam mt">
+    <img src="{{ url_for('static', filename='img/camera.jpg') }}" alt="Camera meal preview" class="cam-fallback">
+    <video id="v" autoplay playsinline muted></video>
+    <div class="cam-brackets"><span></span><span></span><span></span><span></span></div>
+    <div class="cam-bar">
+      <button type="button" onclick="$('#file').click()" aria-label="Gallery"><span style="font-size:1.4rem">&#128444;</span><span>Gallery</span></button>
+      <button type="button" class="shutter" id="shot" aria-label="Capture"></button>
+      <button type="button" id="flip" aria-label="Switch camera"><span style="font-size:1.4rem">&#128260;</span><span>Switch</span></button>
+    </div>
+  </div>
+  <p class="center mut hidden" id="nocam" style="margin-top:.6rem">Live camera not active — tap Gallery to upload a meal photo.</p>
+  <canvas id="c" class="hidden"></canvas><input type="file" id="file" accept="image/*" class="hidden">
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let stream, facing = 'environment';
+async function start(){
+  if (stream) stream.getTracks().forEach(t=>t.stop());
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}, audio:false}); $('#v').srcObject = stream; }
+  catch(e){ $('#v').style.display='none'; $('#nocam').classList.remove('hidden'); }
+}
+async function send(blob, name){
+  const fd = new FormData(); fd.append('image', blob, name);
+  const rd = new FileReader(); rd.onload = ()=>{ try{ sessionStorage.setItem('scanImg', rd.result); }catch(_){} }; rd.readAsDataURL(blob);
+  toast('Analysing...');
+  try{ const r = await api('/api/scan', fd); if (r.status==='retry') toast(r.message); else location=r.next; }catch(e){ toast(e.message); }
+}
+$('#shot').onclick = ()=>{ const v=$('#v'), c=$('#c');
+  if(!v.videoWidth){ $('#file').click(); return; }
+  c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0); c.toBlob(b=>send(b,'capture.jpg'),'image/jpeg',.85); };
+$('#flip').onclick = ()=>{ facing = facing==='environment'?'user':'environment'; start(); };
+$('#file').onchange = e=>{ if(e.target.files[0]) send(e.target.files[0], e.target.files[0].name); };
+start();
+window.addEventListener('pagehide', ()=>stream && stream.getTracks().forEach(t=>t.stop()));
+</script>
+{% endblock %}

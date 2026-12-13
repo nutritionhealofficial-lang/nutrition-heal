@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead with context %}
+{% block title %}Nutrition Overview - NutritionHeal{% endblock %}
+{% block body_class %}bg-sky{% endblock %}
+{% block body %}
+{{ flowhead('/analysis/detected') }}
+<div class="flowbody">
+  <div class="overview-top-mob mb-2 mt">
+    <img src="{{ ov.img }}" alt="{{ ov.name }}" style="width:100%;height:96px;object-fit:cover;border-radius:16px">
+    <div>
+      <button type="button" class="pill" style="border:0;cursor:pointer" onclick="renameMeal()">
+        <span class="meal-name-txt">{{ ov.name }}</span> &#9998;
+      </button>
+      <div class="mut" style="font-size:.82rem;margin-top:.3rem">{{ ov.meal_time }}</div>
+    </div>
+  </div>
+
+  <div class="split overview-grid mt" style="grid-template-columns:230px 1.3fr .95fr">
+    <div class="card center overview-desk-side" style="padding:1rem">
+      <img src="{{ ov.img }}" alt="{{ ov.name }}" style="width:100%;height:175px;object-fit:cover;border-radius:16px">
+      <button type="button" class="pill mt" style="border:0;cursor:pointer" onclick="renameMeal()">
+        <span class="meal-name-txt">{{ ov.name }}</span> &#9998;
+      </button>
+      <div class="mut" style="font-size:.82rem;margin-top:.35rem">{{ ov.meal_time }}</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">&#128202; Nutrition Overview</h3>
+      <div class="row wrapf" style="gap:1.1rem">
+        <div class="ring" style="--p:{{ ov.overall }};--s:136px">
+          <div style="font-size:1.35rem">{{ ov.overall }}%<br><small class="mut" style="font-size:.66rem">Nutrition<br>Covered</small></div>
+        </div>
+        <div class="grow" style="min-width:165px">
+          {% set colors = {'kcal':'#188a1c','protein':'#f07a1a','carbs':'#2a8ff0','fats':'#8b5cf6'} %}
+          {% for r in ov.rows[:4] %}
+          <div class="macro" style="grid-template-columns:72px 1fr">
+            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ colors.get(r.key, '#188a1c') }};margin-right:4px"></i>{{ 'Carbs' if r.key == 'carbs' else r.label }}</span>
+            <div>
+              <small style="white-space:nowrap">&asymp; {{ r.got|round(0)|int }} / {{ r.target|round(0)|int }} {{ r.unit }}</small>
+              <div class="bar" style="--c:{{ colors.get(r.key, '#188a1c') }}"><i style="width:{{ r.pct }}%"></i></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">&#127807; Nutrients Status</h3>
+      {% for r in ov.rows %}
+      <div class="status">
+        <span>{{ r.label }}</span>
+        {% if r.covered %}<span class="ok">Covered &#10003;</span>
+        {% else %}<span class="pend">&#9203; Pending {{ r.gap|round(0)|int }} {{ r.unit }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card mt" style="background:linear-gradient(135deg,#ecfaea,#f7fff6)">
+    <div class="row between wrapf" style="gap:1rem">
+      <b style="font-size:1rem">&#127860; What's Pending?</b>
+      <div class="row wrapf grow" style="justify-content:space-around">
+        {% for r in ov.rows if not r.covered %}
+        <div class="row" style="gap:.4rem"><span>{{ '&#127807;' if r.key=='fiber' else '&#128138;' }}</span><span>{{ r.label }} <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b></span></div>
+        {% else %}
+        <span class="mut">Nothing pending. This meal covers your needs!</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt" style="margin-top:1.2rem">
+    <a class="btn btn-soft grow" href="/analysis/camera">&#8635; Scan Again</a>
+    <a class="btn btn-p grow" href="/analysis/gap">&#10022; Go to Cover the Nutrition Gap &rarr;</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function renameMeal(){
+  const cur = $('.meal-name-txt').textContent.trim();
+  const next = prompt('Rename this meal:', cur);
+  if(!next || !next.trim() || next.trim() === cur) return;
+  try{
+    const r = await api('/api/flow/rename', {name: next.trim()});
+    $$('.meal-name-txt').forEach(el => el.textContent = r.name);
+    toast('Meal name updated');
+  }catch(e){ toast(e.message); }
+}
+</script>
+{% endblock %}

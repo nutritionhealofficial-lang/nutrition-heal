@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead with context %}
+{% block title %}Personalize Your Meal Suggestion - NutritionHeal{% endblock %}
+{% block body_class %}bg-sky{% endblock %}
+{% block body %}
+{{ flowhead('/analysis/overview') }}
+<div class="flowbody">
+  <div class="center">
+    <div class="row" style="justify-content:center;gap:.55rem">
+      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">&#127860;</span>
+      <h1 style="margin:0">Personalize Your Meal Suggestion</h1>
+    </div>
+    <p class="mut" style="margin-top:.3rem">Choose your cuisine and budget to get meals that help cover your nutrition gap.</p>
+  </div>
+
+  <details class="card mt gap-summary-mob" style="background:linear-gradient(135deg,#e9fae7,#f8fff7);padding:.85rem 1rem">
+    <summary class="row between" style="cursor:pointer;font-weight:800">
+      <span>&#127919; Your Nutrition Gap</span><span>&#8964;</span>
+    </summary>
+    <div class="mt">
+      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;','vitc':'&#128138;'} %}
+      {% for r in ov.rows %}
+      <div class="status">
+        <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}</span>
+        <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+
+  <div class="split mt" style="grid-template-columns:1fr 2fr">
+    <div class="card gap-desk-card" style="background:linear-gradient(135deg,#e9fae7,#f8fff7)">
+      <h3 style="margin-top:0">&#127919; Your Nutrition Gap</h3>
+      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;','vitc':'&#128138;'} %}
+      {% for r in ov.rows %}
+      <div class="status">
+        <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}</span>
+        <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div>
+        <b><span class="pill" style="padding:.15rem .55rem;margin-right:.4rem">1</span> Choose a Cuisine</b>
+        <div class="mut" style="font-size:.82rem;margin-top:.2rem">Pick a cuisine or food style you'd like for your next meal.</div>
+        <div class="opts-4 mt" id="cu" style="grid-template-columns:repeat(3,1fr)">
+          {% for g in groups %}
+          <div class="opt {{ 'sel' if g == sel }}" data-v="{{ g }}" tabindex="0" role="button">
+            <div class="opt-media" style="width:78px;height:56px">
+              <img src="{{ cuisine_img(g) }}" alt="{{ g }}">
+            </div>
+            <div style="font-size:.86rem">{{ g }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mt" style="padding-top:1rem;border-top:1px solid #edf5ed">
+        <b><span class="pill" style="padding:.15rem .55rem;margin-right:.4rem">2</span> Set Your Budget</b>
+        <div class="mut" style="font-size:.82rem;margin-top:.2rem">Get meal suggestions within your preferred price range.</div>
+        {% set b_ico = {'budget':'&#128091;','medium':'&#129689;','premium':'&#128081;'} %}
+        <div class="opts-4 mt" id="bu" style="grid-template-columns:repeat(3,1fr)">
+          {% for k, b in budgets.items() %}
+          <div class="opt {{ 'sel' if k == 'budget' }}" data-v="{{ k }}" tabindex="0" role="button">
+            <div>
+              <span style="font-size:1.3rem;margin-right:.25rem">{{ b_ico.get(k,'&#128181;')|safe }}</span>
+              <b>{{ b[0] }}</b><br>
+              <small class="mut">(&#8377;{{ b[1] }} &ndash; {{ ('&#8377;%d'|format(b[2]))|safe if b[2] < 100000 else 'above' }})</small>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">&#10022; Show Recommended Meals &rarr;</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function sel(box){ $$('.opt',box).forEach(o=>o.onclick=()=>{ $$('.opt',box).forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); }); }
+sel($('#cu')); sel($('#bu'));
+$('#show').onclick = ()=>{ location = '/analysis/recommendations?cuisine='+encodeURIComponent($('#cu .sel').dataset.v)+'&budget='+$('#bu .sel').dataset.v; };
+</script>
+{% endblock %}

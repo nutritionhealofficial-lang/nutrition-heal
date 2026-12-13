@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flowhead with context %}
+{% block title %}Recommended Meals - NutritionHeal{% endblock %}
+{% block body_class %}bg-sky{% endblock %}
+{% block body %}
+{{ flowhead('/analysis/gap', back_label='Go Back') }}
+<div class="flowbody">
+  <div class="center">
+    <div class="row" style="justify-content:center;gap:.55rem">
+      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">&#127860;</span>
+      <h1 style="margin:0">{{ t('recommended') }}</h1>
+    </div>
+    <p class="mut" style="margin-top:.3rem">Delicious options to cover your remaining nutrition gap.</p>
+  </div>
+
+  <div class="card gap-pill-row mt" style="padding:.85rem 1.2rem">
+    <b>&#127919; Nutrition Gap to Cover</b>
+    {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
+    {% for r in ov.rows[:5] %}
+    <span class="gap-pill-item">{{ g_ico.get(r.key,'')|safe }} {{ 'Carbs' if r.key == 'carbs' else r.label }} <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b></span>
+    {% endfor %}
+  </div>
+
+  <div class="row mt wrapf" style="justify-content:center">
+    <span class="lang-wrap">
+      <span>&#127858;</span>
+      <select class="lang" id="cu">{% for g in groups %}<option {{ 'selected' if g == group }}>Cuisine: {{ g }}</option>{% endfor %}</select>
+    </span>
+    <span class="lang-wrap">
+      <span>&#128091;</span>
+      <select class="lang" id="bu">{% for k, b in budgets.items() %}<option value="{{ k }}" {{ 'selected' if k == budget }}>Budget: {{ b[0] }} (&#8377;{{ b[1] }}{% if b[2] < 100000 %} - &#8377;{{ b[2] }}{% else %}+{% endif %})</option>{% endfor %}</select>
+    </span>
+  </div>
+
+  <div class="row between mt"><h3>&#10022; Meal Suggestions</h3><small class="mut" id="cnt"></small></div>
+  <p class="mut" id="note" style="font-size:.82rem"></p>
+  <div class="cards4" id="cards"></div>
+  <div class="row mt" style="justify-content:flex-end">
+    <a class="btn btn-p" href="/my-dashboard">&#128202; Go to Dashboard &rarr;</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const mealTime = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
+async function load(){
+  try{
+    const cuVal = $('#cu').value.replace(/^Cuisine:\s*/,'');
+    const r = await api('/api/recommendations?cuisine='+encodeURIComponent(cuVal)+'&budget='+$('#bu').value);
+    $('#cnt').textContent = r.foods.length+' Options Found'; $('#note').textContent = r.note || 'General wellness guidance, not medical advice. Tap any dish card to log it.';
+    $('#cards').innerHTML = r.foods.map(f=>`<div class="card meal" data-id="${f.id}" style="cursor:pointer"><div class="ph">${foodPhoto(f.id, f.emoji, f.img)}
+      <button type="button" class="heart ${f.fav?'on':''}" data-id="${f.id}" aria-label="Favourite">${f.fav?'&#9829;':'&#9825;'}</button></div>
+      <div class="in"><b>${esc(f.name)}</b><br><small class="mut">&#128293; &asymp; ${f.kcal} kcal &nbsp;|&nbsp; &#128170; &asymp; ${f.protein} g protein</small>
+      <div class="mt"><span class="pill">&#129689; &#8377;${f.price}</span> <small class="mut">${esc(f.unit)}</small></div></div></div>`).join('') || '<p class="mut">No meals found. Try another cuisine or budget.</p>';
+    $$('.heart').forEach(h=>h.onclick=async(ev)=>{ ev.stopPropagation(); try{ const x = await api('/api/favorites',{food_id:h.dataset.id});
+      h.classList.toggle('on',x.fav); h.innerHTML = x.fav?'&#9829;':'&#9825;'; }catch(e){ toast(e.message); } });
+    $$('.meal').forEach(c=>c.onclick=async()=>{
+      try{ await api('/api/meals', {meal_time: mealTime, items:[{id:c.dataset.id, qty:1}]}); location='/my-dashboard'; }
+      catch(e){ toast(e.message); }
+    });
+  }catch(e){ toast(e.message); }
+}
+$('#cu').onchange = $('#bu').onchange = load; load();
+</script>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import logo, langsel with context %}
+{% block title %}My Dashboard - NutritionHeal{% endblock %}
+{% block body_class %}bg-mydash{% endblock %}
+{% block body %}
+<div class="flowhead">
+  {{ logo(show_mark=False) }}
+  <span class="grow"></span>
+  {{ langsel() }}
+</div>
+
+<div class="flowbody">
+  <div class="center">
+    <h1>&#128202; {{ t('my_dashboard') }} <span class="pill upd">&#10003; Updated</span></h1>
+    <p class="mut">Your nutrition status is now updated with your latest meal.</p>
+  </div>
+
+  <div class="card row wrapf mt" style="gap:1.5rem;align-items:center">
+    <div class="ring" style="--p:{{ s.covered }};--s:152px">
+      <div style="font-size:1.55rem">{{ s.covered }}%<br><small class="mut" style="font-size:.66rem">Daily Goal<br>Covered</small></div>
+    </div>
+    <div class="grow" style="min-width:260px">
+      <h3 style="margin-top:0">Today's Nutrition Progress</h3>
+      <div class="mydash-macros4">
+        {% for k, ico, col in [('kcal','&#128293;','#188a1c'),('protein','&#128170;','#188a1c'),('carbs','&#127807;','#188a1c'),('fats','&#128167;','#188a1c')] %}
+        <div class="mydash-macro-box">
+          <div>{{ ico|safe }} <b>{{ 'Carbs' if k == 'carbs' else nd.LABEL[k] }}</b></div>
+          <div class="mut" style="margin:.2rem 0">{{ s.consumed[k]|int }} / {{ s.targets[k]|int }} {{ nd.UNIT[k] }}</div>
+          <div class="bar" style="--c:{{ col }}"><i style="width:{{ s.pct[k] }}%"></i></div>
+          <div style="text-align:right;font-weight:800;margin-top:.2rem">{{ s.pct[k] }}%</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="split mt">
+    <div class="card">
+      <h3 style="margin-top:0">Nutrient Status</h3>
+      <div class="row" style="gap:1.4rem;align-items:center">
+        <div class="ring" style="width:98px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#188a1c calc({{ s.covered }}*1%),#f5c400 0)">
+          <div style="width:68%;aspect-ratio:1;border-radius:50%;background:#fff"></div>
+        </div>
+        <div>
+          <div class="ok" style="margin-bottom:.45rem">&#9679; Completed &nbsp; <b>{{ s.covered }}%</b></div>
+          <div style="color:#d97706;font-weight:700"><span style="color:#f5c400">&#9679;</span> Pending &nbsp; <b>{{ 100 - s.covered }}%</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">What's Pending?</h3>
+      <div class="gapgrid">
+        <div>&#127807; Fiber<b>{{ s.left['fiber']|round(0)|int }} g left</b></div>
+        <div>&#128138; Vitamin C<b>{{ s.left['vitc']|round(0)|int }} mg left</b></div>
+        <div><span class="gap-badge-ca">Ca</span>Calcium<b>{{ s.left['calcium']|round(0)|int }} mg left</b></div>
+        <div><span class="gap-badge-ca">Fe</span>Iron<b>{{ s.left['iron']|round(0)|int }} mg left</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt row between mydash-banner">
+    <div class="row">
+      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%">&#10003;</span>
+      <div>
+        <b style="font-size:1.08rem">{{ 'Great Progress!' if s.covered >= 50 else 'Good start!' }}</b><br>
+        <span class="mut">You've covered {{ s.covered }}% of your daily nutrition goal. Keep going to complete the remaining {{ 100 - s.covered }}%!</span>
+      </div>
+    </div>
+    <svg viewBox="0 0 110 80" width="94" height="68" aria-hidden="true" style="flex-shrink:0">
+      <path d="M12 24 L20 28 M10 38 L18 39 M14 52 L21 48" stroke="#f5c400" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="62" cy="40" rx="28" ry="15" fill="#188a1c"/><circle cx="50" cy="36" r="8" fill="#ef4444"/><circle cx="72" cy="37" r="7" fill="#f97316"/><circle cx="62" cy="33" r="7" fill="#facc15"/><circle cx="58" cy="41" r="6" fill="#22c55e"/>
+      <path d="M30 42 C30 62 46 68 62 68 C78 68 94 62 94 42 Z" fill="#ffffff" stroke="#d4ebd4" stroke-width="2"/>
+    </svg>
+  </div>
+
+  <a class="btn btn-p btn-block mt" href="/dashboard" style="margin-top:1.2rem;max-width:540px;margin-left:auto;margin-right:auto;display:flex">&#127968; {{ t('nav_home') }} &rarr;</a>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110" fill="none">
+  <defs>
+    <linearGradient id="gLeft" x1="12" y1="95" x2="55" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b7a1c"/>
+      <stop offset="55%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#84e84c"/>
+    </linearGradient>
+    <linearGradient id="gDiag" x1="25" y1="18" x2="96" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#083d14"/>
+      <stop offset="50%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#86ef4d"/>
+    </linearGradient>
+    <linearGradient id="gRight" x1="72" y1="95" x2="108" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a4f1a"/>
+      <stop offset="65%" stop-color="#18a02f"/>
+      <stop offset="100%" stop-color="#7ee84c"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0b4f18" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <path d="M16 94 C14 58, 18 28, 34 15 C42 8, 52 14, 46 30 C35 55, 34 78, 36 96 C26 98, 17 98, 16 94 Z" fill="url(#gLeft)"/>
+    <path d="M29 18 C43 10, 56 26, 70 50 C81 69, 91 80, 102 78 C98 94, 83 98, 69 83 C54 66, 40 39, 25 28 C25 23, 27 20, 29 18 Z" fill="url(#gDiag)"/>
+    <path d="M76 92 C78 65, 83 35, 96 14 C104 10, 110 18, 106 34 C99 60, 98 79, 96 95 C87 98, 77 97, 76 92 Z" fill="url(#gRight)"/>
+    <path d="M24 26 C31 15, 42 15, 48 25 C41 21, 32 23, 24 26 Z" fill="#bef264" opacity="0.65"/>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+{% extends "app_shell.html" %}
+{% block title %}Settings - NutritionHeal{% endblock %}
+{% block content %}
+<h1>{{ t('settings') }}</h1>
+<div class="card" style="max-width:620px">
+  <div class="field"><label>Name</label><input id="name" value="{{ p.name or '' }}" maxlength="60"></div>
+  <div class="field"><label>Primary Health Goal</label><select id="goal">{% for g in nd.GOALS %}<option {{ 'selected' if p.goal == g }}>{{ g }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Dietary Preference</label><select id="diet">{% for g in nd.DIETS %}<option {{ 'selected' if p.diet == g }}>{{ g }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Daily Physical Activity</label><select id="activity">{% for g in nd.ACTIVITY %}<option {{ 'selected' if p.activity == g }}>{{ g }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Average Water Intake</label><select id="water">{% for g in nd.WATER %}<option {{ 'selected' if p.water == g }}>{{ g }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Allergies or Intolerances</label><input id="allergies" maxlength="200" value="{{ p.allergies or '' }}"></div>
+  <div class="field"><label>Health notes (optional)</label><textarea id="notes" rows="3" maxlength="300">{{ p.notes or '' }}</textarea></div>
+  <button class="btn btn-p" id="save">Save changes</button>
+  <hr style="margin:1.4rem 0;border:0;border-top:1px solid #dfe9df">
+  <p class="mut">Delete your account and all stored data (profile, meals, favourites). This cannot be undone.</p>
+  <button class="btn" id="del" style="border-color:#b91c1c;color:#b91c1c">Delete my account</button>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+$('#save').onclick = ()=>busy($('#save'), async()=>{
+  const d={}; ['name','goal','diet','activity','water','allergies','notes'].forEach(k=>d[k]=$('#'+k).value.trim());
+  await api('/api/profile', d); toast('Saved');
+});
+$('#del').onclick = async()=>{
+  if (!confirm('Delete your account and all data permanently?')) return;
+  try{ const r = await api('/api/account/delete', {}); location=r.next; }catch(e){ toast(e.message); }
+};
+</script>
+{% endblock %}
