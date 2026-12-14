@@ -1,0 +1,501 @@
+﻿state,meal_group,food_item,energy_kcal,protein_g,carbs_g,fat_g,fibre_g,iron_mg,calcium_mg,vitamin_a_mcg_rae,vitamin_c_mg,folate_mcg,vitamin_b12_mcg
+Tamil Nadu,Breakfast and tiffin,Idli with milagai podi,175,4.5,33,1.5,1.5,1.5,20,0,0,12,0
+Tamil Nadu,Breakfast and tiffin,Kal dosa (thick dosa),170,4,27,5,1.2,1.2,15,0,0,20,0
+Tamil Nadu,Breakfast and tiffin,Ragi koozh (fermented ragi porridge),75,2,15,0.8,1.5,2,70,0,0,15,0
+Tamil Nadu,Breakfast and tiffin,Kambu koozh (pearl millet porridge),85,2.5,17,1,1.8,2.2,25,0,0,20,0
+Tamil Nadu,Breakfast and tiffin,Ven pongal with ghee and pepper,170,4,25,6,1.2,1.2,25,15,0,15,0
+Tamil Nadu,Breakfast and tiffin,Sakkarai pongal (Tamil style sweet pongal),210,3.5,35,7,1,1,30,20,0,15,0
+Tamil Nadu,Breakfast and tiffin,Tamil style upma with curry leaves,155,3.5,25,4.5,1.5,1.2,15,10,0,25,0
+Tamil Nadu,Breakfast and tiffin,Paal paniyaram (sweet milk dumplings),210,3.5,35,6.5,0.8,1,30,10,0,15,0
+Tamil Nadu,Breakfast and tiffin,Sambar idli,160,4.5,29,2,2,1.4,35,15,5,25,0
+Tamil Nadu,Breakfast and tiffin,Ulundu vadai (urad dal vada),340,9,30,21,3,2.5,35,0,0,30,0
+Tamil Nadu,Breakfast and tiffin,Sambar vadai,290,8,32,15,3.5,2.3,40,20,5,35,0
+Tamil Nadu,Breakfast and tiffin,Tamil Nadu parotta,340,7.5,48,13,2,2,20,0,0,20,0
+Tamil Nadu,Breakfast and tiffin,Egg kothu parotta (Madurai style),220,9,30,7,2,2.5,40,100,5,30,0.8
+Tamil Nadu,Breakfast and tiffin,Sevai with coconut milk,165,3.2,33,2.5,0.8,0.9,10,0,0,10,0
+Tamil Nadu,Breakfast and tiffin,Kanchipuram idli (ghee and pepper),180,4,30,5,1.2,1,15,10,0,12,0
+Tamil Nadu,Breakfast and tiffin,Onion bajji,250,5,28,13,2.5,1.8,30,10,8,35,0
+Tamil Nadu,Breakfast and tiffin,Adai with aviyal,190,7,28,6,3.5,2.5,60,20,8,60,0
+Tamil Nadu,Breakfast and tiffin,Rava pongal,165,4,27,5,1.5,1.3,25,10,0,20,0
+Tamil Nadu,Breakfast and tiffin,Vada curry (Tirunelveli style),280,7,33,13,3,2,40,20,10,35,0
+Tamil Nadu,Breakfast and tiffin,Ghee dosa,215,4,26,11,1,1.2,15,10,0,20,0
+Tamil Nadu,Rice and meals,Sambar sadam (sambar rice),145,3.5,26,3,2,1.3,35,25,5,30,0
+Tamil Nadu,Rice and meals,Rasam sadam,120,2.5,24,2,0.8,1,20,10,3,15,0
+Tamil Nadu,Rice and meals,Mor kuzhambu (buttermilk curry),70,2.5,7,3.5,1.5,0.8,90,15,3,10,0.2
+Tamil Nadu,Rice and meals,Kara kuzhambu (tangy spiced gravy),110,3,12,5.5,2.5,1.5,40,40,8,35,0
+Tamil Nadu,Rice and meals,Vathal kuzhambu (sun-dried vegetables in tamarind),120,2.5,13,6,2.5,1.5,35,25,6,30,0
+Tamil Nadu,Rice and meals,Paruppu sadam with ghee,130,4,23,3,1.5,1.4,25,10,1,60,0
+Tamil Nadu,Rice and meals,Ambur chicken biryani,190,9,25,6,1,1.5,25,15,2,15,0.4
+Tamil Nadu,Rice and meals,Seeraga samba mutton biryani,230,11,25,10,1,2,25,15,2,15,1.5
+Tamil Nadu,Rice and meals,Chettinad chicken biryani,200,9,26,7,1.2,1.6,25,20,3,15,0.4
+Tamil Nadu,Rice and meals,Pudina rice (mint rice),165,3.2,28,4.5,1.2,1.2,20,40,6,20,0
+Tamil Nadu,Rice and meals,Coconut rice (thengai sadam),200,3,28,8,1.5,1,10,5,2,15,0
+Tamil Nadu,Rice and meals,Tomato rice (thakkali sadam),155,3,27,4,1,1.1,15,60,12,20,0
+Tamil Nadu,Rice and meals,Kothamalli sadam (coriander rice),165,3.2,28,4.5,1,1.5,25,30,8,25,0
+Tamil Nadu,Rice and meals,Thalappakatti veg biryani,190,4,30,6,1.5,1.3,25,30,6,20,0
+Tamil Nadu,Rice and meals,Vendhaya kuzhambu (fenugreek gravy),125,3,12,7,2.5,2.5,40,30,10,40,0
+Tamil Nadu,Rice and meals,Mango rice (Tamil style),180,3,32,5,1,0.9,10,20,8,15,0
+Tamil Nadu,Rice and meals,Puliyodharai (temple tamarind rice),180,3,30,6,1.5,1,15,5,1,15,0
+Tamil Nadu,Rice and meals,Thayir sadam with cucumber (curd rice),120,3,20,3,0.5,0.3,70,10,2,10,0.3
+Tamil Nadu,Rice and meals,"Nei soru (ghee rice, Tamil)",230,3.5,32,9,0.5,0.6,10,50,0,10,0.1
+Tamil Nadu,Rice and meals,Murungakkai sadam (drumstick rice),150,3,26,4,1.5,1.4,35,20,5,30,0
+Tamil Nadu,Vegetable curries and sides,Keerai kootu (greens and dal),105,5,12,4,3,3,90,200,30,130,0
+Tamil Nadu,Vegetable curries and sides,Kadalai curry (black chickpea),120,6,17,3.5,5,2.5,45,15,4,130,0
+Tamil Nadu,Vegetable curries and sides,Vazhaikkai poriyal (raw banana stir fry),95,1.5,13,4.5,2.5,0.6,10,30,6,15,0
+Tamil Nadu,Vegetable curries and sides,Vendakkai poriyal (okra stir fry),75,2,8,4,3,0.9,70,20,12,50,0
+Tamil Nadu,Vegetable curries and sides,Murungakkai poriyal (drumstick stir fry),65,2.5,7,3,2.5,1,50,40,12,40,0
+Tamil Nadu,Vegetable curries and sides,Kathirikkai poriyal (brinjal stir fry),90,2,9,5,3,0.9,20,10,4,20,0
+Tamil Nadu,Vegetable curries and sides,Mochai kottai poriyal (hyacinth beans),100,4,12,4.5,3.5,2,60,20,15,90,0
+Tamil Nadu,Vegetable curries and sides,Keerai masiyal (mashed greens with dal),60,3,6,3,3,2.5,130,250,30,150,0
+Tamil Nadu,Vegetable curries and sides,Seppankizhangu poriyal (colocasia stir fry),110,2.5,17,4,3,1,25,10,6,25,0
+Tamil Nadu,Vegetable curries and sides,Vellarikkai kootu (cucumber dal),60,2,8,2.5,1.8,0.7,35,8,4,15,0
+Tamil Nadu,Vegetable curries and sides,Parangikai kootu (pumpkin dal),70,2,10,3,1.8,0.6,25,150,7,20,0
+Tamil Nadu,Vegetable curries and sides,Puli kuzhambu (tamarind gravy),95,2,12,4.5,2,1.5,40,20,6,30,0
+Tamil Nadu,Vegetable curries and sides,Sundakkai vathal fry (dried turkey berry),250,5,35,10,4,2,40,15,5,40,0
+Tamil Nadu,Vegetable curries and sides,Cluster beans poriyal (kothavarangai),70,2.5,8,3.5,3.5,1.2,60,30,10,50,0
+Tamil Nadu,Vegetable curries and sides,Avarakkai poriyal (broad beans),85,3.5,10,4,4,1.2,50,25,10,60,0
+Tamil Nadu,Vegetable curries and sides,Cauliflower pepper fry,90,3,9,5,3,1,25,5,25,45,0
+Tamil Nadu,Vegetable curries and sides,Pavakkai pitlai (bitter gourd in tamarind),70,2,8,3.5,2,0.8,25,40,35,60,0
+Tamil Nadu,Vegetable curries and sides,Ash gourd kootu (poosanikai),60,2,8,2.5,2,0.6,40,10,5,20,0
+Tamil Nadu,Vegetable curries and sides,Pulikootu (tamarind dal with vegetables),110,5,15,4,2.5,1.6,40,20,5,90,0
+Tamil Nadu,Vegetable curries and sides,Milagu kozhambu (pepper gravy),100,2,10,6,2,1.5,40,20,6,30,0
+Tamil Nadu,Non-vegetarian,Chettinad chicken masala,180,17,5,11,1.2,1.8,30,40,3,10,0.5
+Tamil Nadu,Non-vegetarian,Nattu kozhi kuzhambu (country chicken),160,18,4,8,0.8,2,30,20,3,12,0.5
+Tamil Nadu,Non-vegetarian,Chettinad mutton kuzhambu,210,16,5,14,1.2,2.4,25,15,3,10,1.8
+Tamil Nadu,Non-vegetarian,Mutton chukka (dry mutton),250,20,3,17,0.8,2.5,25,15,2,10,1.8
+Tamil Nadu,Non-vegetarian,Vanjaram (seer fish) fry,200,20,5,11,0.5,1.3,30,15,2,12,3
+Tamil Nadu,Non-vegetarian,Chettinad crab masala,125,14,4,6,0.5,2.5,120,20,2,20,7
+Tamil Nadu,Non-vegetarian,Tamil prawn fry,190,18,5,11,0.5,1.8,70,20,3,20,1.5
+Tamil Nadu,Non-vegetarian,Egg masala (Tamil Nadu),165,10,5,11,1,1.6,55,130,4,40,1
+Tamil Nadu,Non-vegetarian,Liver fry (goat liver),175,25,4,7,0.5,9,10,3000,10,300,25
+Tamil Nadu,Non-vegetarian,Pepper chicken (Tamil style),215,20,5,13,0.8,1.8,30,25,5,15,0.5
+Tamil Nadu,Non-vegetarian,Mathi (sardine) fry,210,20,5,13,0.5,2.5,380,40,2,15,8.9
+Tamil Nadu,Non-vegetarian,Ayala (mackerel) meen kuzhambu,150,17,4,8,0.5,1,40,30,2,12,8
+Tamil Nadu,Non-vegetarian,Squid (kanava) masala,110,16,4,3,0.3,1.2,50,10,5,20,1.5
+Tamil Nadu,Non-vegetarian,Nethili (anchovy) fry,190,18,5,11,0.5,2,150,10,2,15,5
+Tamil Nadu,Non-vegetarian,Mutton sukka (Coimbatore),240,19,3,17,0.8,2.6,25,15,2,10,1.8
+Tamil Nadu,Snacks and street food,Thenkuzhal murukku (rice snack),500,8,60,25,3,1.5,25,0,0,20,0
+Tamil Nadu,Snacks and street food,Thattai (rice and dal crisp),480,8,55,25,3,1.5,25,0,0,20,0
+Tamil Nadu,Snacks and street food,Mullu murukku (thorn murukku),495,8,58,26,3,1.5,25,0,0,20,0
+Tamil Nadu,Snacks and street food,Paruppu vadai (masala dal vada),320,9,32,17,4,2.8,45,10,10,60,0
+Tamil Nadu,Snacks and street food,Nei appam (ghee appam),230,3.5,38,7,1,1.2,15,10,0,20,0
+Tamil Nadu,Snacks and street food,"Kozhukattai, Tamil style (coconut sweet)",200,3.5,40,3,1.5,1.4,15,0,0,15,0
+Tamil Nadu,Snacks and street food,Ellu urundai (sesame jaggery ball),480,11,55,25,6,10,600,0,0,40,0
+Tamil Nadu,Snacks and street food,Kadalai mittai (peanut candy),500,14,60,25,4,2.5,60,0,0,60,0
+Tamil Nadu,Snacks and street food,Sweet sundal (navaratri chickpea),160,6,28,3,5,2.5,40,5,2,150,0
+Tamil Nadu,Snacks and street food,Pori urundai (jaggery puffed rice ball),380,6,70,10,2,2,40,0,0,15,0
+Tamil Nadu,Snacks and street food,Banana bonda,230,3,35,10,2,0.8,20,20,5,15,0
+Tamil Nadu,Snacks and street food,Seedai (rice flour balls),450,8,55,22,3,2,40,0,0,25,0
+Tamil Nadu,Snacks and street food,Masala poori (Tamil Nadu),410,7,50,20,3,2.5,25,10,5,30,0
+Tamil Nadu,Snacks and street food,Kara sev (besan sev),480,11,50,27,4,3,30,0,0,40,0
+Tamil Nadu,Snacks and street food,"Pakoda (mixed vegetable, Tamil Nadu)",230,5,25,12,2.5,1.8,35,40,8,35,0
+Tamil Nadu,"Sweets, drinks and desserts",Palkova (milk fudge),360,8,55,12,0,0.3,250,40,0,15,0.4
+Tamil Nadu,"Sweets, drinks and desserts","Paal payasam (milk kheer, Tamil Nadu)",165,3.5,27,5,0.2,0.4,110,40,0,8,0.3
+Tamil Nadu,"Sweets, drinks and desserts",Jigarthanda (cold milk and almond drink),130,3.5,22,3.5,0.5,0.5,120,40,0,10,0.4
+Tamil Nadu,"Sweets, drinks and desserts",Nannari sherbet (sarsaparilla drink),55,0.2,14,0.1,0.3,0.6,15,0,5,0,0
+Tamil Nadu,"Sweets, drinks and desserts",Panakam (jaggery and ginger drink),60,0.2,15,0,0.1,1,25,0,3,0,0
+Tamil Nadu,"Sweets, drinks and desserts","Kaapi (decoction coffee, Tamil Nadu)",60,1.5,8,2.5,0,0.2,50,10,0,5,0.2
+Tamil Nadu,"Sweets, drinks and desserts",Thirattipal (milk jaggery fudge),300,5,45,11,0.5,0.6,120,30,0,10,0.4
+Tamil Nadu,"Sweets, drinks and desserts",Ragi halwa (Tamil Nadu),310,4,50,11,3,4,200,0,0,25,0
+Tamil Nadu,"Sweets, drinks and desserts",Karupatti coffee (palm jaggery coffee),55,1.5,10,1.5,0,0.8,55,10,0,5,0.2
+Tamil Nadu,"Sweets, drinks and desserts",Sukku kaapi (dry ginger coffee),45,1,8,1,0,0.5,35,0,1,5,0.1
+Kerala,Breakfast and tiffin,Palappam (fermented rice hopper with coconut milk),150,2.5,25,4,1,0.6,10,0,0,12,0
+Kerala,Breakfast and tiffin,Ragi puttu (Kerala),150,3,30,2,3,3,80,0,0,25,0
+Kerala,Breakfast and tiffin,Pathiri (Malabar rice flatbread),230,4,45,5,1,0.8,15,0,0,10,0
+Kerala,Breakfast and tiffin,Kappa (boiled tapioca),160,1.4,38,0.3,1.8,0.3,16,1,20,27,0
+Kerala,Breakfast and tiffin,Kappa puzhukku (tapioca mash with coconut),140,1.5,30,2.5,2,0.5,20,0,10,15,0
+Kerala,Breakfast and tiffin,Ela ada (rice and jaggery parcels in banana leaf),200,3,40,4,2,0.8,15,10,2,15,0
+Kerala,Breakfast and tiffin,Unniyappam (fried sweet appam),220,3,33,8,1,1,15,10,1,15,0
+Kerala,Breakfast and tiffin,Nendran banana chips (Kerala),520,2,60,30,5,1.2,20,0,0,30,0
+Kerala,Breakfast and tiffin,"Kerala pappadam, fried",520,18,50,28,5,3,40,0,0,20,0
+Kerala,Breakfast and tiffin,Chicken cutlet (Kerala),220,11,20,10,1,1.3,25,10,2,15,0.5
+Kerala,Breakfast and tiffin,Egg puffs (Kerala),250,8,25,13,1,1.5,35,60,2,30,0.5
+Kerala,Breakfast and tiffin,Vattayappam (steamed rice cake with coconut),180,3,32,5,1.5,1,15,0,0,10,0
+Kerala,Breakfast and tiffin,Chakka varattiyathu (jackfruit jam),290,2,70,0.5,3,1.5,40,10,10,20,0
+Kerala,Breakfast and tiffin,"Kozhukatta, Kerala (coconut jaggery dumpling)",190,3,38,3,2,1.4,15,0,0,15,0
+Kerala,Breakfast and tiffin,Sharkara upperi (sugar-coated banana chips),480,2,70,22,3,1,15,0,0,20,0
+Kerala,Breakfast and tiffin,"Kaya varuthathu (plantain chips, salted)",520,2,60,30,4,1,10,10,8,15,0
+Kerala,Breakfast and tiffin,Uzhunnu vada (urad dal vada with onion),330,9,30,20,3,2.5,35,0,0,30,0
+Kerala,Breakfast and tiffin,Idiyappam with egg curry (Kerala breakfast),190,6,30,5,1.5,1.2,25,40,2,25,0.5
+Kerala,Breakfast and tiffin,Ari unda (rice and jaggery balls),300,4,52,9,1.5,1,20,0,0,15,0
+Kerala,Breakfast and tiffin,Vella ada (jaggery coconut in rice wrap),220,3,38,7,2,1,25,5,2,15,0
+Kerala,Rice and everyday meals,"Matta rice (red Kerala rice, cooked)",120,3,26,0.8,2,1.2,15,0,0,10,0
+Kerala,Rice and everyday meals,"Neychoru (ghee rice, Kerala)",230,3.5,32,9,0.5,0.6,10,50,0,10,0.1
+Kerala,Rice and everyday meals,Kerala sambar (drumstick and shallots),70,3,10,2,2.5,1.5,30,30,10,40,0
+Kerala,Rice and everyday meals,Parippu curry (Kerala dal with coconut),140,6,18,6,3,2,35,25,4,130,0
+Kerala,Rice and everyday meals,Moru curry (coconut buttermilk curry),45,2,5,2,0.4,0.3,80,20,2,10,0.2
+Kerala,Rice and everyday meals,Injipuli (ginger tamarind curry),130,1.5,20,5,1,1.2,20,5,3,15,0
+Kerala,Rice and everyday meals,Kalan (raw banana and yogurt curry),110,2.5,15,5,1.5,0.8,90,40,4,15,0.2
+Kerala,Rice and everyday meals,Beetroot thoran (coconut stir fry),85,2,10,4.5,2.5,1,25,5,4,40,0
+Kerala,Rice and everyday meals,Mezhukkupuratti (stir-fried vegetables in coconut oil),120,2.5,12,7,3,1.2,35,40,10,35,0
+Kerala,Rice and everyday meals,Kerala chicken curry (naadan),165,17,5,9,1,1.5,25,40,4,12,0.5
+Kerala,Rice and everyday meals,Kerala beef curry,220,22,5,13,1,3,25,10,2,15,2.5
+Kerala,Rice and everyday meals,Tharavu roast (Kerala duck roast),230,18,4,16,0.5,3,20,10,2,15,1.5
+Kerala,Rice and everyday meals,Kerala mutton stew (ishtu),160,12,8,9,1,1.8,30,20,5,15,1.5
+Kerala,Rice and everyday meals,Payar thoran (green gram stir fry),110,7,16,3,5,2.5,40,10,5,130,0
+Kerala,Rice and everyday meals,Vegetable ishtu (coconut milk stew),120,3,10,8,2,1,35,40,8,30,0
+Kerala,Rice and everyday meals,"Kerala fish curry (red, Kottayam)",140,14,5,8,1,1.3,35,15,3,12,2.5
+Kerala,Rice and everyday meals,Karimeen pollichathu (pearl spot in banana leaf),230,21,6,13,0.5,1.6,50,20,2,12,3.5
+Kerala,Rice and everyday meals,Meen mulakittathu (fish with chilli),160,16,5,9,0.5,1.2,40,15,3,12,2.5
+Kerala,Rice and everyday meals,Kerala prawn roast,190,17,6,11,0.5,1.8,70,20,3,20,1.5
+Kerala,Rice and everyday meals,Chemmeen thoran (prawn stir fry with coconut),130,15,4,6,0.8,1.6,60,10,4,20,1.5
+Kerala,Rice and everyday meals,Kerala fish fry (avoli),210,19,5,13,0.5,1.2,35,15,2,12,3
+Kerala,Vegetable curries and sides (Sadya style),"Olan (ash gourd and cowpea, Onam style)",80,3,10,3,2.5,1,40,50,8,50,0
+Kerala,Vegetable curries and sides (Sadya style),Erissery with red cowpea (pumpkin),115,2.5,12,6,2.5,1,40,200,5,30,0
+Kerala,Vegetable curries and sides (Sadya style),Avial (Kerala mixed vegetables),110,2.5,8,8,3,1.2,50,60,8,40,0
+Kerala,Vegetable curries and sides (Sadya style),Carrot thoran (Kerala),95,2,12,5,3,0.8,30,600,6,40,0
+Kerala,Vegetable curries and sides (Sadya style),Pineapple pachadi (Kerala),90,1,18,2,1.5,0.5,40,15,10,15,0
+Kerala,Vegetable curries and sides (Sadya style),Cucumber pachadi (Kerala),60,1.5,8,2.5,1,0.4,60,5,5,15,0
+Kerala,Vegetable curries and sides (Sadya style),Bitter gourd pachadi (Kerala),75,1.5,8,4,2.5,0.9,25,40,35,50,0
+Kerala,Vegetable curries and sides (Sadya style),Kootu curry (black chickpea and vegetables),130,6,18,4,4,2.5,40,30,8,120,0
+Kerala,Vegetable curries and sides (Sadya style),Chena theeyal (yam in coconut and tamarind),110,2,17,4,2,0.8,30,10,5,25,0
+Kerala,Vegetable curries and sides (Sadya style),"Theeyal (brinjal in coconut sauce, Kerala)",105,2,12,6,2,1.2,35,20,6,25,0
+Kerala,Vegetable curries and sides (Sadya style),Mambazha pulissery (mango yogurt curry),110,3,14,5,1,1,90,30,10,15,0.2
+Kerala,Vegetable curries and sides (Sadya style),Cheera thoran (amaranth stir fry),80,3.5,8,4,3.5,3.5,230,250,40,170,0
+Kerala,Vegetable curries and sides (Sadya style),Vazhaithandu thoran (banana stem stir fry),85,1.5,11,4,3,1.2,40,10,6,30,0
+Kerala,Vegetable curries and sides (Sadya style),Muringakka thoran (drumstick stir fry),80,2.5,9,4,3,1.2,50,30,12,40,0
+Kerala,Vegetable curries and sides (Sadya style),Vendakka mezhukkupuratti (okra in coconut oil),85,2,8,6,3,0.9,70,25,12,45,0
+Kerala,More non-vegetarian,Kerala pork ularthiyathu (dry pork),260,18,4,20,0.8,2.2,25,10,2,10,0.8
+Kerala,More non-vegetarian,"Kozhi porichathu (fried chicken, Kerala)",250,22,5,16,0.5,1.5,25,25,3,15,0.5
+Kerala,More non-vegetarian,Kallummakkaya roast (mussels),130,15,5,5,0.5,5,40,15,5,20,18
+Kerala,More non-vegetarian,Crab curry (Kerala),120,15,4,5,0.5,2.5,120,20,2,20,7
+Kerala,More non-vegetarian,Tuna (choora) fish fry,200,22,4,11,0.5,1.5,30,15,2,12,6
+Kerala,More non-vegetarian,Kerala fish mappas (coconut fish stew),145,15,5,8,1,1.2,40,15,3,12,2.5
+Kerala,More non-vegetarian,Mutta curry (Kerala egg curry),160,10,6,11,1,1.6,55,130,4,40,1
+Kerala,More non-vegetarian,Malabar chicken biryani,205,9,27,7,1,1.5,25,15,2,15,0.4
+Kerala,More non-vegetarian,Malabar mutton biryani,225,11,26,9,1,1.9,25,15,2,15,1.5
+Kerala,More non-vegetarian,Kerala chicken ularthiyathu,230,20,4,15,0.8,1.8,25,25,4,15,0.5
+Kerala,Sweets and desserts,Palada payasam (rice flake kheer),170,3,28,5,0.3,0.4,90,40,0,8,0.3
+Kerala,Sweets and desserts,Kadala payasam (black chickpea kheer),200,5,32,6,2,1.5,60,10,1,60,0.2
+Kerala,Sweets and desserts,Chakka halwa (jackfruit halwa),230,2,45,6,2,1,30,30,8,15,0
+Kerala,Sweets and desserts,Achappam (rice crisp cookie),480,6,60,23,1,1,20,0,0,10,0.1
+Kerala,Sweets and desserts,"Kuzhalappam (rice snack, Kerala)",470,7,60,22,2.5,1.5,20,0,0,15,0
+Kerala,Sweets and desserts,Mutta mala (egg sweet),300,7,40,12,0.5,2,40,80,0,30,0.5
+Kerala,Sweets and desserts,Kerala halwa (wheat halwa),360,4,50,16,1,1.5,25,10,0,20,0.1
+Kerala,Sweets and desserts,Vella payasam (jaggery kheer),190,3,33,6,0.5,1.5,60,10,2,10,0.2
+Kerala,Sweets and desserts,Banana halwa (Kerala),250,2,45,7,2,0.8,20,30,5,15,0
+Kerala,Sweets and desserts,"Ari payasam (rice kheer, Kerala)",165,3,27,5,0.3,0.4,90,40,0,8,0.3
+Kerala,"Drinks, chutneys, snacks and other dishes",Kattan chaya (strong black tea with sugar),40,1,7,1,0,0.2,40,0,0,5,0.2
+Kerala,"Drinks, chutneys, snacks and other dishes",Sambharam (spiced buttermilk),40,2.5,5,1,0.3,0.4,90,15,2,10,0.3
+Kerala,"Drinks, chutneys, snacks and other dishes",Nimbu vellam (lime water with ginger),25,0.2,6,0,0,0.1,5,10,10,0,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Neera (fresh palm sap),45,0.3,9,0,0,0.5,25,0,4,5,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Chammanthi podi (chilli coconut powder),400,8,25,30,8,4,50,10,5,30,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Naranga achar (lime pickle),120,1,10,9,2,1.5,25,10,10,10,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala mango achar (salt and chilli pickle),130,1.5,9,10,2,1.5,20,20,10,10,0
+Kerala,"Drinks, chutneys, snacks and other dishes","Coconut chutney, Kerala (red chilli)",170,2.5,8,15,3,1.3,40,10,5,20,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala fish cutlet (meen cutlet),220,13,22,10,1,1.5,40,10,2,15,3
+Kerala,"Drinks, chutneys, snacks and other dishes",Pork fry (Kerala),300,20,3,24,0.5,2,25,5,1,10,0.8
+Kerala,"Drinks, chutneys, snacks and other dishes",Mutton fry (Kerala),250,18,3,19,0.5,2.4,25,10,2,10,1.8
+Kerala,"Drinks, chutneys, snacks and other dishes",Chicken fry (Kerala roast),230,20,4,15,0.8,1.8,25,20,4,15,0.5
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala beef ularthiyathu,250,22,4,16,0.8,3,25,10,2,15,2.5
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala sardine curry (mathi curry),150,17,4,8,0.5,1,360,30,2,12,8
+Kerala,"Drinks, chutneys, snacks and other dishes",Chemmeen curry (Kerala prawn curry),130,15,5,6,0.8,1.6,60,20,3,20,1.5
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala squid roast,115,16,4,3,0.3,1.4,50,10,5,20,1.5
+Kerala,"Drinks, chutneys, snacks and other dishes",Kanji with payar (rice gruel with green gram),85,3,14,2,0.8,1.2,20,5,2,40,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Kadala curry with puttu (Kerala breakfast),165,6,25,5,4,2.5,45,15,5,120,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Boiled nendran banana,115,1.2,28,0.3,2.2,0.6,8,20,10,20,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Tapioca fry (kappa vevichathu),180,1.8,33,4.5,2,0.5,18,2,18,25,0
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala-style chicken soup,55,5,4,2,0.5,0.8,15,20,3,10,0.4
+Kerala,"Drinks, chutneys, snacks and other dishes",Kerala fish head curry,130,12,4,8,0.8,1.5,60,15,4,15,2.5
+Kerala,"Drinks, chutneys, snacks and other dishes",Mutta roast (Kerala egg roast),185,11,5,13,1,1.6,50,150,3,40,1
+Kerala,"Drinks, chutneys, snacks and other dishes",Vegetable cutlet (Kerala),190,4,24,9,2,1.2,25,40,6,25,0
+Karnataka,Breakfast and tiffin,Ragi mudde with saaru (finger millet balls with lentil broth),170,3.5,34,1.2,2.6,3.5,160,10,5,25,0
+Karnataka,Breakfast and tiffin,Bisi bele bath (Mysore style),160,4,25,5,2,1.5,25,25,3,30,0
+Karnataka,Breakfast and tiffin,Akki rotti with onion and coriander,230,4,40,6,1.5,0.8,20,0,0,15,0
+Karnataka,Breakfast and tiffin,Neer dose (Mangalorean),120,2,22,2.5,0.5,0.7,10,0,0,10,0
+Karnataka,Breakfast and tiffin,Rava idli with coconut chutney,145,3.5,26,3,1,1.2,15,0,0,12,0
+Karnataka,Breakfast and tiffin,Khara bath (spiced semolina upma),165,3.5,25,6,1.5,1.2,15,15,4,25,0
+Karnataka,Breakfast and tiffin,Set dosa (three soft dosas),170,4,26,6,1.2,1.2,15,5,0,20,0
+Karnataka,Breakfast and tiffin,Mysore masala dosa with red chutney,215,4.5,28,9,2.5,1.5,25,25,5,25,0
+Karnataka,Breakfast and tiffin,Mangalore buns (banana puri),320,6,48,11,2,1.5,25,10,5,25,0
+Karnataka,Breakfast and tiffin,Ragi rotti with ghee,200,3,34,5,3,3,60,0,0,25,0
+Karnataka,Breakfast and tiffin,Jolada rotti with yogurt (sorghum flatbread),290,8.5,50,2.5,6,4,30,0,0,40,0
+Karnataka,Breakfast and tiffin,Ragi malt (Karnataka),95,2.5,17,2,1.5,2,90,0,0,15,0
+Karnataka,Breakfast and tiffin,Gojju avalakki (sweet and sour poha),145,2.5,27,3,1,1.8,20,10,3,10,0
+Karnataka,Breakfast and tiffin,Benne dose (butter dosa),230,4,26,12,1,1.2,15,15,0,20,0
+Karnataka,Breakfast and tiffin,Kadubu (steamed rice dumplings with coconut),210,3.5,38,4.5,2,1.5,20,5,1,15,0
+Karnataka,Breakfast and tiffin,Akki idli (rice flour idli),150,3,30,1.5,1,1,15,0,0,10,0
+Karnataka,Breakfast and tiffin,Chow chow bath (vermicelli upma),165,3.5,26,5,1.2,1.2,15,10,3,25,0
+Karnataka,Breakfast and tiffin,Dharwad sajjige (semolina savoury),155,3.5,25,5,1.3,1.3,15,10,0,25,0
+Karnataka,Breakfast and tiffin,Ragi idli (Karnataka),140,4,28,1.5,2.5,2.5,60,0,0,20,0
+Karnataka,Breakfast and tiffin,Udupi medu vada with sambar,285,8,32,14,3.5,2.3,40,20,5,35,0
+Karnataka,Breakfast and tiffin,Uppittu (rava upma with coconut),155,3.5,25,5,1.5,1.2,15,10,1,25,0
+Karnataka,Breakfast and tiffin,"Nuchinunde (steamed rice and dal balls, Udupi)",170,5,28,4,2,1.5,25,5,5,35,0
+Karnataka,"Rice, meals and non-veg curries","Huli anna (tamarind rice, Karnataka)",175,3,30,5,1.5,1,15,5,1,15,0
+Karnataka,"Rice, meals and non-veg curries",Chitranna (Karnataka lemon rice),160,3,28,4.5,1.2,0.9,10,5,5,15,0
+Karnataka,"Rice, meals and non-veg curries",Vangi bath (brinjal rice),180,3.5,28,5.5,2,1.2,20,15,4,20,0
+Karnataka,"Rice, meals and non-veg curries",Mavinakayi chitranna (raw mango rice),170,3,30,4.5,1,1,15,20,10,15,0
+Karnataka,"Rice, meals and non-veg curries",Kosambari (moong dal salad),80,5,12,1.5,2.5,1.8,40,10,8,60,0
+Karnataka,"Rice, meals and non-veg curries",Majjige huli (spiced buttermilk curry),55,2.5,6,2,0.5,0.5,90,15,3,10,0.2
+Karnataka,"Rice, meals and non-veg curries",Hesaru bele saaru (green gram stew),110,6,17,3,4,2,45,40,8,120,0
+Karnataka,"Rice, meals and non-veg curries",Tovve saaru (toor dal stew),105,6,16,3,3,1.5,30,10,3,115,0
+Karnataka,"Rice, meals and non-veg curries",Huli (Mysore sambar),70,3,10,2,2.5,1.5,30,30,10,40,0
+Karnataka,"Rice, meals and non-veg curries",Badanekai gojju (brinjal in tamarind),95,2,12,4.5,3,1,25,15,5,30,0
+Karnataka,"Rice, meals and non-veg curries",Alugedde palya (colocasia stir fry),100,2.5,15,4,3,0.9,25,5,5,25,0
+Karnataka,"Rice, meals and non-veg curries",Hurulikalu palya (horse gram curry),115,7,16,3,5,3,100,5,3,60,0
+Karnataka,"Rice, meals and non-veg curries",Avarekalu saaru (field beans stew),125,8,18,3,6,2.5,60,20,8,120,0
+Karnataka,"Rice, meals and non-veg curries",Mangalore fish gassi (coconut fish curry),145,14,5,8,1,1.3,40,15,3,12,2.5
+Karnataka,"Rice, meals and non-veg curries",Mangalorean fish ghee roast,230,19,4,15,0.5,1.5,40,15,2,12,3
+Karnataka,"Rice, meals and non-veg curries",Kori gassi (Coorg chicken curry),195,18,10,10,1,1.8,25,30,4,15,0.5
+Karnataka,"Rice, meals and non-veg curries",Pandi curry (Coorg pork),270,17,4,21,0.8,2,25,10,2,10,0.8
+Karnataka,"Rice, meals and non-veg curries",Mangalorean chicken ghee roast,240,19,4,17,0.5,1.6,25,20,2,12,0.5
+Karnataka,"Rice, meals and non-veg curries",Udupi mutton sukka,230,18,3,16,0.8,2.5,25,15,2,10,1.8
+Karnataka,"Rice, meals and non-veg curries",Mysore egg curry,165,10,5,11,1,1.6,55,130,4,40,1
+Karnataka,"Rice, meals and non-veg curries",Prawn gassi (Udupi),125,15,5,5,0.8,1.8,70,20,3,20,1.5
+Karnataka,"Rice, meals and non-veg curries",Chicken sukka (Karnataka),210,18,5,13,0.8,1.8,30,25,4,12,0.5
+Karnataka,"Rice, meals and non-veg curries",Mutton keema (Karnataka style),200,16,4,13,0.8,2.4,25,10,2,10,1.8
+Karnataka,"Rice, meals and non-veg curries",Prawn ghee roast (Mangalore),210,17,5,14,0.5,1.8,70,25,3,20,1.5
+Karnataka,"Rice, meals and non-veg curries",Crab masala (Mangalore),125,14,4,6,0.5,2.5,120,20,2,20,7
+Karnataka,"Rice, meals and non-veg curries",Chicken pulao (Mysore),185,8,27,6,1,1.2,25,25,3,15,0.3
+Karnataka,"Rice, meals and non-veg curries",Mutton pulao (Karnataka),200,9,27,7,1,1.8,25,20,2,15,1
+Karnataka,"Rice, meals and non-veg curries",Kobbari anna (Karnataka coconut rice),200,3,28,8,1.5,1,10,5,2,15,0
+Karnataka,"Rice, meals and non-veg curries","Tomato bath (tomato rice, Karnataka)",160,3,27,4.5,1,1.1,15,15,12,20,0
+Karnataka,Vegetable sides,Kaddu palya (pumpkin stir fry),70,1.2,10,3,1.5,0.5,20,200,8,15,0
+Karnataka,Vegetable sides,Beans palya (green beans with coconut),75,2.5,9,3.5,3,1,45,35,10,40,0
+Karnataka,Vegetable sides,Cabbage palya (Karnataka),70,2,9,3.5,2.5,0.6,40,30,20,35,0
+Karnataka,Vegetable sides,Gasagase palya (poppy seed curry),180,4,10,14,3,1.5,70,20,8,40,0
+Karnataka,Vegetable sides,Tomato gojju (tomato in tamarind and jaggery),60,1.5,10,2,1.5,0.8,20,40,15,20,0
+Karnataka,Vegetable sides,Bendekai palya (Karnataka okra),80,2,8,4.5,3,0.9,70,20,12,50,0
+Karnataka,Vegetable sides,Nuggekai saaru (drumstick stew),75,3,11,2.2,3,1.5,35,30,12,40,0
+Karnataka,Vegetable sides,Kumbalakai saaru (ash gourd stew),55,1.8,8,1.8,1.8,0.6,40,10,5,20,0
+Karnataka,Vegetable sides,Chow chow palya (chayote),55,1,8,2.5,1.8,0.4,30,10,8,20,0
+Karnataka,Vegetable sides,"Pepper saaru (pepper rasam, Karnataka)",40,1,6,1,0.8,0.6,15,20,5,15,0
+Karnataka,Vegetable sides,Tendli palya (ivy gourd),60,2,8,2.5,2,0.7,40,40,10,35,0
+Karnataka,Vegetable sides,Kadale palya (chickpea curry),150,7,20,5,5,2.5,50,10,8,150,0
+Karnataka,Vegetable sides,Methi palya (fenugreek),80,3.5,10,3.5,3,2.5,70,50,15,70,0
+Karnataka,Vegetable sides,Carrot palya (Karnataka),75,1.5,12,3,2.5,0.7,30,500,6,35,0
+Karnataka,Snacks and street food,Maddur vada (onion rava vada),280,6,36,13,2,1.5,25,10,5,30,0
+Karnataka,Snacks and street food,Mangalore bajji (plantain fritter),240,4,30,12,2,1.2,20,20,6,25,0
+Karnataka,Snacks and street food,Kodubale (rice ring snack),500,8,60,26,2.5,1.5,25,0,0,20,0
+Karnataka,Snacks and street food,Nippattu (rice crisp),480,8,58,25,3,1.5,25,0,0,20,0
+Karnataka,Snacks and street food,Karnataka chakkuli (rice spiral),480,8,55,26,3,1.5,25,0,0,20,0
+Karnataka,Snacks and street food,Khara boondi,480,7,55,26,2,1.2,20,0,0,20,0
+Karnataka,Snacks and street food,Batani usli (green peas usli),135,7,20,4,5,2.5,40,15,10,80,0
+Karnataka,Snacks and street food,"Chana usli (chickpea sundal, Karnataka)",150,7,22,4,6,2.5,40,10,2,160,0
+Karnataka,Snacks and street food,Mysore bonda (Karnataka),300,6,40,14,2,1.2,20,0,0,25,0
+Karnataka,Snacks and street food,Egg bonda (Karnataka),230,8,25,11,1,1.5,40,40,3,25,0.6
+Karnataka,Snacks and street food,Palya bonda (vegetable bonda),230,4,28,11,2,1.2,25,20,5,25,0
+Karnataka,Snacks and street food,Mysore menasinakai bajji (chilli fritter),200,4,22,11,2.5,1.5,30,60,30,25,0
+Karnataka,Snacks and street food,"Pakoda (onion, Karnataka)",280,6,30,16,2.5,2,30,10,8,35,0
+Karnataka,Snacks and street food,Churumuri (puffed rice snack),360,7,70,6,3,2,25,5,8,20,0
+Karnataka,Snacks and street food,Sabakki vada (sago vada),330,3,40,17,1,0.8,20,0,0,10,0
+Karnataka,Sweets and drinks,"Mysore pak, Karnataka (ghee sweet)",520,6,55,30,0.5,1,45,200,0,10,0.1
+Karnataka,Sweets and drinks,Kayi holige (coconut sweet flatbread),330,6,55,11,2,1.8,25,0,1,40,0
+Karnataka,Sweets and drinks,Shavige payasam (vermicelli kheer),170,3.5,27,5,0.3,0.6,80,40,0,10,0.3
+Karnataka,Sweets and drinks,Dharwad peda (milk sweet),380,8,55,14,0,0.3,250,40,0,10,0.6
+Karnataka,Sweets and drinks,Jangiri (urad flour sweet),420,7,55,18,1,2,40,0,0,20,0
+Karnataka,Sweets and drinks,Ragi laddoo,440,8,55,20,4,4,160,0,0,30,0
+Karnataka,Sweets and drinks,"Sheera (semolina halwa, Karnataka)",330,4,45,14,1,1.8,25,20,0,20,0
+Karnataka,Sweets and drinks,Kadlekai unde (peanut laddoo),500,14,55,25,4,2.5,60,0,0,60,0
+Karnataka,Sweets and drinks,Filter kaapi (chicory coffee),50,1.5,7,2,0,0.2,50,10,0,5,0.2
+Karnataka,Sweets and drinks,Aam panna (raw mango drink),60,0.3,15,0.1,0.3,0.4,10,10,10,5,0
+Karnataka,Sweets and drinks,"Neer mor (spiced buttermilk, Karnataka)",40,2.5,5,1,0,0.3,115,10,2,10,0.3
+Karnataka,Sweets and drinks,Sugarcane juice (Karnataka),50,0.1,13,0,0,0.1,10,0,5,0,0
+Karnataka,Sweets and drinks,Ragi kheer (finger millet kheer),150,3,25,4,1.5,2,100,0,0,25,0.2
+Karnataka,Sweets and drinks,Coconut barfi (Karnataka),440,5,55,22,4,2,30,0,1,20,0
+Karnataka,Sweets and drinks,Chiroti (layered sweet),420,6,50,22,1,1.5,30,20,0,25,0.2
+Karnataka,Chutneys and pickles,Udupi chutney (coconut and coriander),150,2,8,13,3,1.2,40,10,5,20,0
+Karnataka,Chutneys and pickles,Maavinakayi chutney (raw mango chutney),70,1,12,2,1.5,0.8,20,25,10,15,0
+Karnataka,Chutneys and pickles,Shenga chutney (peanut chutney),420,16,22,32,5,2.5,40,5,3,100,0
+Karnataka,Chutneys and pickles,Hasi menasinakai chutney (green chilli chutney),80,2,10,3.5,2,1.5,30,40,40,25,0
+Karnataka,Chutneys and pickles,Nimbekayi uppinakai (lime pickle),120,1,10,9,2,1.5,25,10,10,10,0
+Andhra Pradesh,Breakfast and tiffin,Pesarattu with allam pachadi (green gram dosa with ginger chutney),150,6,20,5,2,1.5,30,10,2,60,0
+Andhra Pradesh,Breakfast and tiffin,Uggani (puffed chickpea street snack),180,6,28,5,3,1.8,25,5,3,45,0
+Andhra Pradesh,Breakfast and tiffin,"Garelu (urad dal vada, Andhra)",330,8,30,20,3,2.5,35,0,0,30,0
+Andhra Pradesh,Breakfast and tiffin,Bellam garelu (jaggery vada),300,6,45,11,2,2,30,0,0,25,0
+Andhra Pradesh,Breakfast and tiffin,Pesara garelu (green gram vada),290,8,33,14,3,1.8,30,5,0,50,0
+Andhra Pradesh,Breakfast and tiffin,Bobbatlu (Andhra sweet flatbread),320,6,50,10,2,2,30,0,0,30,0
+Andhra Pradesh,Breakfast and tiffin,Attu dosa (Andhra rice dosa),165,4,28,4,1,1.2,15,0,0,15,0
+Andhra Pradesh,Breakfast and tiffin,Jonna rotte with onion chutney (sorghum flatbread),290,8.5,50,2.5,6,4,30,0,0,40,0
+Andhra Pradesh,Breakfast and tiffin,Sajja rotte with ghee (pearl millet flatbread),300,8,50,7,6,5,40,5,0,45,0
+Andhra Pradesh,Breakfast and tiffin,Idli with kandi podi (lentil and chilli powder),165,4.5,32,2,1.5,1.5,20,0,0,12,0
+Andhra Pradesh,Breakfast and tiffin,Mirapakaya bajji with onion,230,4,25,12,2.5,1.5,30,60,30,25,0
+Andhra Pradesh,Breakfast and tiffin,Upma with peanuts (Andhra style),155,3.5,25,5,1.5,1.2,15,10,0,25,0
+Andhra Pradesh,Breakfast and tiffin,Rava dosa with onion (Andhra),185,4,28,6,1.5,1.2,15,5,0,15,0
+Andhra Pradesh,Breakfast and tiffin,Pesarattu upma (Andhra),165,6,25,5,2.5,1.6,35,10,4,60,0
+Andhra Pradesh,Breakfast and tiffin,Dosa with kandi podi (Andhra),175,4,28,6,1.5,1.2,15,0,0,15,0
+Andhra Pradesh,Breakfast and tiffin,Idli with ghee (Andhra),165,4,30,3,1,1,15,0,0,12,0
+Andhra Pradesh,Breakfast and tiffin,Dosa with onion and tomato chutney (Andhra),180,4,27,6,1.5,1.3,20,25,8,20,0
+Andhra Pradesh,Breakfast and tiffin,Bellam dosa (jaggery dosa),190,3,35,4,1.2,1.2,20,0,0,15,0
+Andhra Pradesh,Breakfast and tiffin,Vegetable upma (Andhra),150,3,24,4.5,1.8,1.3,20,25,5,25,0
+Andhra Pradesh,Breakfast and tiffin,Bajra idli (pearl millet idli),150,4,28,2,2,2.5,25,0,0,20,0
+Andhra Pradesh,"Rice, dal and curries",Pulihora with peanuts (Andhra),180,3,31,5,1.5,1,15,5,1,15,0
+Andhra Pradesh,"Rice, dal and curries",Pappu annam (dal and rice),130,5,23,3,2,1.5,30,10,2,60,0
+Andhra Pradesh,"Rice, dal and curries",Ulavacharu (horse gram soup),55,3,8,1.2,2.5,2,45,10,2,20,0
+Andhra Pradesh,"Rice, dal and curries",Pappu charu (dal soup),90,5,13,2.5,2,1.6,35,15,4,100,0
+Andhra Pradesh,"Rice, dal and curries",Tomato pappu (dal with tomato),100,5,14,3,2.5,1.5,35,25,8,100,0
+Andhra Pradesh,"Rice, dal and curries",Dosakaya pappu (cucumber dal),105,5,14,3.5,2.5,1.5,35,10,4,100,0
+Andhra Pradesh,"Rice, dal and curries",Bendakaya pulusu (okra in tamarind),90,2,12,4,3,0.9,70,25,12,50,0
+Andhra Pradesh,"Rice, dal and curries",Gutti vankaya kura (stuffed brinjal curry),140,2.5,12,9,3,1,35,15,5,25,0
+Andhra Pradesh,"Rice, dal and curries",Chepala pulusu (fish in tamarind),115,14,4,5,0.5,1.2,40,10,3,12,2.5
+Andhra Pradesh,"Rice, dal and curries",Royyala iguru (dry prawn curry),165,16,5,9,0.5,1.8,70,20,3,20,1.5
+Andhra Pradesh,"Rice, dal and curries",Natu kodi pulusu (country chicken in tamarind),165,17,5,9,0.8,1.9,25,30,4,12,0.5
+Andhra Pradesh,"Rice, dal and curries",Kodi kura (Andhra chicken curry),200,17,5,13,0.8,1.8,30,40,5,12,0.5
+Andhra Pradesh,"Rice, dal and curries",Mutton pulusu (Andhra),210,16,4,14,0.8,2.4,25,15,2,10,1.8
+Andhra Pradesh,"Rice, dal and curries",Ulavacharu chicken,175,17,5,10,1,1.8,30,35,5,12,0.5
+Andhra Pradesh,"Rice, dal and curries",Andhra fish fry (pulusu fry),195,19,5,11,0.5,1.2,40,15,2,12,2.5
+Andhra Pradesh,"Rice, dal and curries",Guntur chicken biryani,195,9,26,7,1,1.5,25,15,2,15,0.4
+Andhra Pradesh,"Rice, dal and curries",Andhra egg pulusu,145,9,6,9,1,1.6,55,120,4,40,1
+Andhra Pradesh,"Rice, dal and curries",Gongura chicken (Andhra),175,17,5,10,1,1.8,40,50,6,12,0.5
+Andhra Pradesh,"Rice, dal and curries",Vankaya pulusu (brinjal tamarind curry),90,2.5,12,4,3,1.2,30,15,5,25,0
+Andhra Pradesh,"Rice, dal and curries",Vegetable biryani (Andhra),160,4,27,5,1.5,1.2,25,30,5,15,0
+Andhra Pradesh,Vegetable sides,Beerakaya curry (ridge gourd),60,1.5,8,2.5,1.5,0.7,30,25,8,20,0
+Andhra Pradesh,Vegetable sides,Dondakaya fry (ivy gourd),65,2,9,2.5,2,0.8,40,40,10,35,0
+Andhra Pradesh,Vegetable sides,"Aratikaya fry (raw banana fry, Andhra)",200,1.5,25,10,2.5,0.6,10,40,6,15,0
+Andhra Pradesh,Vegetable sides,Gongura pappu (sorrel dal),110,5,14,4,2.5,2,60,60,15,100,0
+Andhra Pradesh,Vegetable sides,Bachali kura (Malabar spinach dal),80,3.5,10,3,3,2.2,120,150,25,120,0
+Andhra Pradesh,Vegetable sides,Vankaya fry (brinjal fry),120,2,12,8,2.5,0.8,20,10,4,20,0
+Andhra Pradesh,Vegetable sides,Tomato kura (tomato curry),70,2,10,3,2,1,20,40,15,20,0
+Andhra Pradesh,Vegetable sides,Thotakura pappu (amaranth dal),90,4,12,3,3,2.5,150,200,25,120,0
+Andhra Pradesh,Vegetable sides,Bendakaya fry (okra fry),110,2,10,7,3,0.9,70,20,12,50,0
+Andhra Pradesh,Vegetable sides,Chikkudukaya curry (cluster beans),70,2.5,9,3.5,3.5,1.2,60,30,10,50,0
+Andhra Pradesh,Chutneys and pickles,Allam pachadi (ginger chutney),80,2,12,3,1.5,1,15,5,5,15,0
+Andhra Pradesh,Chutneys and pickles,Tomato pachadi (tomato chutney),55,1.5,7,2.5,1.5,0.8,20,40,15,20,0
+Andhra Pradesh,Chutneys and pickles,Kothimeera pachadi (coriander chutney),60,2.5,7,3,2,2.5,60,30,15,40,0
+Andhra Pradesh,Chutneys and pickles,Pudina pachadi (Andhra mint chutney),70,2.5,9,3,2,2.2,60,40,8,40,0
+Andhra Pradesh,Chutneys and pickles,"Avakaya (mango pickle, Andhra)",130,1.5,8,11,2,1.5,20,20,10,10,0
+Andhra Pradesh,Chutneys and pickles,Nimmakaya pachadi (lemon pickle),125,1,10,9,1.5,1,20,10,5,10,0
+Andhra Pradesh,Chutneys and pickles,"Gongura pachadi, Andhra style (sorrel leaf chutney)",70,2,8,3,2,2,70,50,20,20,0
+Andhra Pradesh,Chutneys and pickles,Ugadi pachadi (six-taste chutney),95,1,18,2.5,1.5,0.8,25,10,8,15,0
+Andhra Pradesh,Chutneys and pickles,Ullipaya pachadi (onion chutney),70,1.5,12,2.5,1.5,0.8,25,5,5,15,0
+Andhra Pradesh,Chutneys and pickles,Kandi podi (dal and chilli powder),340,18,40,13,8,5,60,0,0,120,0
+Andhra Pradesh,Non-vegetarian,Chicken fry (Andhra),230,20,4,15,0.8,1.8,25,20,4,15,0.5
+Andhra Pradesh,Non-vegetarian,Mutton fry (Andhra),250,18,3,19,0.5,2.4,25,10,2,10,1.8
+Andhra Pradesh,Non-vegetarian,Royyala pulusu (prawn tamarind curry),120,14,5,5,0.5,1.6,70,20,3,20,1.5
+Andhra Pradesh,Non-vegetarian,Godavari fish curry,120,14,4,5,0.5,1.2,40,10,3,12,2.5
+Andhra Pradesh,Non-vegetarian,Gongura mutton (Andhra),210,16,3,14,1,2.4,25,20,5,12,1.8
+Andhra Pradesh,Non-vegetarian,Crab pulusu (Andhra),125,14,4,6,0.5,2.5,120,20,2,20,7
+Andhra Pradesh,Non-vegetarian,Kodi perugu (chicken in yogurt),180,17,5,10,0.5,1.8,85,25,4,15,0.5
+Andhra Pradesh,Non-vegetarian,Mutton biryani (Andhra),200,10,24,7,1,1.7,25,20,2,15,0.8
+Andhra Pradesh,Non-vegetarian,Mutton keema pulao (Andhra),200,9,27,7,1,1.8,25,20,2,15,1
+Andhra Pradesh,Non-vegetarian,Kodi vepudu (Andhra dry chicken),230,19,4,16,0.5,1.8,30,20,4,15,0.5
+Andhra Pradesh,Snacks,Chekodilu (rice crisp rings),480,7,58,25,3,1.5,25,0,0,20,0
+Andhra Pradesh,Snacks,Boorelu (sweet fritter),330,6,50,12,2,2,30,0,0,20,0
+Andhra Pradesh,Snacks,Ravva laddoo (semolina laddoo),440,7,55,21,2,2,35,0,0,20,0
+Andhra Pradesh,Snacks,Sakinalu (Andhra rice rings),480,8,60,25,3,1.5,25,0,0,20,0
+Andhra Pradesh,Snacks,Kakinada kaja (flaky sweet),420,4,55,21,1,1,15,0,0,10,0
+Andhra Pradesh,Snacks,Appalu (rice flour wafer),480,7,55,25,2,1,20,0,0,15,0
+Andhra Pradesh,Snacks,Punugulu with coconut chutney,250,6,35,10,2.5,2,25,10,10,30,0
+Andhra Pradesh,Snacks,Pakodi (onion pakoda),280,6,30,16,2.5,2,30,10,8,35,0
+Andhra Pradesh,Snacks,Veg samosa (Andhra style),265,5,33,13,3,1.6,20,10,6,25,0
+Andhra Pradesh,Snacks,Mixture (Andhra),480,8,55,25,3,1.5,25,0,0,20,0
+Andhra Pradesh,Snacks,Sweet bonda,300,4,50,10,1.5,1,25,0,0,15,0
+Andhra Pradesh,Snacks,Sanagapappu vada (Bengal gram dal vada),320,9,30,17,4,2.5,40,5,5,60,0
+Andhra Pradesh,Snacks,Chicken pakora (Andhra),230,18,6,15,0.5,1.5,25,10,5,15,0.5
+Andhra Pradesh,Snacks,Keema samosa (Andhra),280,10,25,16,2,2,25,15,3,20,1.5
+Andhra Pradesh,Snacks,Peanut chikki (Andhra),500,14,60,24,4,2.5,60,0,0,60,0
+Andhra Pradesh,Sweets and drinks,Ariselu (rice flour and jaggery sweet),330,4,55,11,1,1.8,25,0,0,15,0
+Andhra Pradesh,Sweets and drinks,Sunnundalu (urad dal laddoo),460,10,55,22,3,3.5,40,0,0,40,0
+Andhra Pradesh,Sweets and drinks,Pootharekulu (rice paper sweet),400,4,85,6,1,0.8,10,0,0,5,0
+Andhra Pradesh,Sweets and drinks,Kudumulu (sweet rice cake),280,4,50,7,1.5,1.5,25,0,0,15,0
+Andhra Pradesh,Sweets and drinks,Nuvvula undalu (sesame laddoo),500,11,55,27,6,10,600,0,0,40,0
+Andhra Pradesh,Sweets and drinks,Paramannam (rice and jaggery kheer),200,3,36,5,0.5,1.2,60,10,0,10,0.2
+Andhra Pradesh,Sweets and drinks,Kajjikayalu (sweet stuffed pastry),440,7,55,22,2,2.5,35,0,0,30,0
+Andhra Pradesh,Sweets and drinks,Sugarcane juice with ginger (Andhra),55,0.1,14,0,0,0.2,12,0,5,0,0
+Andhra Pradesh,Sweets and drinks,Buttermilk with ginger (Andhra majjiga),40,3,5,1,0,0.2,115,8,1,8,0.4
+Andhra Pradesh,Sweets and drinks,Mango lassi (Andhra summer),115,3.2,20,2.5,0.5,0.2,115,40,5,8,0.4
+Andhra Pradesh,Sweets and drinks,Bellam neellu (chilled jaggery water),40,0.1,10,0,0,0.8,10,0,1,0,0
+Andhra Pradesh,Sweets and drinks,"Chakkera pongali (sweet pongal, Andhra)",210,3.5,35,7,1,1,30,20,0,15,0
+Andhra Pradesh,Sweets and drinks,"Kova (milk solids sweet, Andhra)",360,8,50,14,0,0.3,250,40,0,10,0.6
+Andhra Pradesh,Sweets and drinks,Coconut laddoo (Andhra),450,5,55,25,7,2,30,0,1,20,0
+Andhra Pradesh,Sweets and drinks,Mamidi tandra (raw mango pulp sweet),250,1,58,1,1,0.5,20,40,20,20,0
+Telangana,"Biryani, dum and meat dishes",Hyderabadi chicken biryani,185,9,25,6,1,1.5,25,15,2,15,0.4
+Telangana,"Biryani, dum and meat dishes",Hyderabadi mutton dum biryani,225,11,25,9,1,2,25,15,2,15,1.5
+Telangana,"Biryani, dum and meat dishes",Hyderabadi vegetable biryani with mint,165,4,28,5,1.5,1.2,25,40,6,15,0
+Telangana,"Biryani, dum and meat dishes",Hyderabadi egg biryani,200,8,26,8,1,1.5,40,90,3,30,0.8
+Telangana,"Biryani, dum and meat dishes",Hyderabadi dum ka murgh (chicken),200,17,5,13,1,1.8,30,40,4,12,0.5
+Telangana,"Biryani, dum and meat dishes",Bagara rice (Hyderabadi),200,3.5,35,5,0.8,1.2,15,10,1,15,0
+Telangana,"Biryani, dum and meat dishes",Chicken pulao (Telangana),185,8,27,6,1,1.2,25,25,3,15,0.3
+Telangana,"Biryani, dum and meat dishes",Mutton pulao (Telangana),200,9,27,7,1,1.8,25,20,2,15,1
+Telangana,"Biryani, dum and meat dishes",Mutton dalcha (mutton and dal stew),150,10,18,5,4,3,40,20,6,80,1.5
+Telangana,"Biryani, dum and meat dishes",Nalli nihari (bone marrow stew),230,16,4,16,0.5,2.7,30,20,2,12,2
+Telangana,"Biryani, dum and meat dishes",Paya soup (trotter soup),95,10,2,5,0,2,40,5,2,10,1.5
+Telangana,"Biryani, dum and meat dishes",Patthar ka gosht (stone-grilled mutton),215,22,3,13,0.5,2.4,25,10,2,15,1.8
+Telangana,"Biryani, dum and meat dishes",Mutton marag (Hyderabadi soup),110,10,4,6,0.5,2,25,15,3,10,1.5
+Telangana,"Biryani, dum and meat dishes",Kheema curry (Telangana mutton mince),200,16,4,13,0.8,2.4,25,10,2,10,1.8
+Telangana,"Biryani, dum and meat dishes",Telangana egg masala,170,10,6,12,1,1.6,55,130,4,40,1
+Telangana,"Rice, bread and breakfast",Jonna roti (Telangana),290,8.5,50,2.5,6,4,30,0,0,40,0
+Telangana,"Rice, bread and breakfast",Sajja roti with ghee (Telangana),300,8,50,7,6,5,40,5,0,45,0
+Telangana,"Rice, bread and breakfast",Ragi sankati (Telangana ragi balls),160,3,33,1.5,3,3,60,0,0,25,0
+Telangana,"Rice, bread and breakfast",Idli with sambar (Telangana),160,4.5,29,2,2,1.4,35,15,5,25,0
+Telangana,"Rice, bread and breakfast",Masala dosa (Hyderabad style),205,4.5,29,7.5,2.5,1.5,20,25,5,25,0
+Telangana,"Rice, bread and breakfast",Hyderabadi khichdi (rice and moong dal),130,4,22,3,2,1.2,25,10,2,40,0
+Telangana,"Rice, bread and breakfast",Telangana toor dal fry,120,6,14,5,2.5,2,35,10,3,100,0
+Telangana,"Rice, bread and breakfast",Mushroom pulao (Telangana),160,3.5,27,4.5,1,1,20,10,3,15,0
+Telangana,"Rice, bread and breakfast",Gongura rice (Telangana),175,3.5,28,5,2,2.2,45,40,12,40,0
+Telangana,"Rice, bread and breakfast","Tamarind rice (Telangana, chintapandu pulihora)",180,3,31,5,1.5,1,15,5,1,15,0
+Telangana,"Rice, bread and breakfast",Methi roti (fenugreek flatbread),250,7,40,7,3,3,50,40,10,50,0
+Telangana,"Rice, bread and breakfast",Rava upma with cashew (Telangana),165,3.5,26,6,1.5,1.2,15,10,1,25,0
+Telangana,"Rice, bread and breakfast",Pulagam (Telangana rice porridge),95,2,18,2,1,0.8,15,0,0,10,0
+Telangana,"Rice, bread and breakfast",Poori bhaji (Telangana),380,7,48,18,3,2.5,25,5,5,30,0
+Telangana,"Rice, bread and breakfast",Hyderabadi paratha (layered flatbread),290,7,38,13,2,1.8,25,5,1,25,0
+Telangana,"Rice, bread and breakfast",Keema naan (Hyderabad),300,9,42,10,2,2,40,10,2,25,0.7
+Telangana,"Rice, bread and breakfast",Hyderabadi rasam (with garlic),40,1,6,1,0.8,0.7,15,20,5,15,0
+Telangana,Vegetable and dal curries and chutneys,Mirchi ka salan (chilli peanut curry),140,3,10,10,2,1.5,40,40,60,25,0
+Telangana,Vegetable and dal curries and chutneys,Bagara baingan (stuffed brinjal in peanut gravy),140,3,12,9,3,1.2,40,15,5,25,0
+Telangana,Vegetable and dal curries and chutneys,Vankaya perugu pachadi (brinjal yogurt),100,3,9,6,2,1,90,20,4,25,0.2
+Telangana,Vegetable and dal curries and chutneys,Dahi ki chutney (yogurt chutney),95,3,7,6,0.8,0.3,110,10,2,10,0.3
+Telangana,Vegetable and dal curries and chutneys,Sorakaya pappu (bottle gourd dal),90,5,13,2.5,2,1.5,35,10,5,100,0
+Telangana,Vegetable and dal curries and chutneys,"Beerakaya pappu (ridge gourd dal, Telangana)",95,4.5,13,3,2.5,1.5,35,15,8,100,0
+Telangana,Vegetable and dal curries and chutneys,Dondakaya vepudu (ivy gourd fry),65,2,9,2.5,2,0.8,40,40,10,35,0
+Telangana,Vegetable and dal curries and chutneys,Bendakaya vepudu (okra fry),110,2,10,7,3,0.9,70,20,12,50,0
+Telangana,Vegetable and dal curries and chutneys,Aloo kurma (Telangana potato korma),140,3,18,6,2.5,1.2,35,20,8,25,0
+Telangana,Vegetable and dal curries and chutneys,Cauliflower curry (Telangana),85,3,10,4,3,1,25,5,25,45,0
+Telangana,Vegetable and dal curries and chutneys,Cucumber pachadi (Telangana),60,1.5,8,2.5,1,0.4,60,5,5,15,0
+Telangana,Vegetable and dal curries and chutneys,Chintakaya pachadi (tamarind chutney),70,1,14,2,1.5,1,20,10,5,15,0
+Telangana,Vegetable and dal curries and chutneys,Hyderabadi vegetable korma,120,3,13,6.5,3,1.5,40,50,8,30,0
+Telangana,Vegetable and dal curries and chutneys,Chamagadda curry (taro leaves),90,3.5,12,3.5,3,2.2,130,180,20,100,0
+Telangana,Vegetable and dal curries and chutneys,Pachi pulusu (raw tamarind dal),85,2.5,11,3,1.5,1,30,10,5,60,0
+Telangana,Vegetable and dal curries and chutneys,Vankaya kura (Telangana brinjal curry),110,2.5,11,6,2.5,0.9,25,15,5,25,0
+Telangana,Vegetable and dal curries and chutneys,"Senaga curry (chickpea curry, Telangana)",150,7,20,5,5,2.5,50,10,5,130,0
+Telangana,Vegetable and dal curries and chutneys,Mixed veg kura (Telangana),75,2.5,9,3,2.5,1,30,150,12,45,0
+Telangana,Vegetable and dal curries and chutneys,Kakarakaya fry (bitter gourd fry),70,2,8,3.5,2,0.8,25,40,35,60,0
+Telangana,Vegetable and dal curries and chutneys,Tomato chutney (Telangana),60,1.5,8,3,1.5,0.8,20,40,15,20,0
+Telangana,Vegetable and dal curries and chutneys,Garlic chutney (Telangana),120,3,8,9,2,1.5,25,5,5,20,0
+Telangana,Vegetable and dal curries and chutneys,Peanut chutney (Telangana),410,16,22,32,5,2.5,40,5,3,100,0
+Telangana,Vegetable and dal curries and chutneys,"Mamidikaya pappu (raw mango dal, Telangana)",120,6,16,4,3,1.8,35,20,8,120,0
+Telangana,Vegetable and dal curries and chutneys,Vankaya fry (Telangana brinjal fry),120,2,12,8,2.5,0.8,20,10,4,20,0
+Telangana,Vegetable and dal curries and chutneys,Gutti vankaya (Telangana style),140,2.5,12,9,3,1,35,15,5,25,0
+Telangana,Non-vegetarian curries and fry,Gongura chicken (Telangana),170,17,5,9,1,1.8,40,50,6,12,0.5
+Telangana,Non-vegetarian curries and fry,Kodi vepudu (Telangana dry chicken),230,19,4,16,0.5,1.8,30,20,4,15,0.5
+Telangana,Non-vegetarian curries and fry,Chepala vepudu (fish fry),205,19,5,12,0.5,1.2,40,15,2,12,3
+Telangana,Non-vegetarian curries and fry,Royyala vepudu (prawn fry),170,17,5,9,0.5,1.8,70,20,3,20,1.5
+Telangana,Non-vegetarian curries and fry,Mutton kurma (Telangana),200,15,6,13,1,2,25,25,4,12,1.5
+Telangana,Non-vegetarian curries and fry,Chicken kurma (Telangana),185,15,6,12,1,1.6,35,30,4,12,0.5
+Telangana,Non-vegetarian curries and fry,Chicken tikka (Hyderabadi),170,25,3,6,0.4,1,15,10,1,5,0.4
+Telangana,Non-vegetarian curries and fry,Kodi pulusu (Telangana chicken tamarind curry),170,17,5,9,0.8,1.8,30,30,4,12,0.5
+Telangana,Non-vegetarian curries and fry,Mutton shorba (Telangana),110,10,4,6,0.5,2,25,15,3,10,1.5
+Telangana,Non-vegetarian curries and fry,Chicken keema (Telangana),180,16,4,11,0.8,1.8,30,15,3,12,0.8
+Telangana,Snacks and street food,Lukhmi (Hyderabadi puff pastry with mutton),320,9,35,17,2,2,30,10,2,25,0.8
+Telangana,Snacks and street food,Kheema samosa (minced mutton),280,10,25,16,2,2,25,15,3,20,1.5
+Telangana,Snacks and street food,Osmania biscuit (sweet),440,7,70,15,1,1.5,30,0,0,15,0
+Telangana,Snacks and street food,Mirchi bajji (Telangana stuffed chilli),250,5,25,14,3,1.5,30,40,20,25,0
+Telangana,Snacks and street food,Shami kebab,230,16,8,14,1,2.2,40,10,5,20,1
+Telangana,Snacks and street food,Irani cream bun,360,6,50,14,1,1.2,60,20,0,20,0.3
+Telangana,Snacks and street food,Sheekh kebab (minced mutton skewer),215,17,5,14,0.5,2.2,25,10,5,18,1.5
+Telangana,Snacks and street food,Hyderabadi chicken 65,260,22,10,14,0.5,1.5,25,10,1,10,0.5
+Telangana,Snacks and street food,"Haleem (mutton and wheat, Ramzan)",160,11,15,6,2,2.5,40,20,2,30,1.5
+Telangana,Snacks and street food,Mirchi kachori (Hyderabadi),410,8,45,22,3,2,25,0,0,30,0
+Telangana,Snacks and street food,Sarva pindi (rice and dal dumpling),260,6,35,11,2,1.8,30,5,5,35,0
+Telangana,Snacks and street food,Pesarattu chaat (Telangana street),160,7,25,4,5,2.5,40,20,10,120,0
+Telangana,Snacks and street food,Kheema paratha (Hyderabadi),280,10,33,12,2.5,2,25,10,3,25,1.2
+Telangana,Snacks and street food,Chicken samosa,260,11,27,12,2,1.4,25,10,3,25,0.4
+Telangana,Snacks and street food,Chana chaat (Telangana street),160,7,25,4,5,2.5,40,20,10,120,0
+Telangana,Sweets and drinks,Double ka meetha (bread pudding),330,5,45,14,1,1,120,40,0,20,0.2
+Telangana,Sweets and drinks,Qubani ka meetha (apricot dessert),180,2,40,1,2,1.5,25,60,5,10,0
+Telangana,Sweets and drinks,Sheer khurma (vermicelli dessert),250,5,35,10,1,1.4,80,40,1,15,0.2
+Telangana,Sweets and drinks,Shahi tukda (bread dessert),330,5,45,14,0.5,1,120,40,0,15,0.2
+Telangana,Sweets and drinks,Hyderabadi phirni,130,3,20,4,0.2,0.3,95,20,0,10,0.3
+Telangana,Sweets and drinks,Rooh Afza sharbat,95,0,24,0,0,0.4,10,5,2,0,0
+Telangana,Sweets and drinks,Irani chai (Hyderabadi tea),45,1.3,6,1.8,0,0.1,60,15,0,5,0.2
+Telangana,Sweets and drinks,Kulfi falooda,260,5,38,10,0.5,0.5,130,50,1,15,0.3
+Telangana,Sweets and drinks,Gil-e-firdaus (sweet cream dessert),320,4,45,14,0.5,0.8,60,20,0,10,0.2
+Telangana,Sweets and drinks,"Dahi vada, Hyderabad style",150,5,18,7,1.5,1.5,90,5,1,20,0.3
+Telangana,Sweets and drinks,Badam ki jaali (almond sweet),440,8,45,25,2,2,40,10,0,15,0.2
+Telangana,Sweets and drinks,Mango kulfi (Telangana),220,5,28,10,0.5,0.3,140,50,5,10,0.3
+Telangana,Sweets and drinks,Shakkar pare (sweet diamonds),440,5,58,20,1,1,25,0,0,10,0
+Telangana,Sweets and drinks,Kaju barfi (Hyderabad),470,10,55,24,1.5,2.5,40,5,0,15,0
+Telangana,Sweets and drinks,Nimbu pani (lemon sweet water),35,0.2,9,0,0,0.2,5,15,8,0,0
+Telangana,Sweets and drinks,Boondi laddu (Telangana),440,6,58,20,2,2,30,0,0,20,0
+Telangana,Sweets and drinks,Sabja drink (basil seed),55,0.5,14,0.2,2,0.5,35,5,5,10,0
+Telangana,Sweets and drinks,Shikanji (spiced lemon drink),40,0.2,10,0,0,0.2,10,10,10,5,0

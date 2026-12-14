@@ -127,7 +127,13 @@ def food_img(food_id):
     jpg = os.path.join(_STATIC_IMG, "foods", f"{food_id}.jpg")
     if os.path.isfile(jpg):
         return url_for("static", filename=f"img/foods/{food_id}.jpg")
-    return url_for("static", filename=f"img/foods/{food_id}.svg")
+    svg = os.path.join(_STATIC_IMG, "foods", f"{food_id}.svg")
+    if os.path.isfile(svg):
+        return url_for("static", filename=f"img/foods/{food_id}.svg")
+    f = nd.FOODS_BY_ID.get(food_id)
+    if f and f.get("cuisines"):
+        return cuisine_img(f["cuisines"][0])
+    return url_for("static", filename="img/foods/dal_rice.jpg")
 
 
 def cuisine_img(name):
@@ -182,7 +188,7 @@ def save_flow():
 
 
 def items_valid(items):
-    if not isinstance(items, list) or not 1 <= len(items) <= 12:
+    if not isinstance(items, list) or not 1 <= len(items) <= 30:
         return None
     out = []
     for it in items:
@@ -221,8 +227,10 @@ def summary(u):
         }
         for r in rows
     ]
+    water_cur = nd.WATER_MID_L.get(u.get("water"), 1.5)
     return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
             "pct": pct, "left": left, "covered": pct["kcal"],
+            "water_current": water_cur, "water_left": r1(max(0.0, tg["water"] - water_cur)),
             "meals_today": len(today_meals), "today_meals": today_meals}
 
 
@@ -252,7 +260,7 @@ def recommend(u, gap, group, budget, prefs):
         max_cook = min(max_cook, 20)
     lo, hi = nd.BUDGETS.get(budget, nd.BUDGETS["medium"])[1:]
     names = nd.REC_CUISINES.get(group, [])
-    base = [f for f in nd.FOODS if not f["component"] and nd.diet_ok(f, diet)
+    base = [f for f in nd.FOODS if not f["component"] and not f.get("raw") and nd.diet_ok(f, diet)
             and nd.allergy_ok(f, u["allergies"]) and f["cook"] <= max_cook]
     by_cuisine = [f for f in base if set(f["cuisines"]) & set(names)]
     steps = [([f for f in by_cuisine if lo <= f["price"] <= hi], ""),
@@ -737,8 +745,15 @@ def fasting():
 @login_required()
 def recipes():
     u = me()
-    foods = [f for f in nd.FOODS if not f["component"] and nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
-    return render_template("recipes.html", foods=foods, active="recipes")
+    sec = request.args.get("section", "").strip()
+    valid_secs = [s["name"] for s in nd.STATE_SECTIONS]
+    if sec not in valid_secs:
+        c = flow().get("cuisine") or ""
+        mapped = nd.CUISINE_TO_STATES.get(c, [])
+        sec = mapped[0] if mapped and mapped[0] in valid_secs else valid_secs[0]
+    pool = nd.FOODS_BY_SECTION.get(sec, [])
+    foods = [f for f in pool if not f["component"] and nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
+    return render_template("recipes.html", foods=foods, sections=nd.STATE_SECTIONS, active_section=sec, active="recipes")
 
 
 @app.get("/remedy")
@@ -802,25 +817,84 @@ def api_flow():
 @app.get("/analysis/log")
 @login_required()
 def flow_log():
-    return render_template("log.html")
+    sel_cuisine = flow().get("cuisine") or ""
+    mapped_secs = nd.CUISINE_TO_STATES.get(sel_cuisine, [])
+    return render_template("log.html", sections=nd.STATE_SECTIONS, selected_cuisine=sel_cuisine,
+                           default_section=mapped_secs[0] if mapped_secs else "")
+
+
+@app.get("/api/foods/sections")
+@login_required()
+def api_food_sections():
+    return jsonify(nd.STATE_SECTIONS)
 
 
 @app.get("/api/foods")
 @app.get("/api/foods/search")
 @login_required()
 def api_foods():
-    qs = request.args.get("q", "").strip().lower()[:40]
+    u = me()
+    qs = request.args.get("q", "").strip().lower()[:60]
+    sec = request.args.get("section", "").strip()
+    sub = request.args.get("sub_region", "").strip()
+    cui = request.args.get("cuisine", "").strip()
+    diet_only = request.args.get("diet_only") == "1"
     show_all = request.args.get("all") == "1"
-    if qs:
-        found = [f for f in nd.FOODS if qs in f["name"].lower() or any(qs in c.lower() for c in f["cuisines"])]
-        limit = 16
-    elif show_all:
-        found = [f for f in nd.FOODS if not f["component"]]
-        limit = 15
+
+    if sec and sec != "__all__":
+        pool = list(nd.FOODS_BY_SECTION.get(sec, []))
+    elif cui and cui != "__all__":
+        secs = set(nd.CUISINE_TO_STATES.get(cui, []))
+        pool = [f for f in nd.FOODS if cui in f["cuisines"] or f["state_section"] in secs]
     else:
-        found = [nd.FOODS_BY_ID[i] for i in nd.POPULAR]
+        pool = list(nd.FOODS)
+
+    if sub and sub != "__all__":
+        pool = [f for f in pool if f["sub_region"] == sub]
+    if diet_only:
+        pool = [f for f in pool if nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
+
+    if qs:
+        matches = []
+        for f in pool:
+            nl = f["name"].lower()
+            sl = f["sub_region"].lower()
+            st = f["state_section"].lower()
+            if qs in nl or qs in sl or qs in st or any(qs in c.lower() for c in f["cuisines"]):
+                rank = 0 if nl.startswith(qs) else (1 if f" {qs}" in nl else (2 if qs in nl else 3))
+                matches.append((rank, len(nl), f))
+        matches.sort(key=lambda x: (x[0], x[1]))
+        found = [x[2] for x in matches]
+        limit = 50
+    elif show_all:
+        found = [f for f in pool if not f["component"]]
+        limit = 80
+    elif sec and sec != "__all__" or (cui and cui != "__all__"):
+        found = [f for f in pool if not f["component"]]
+        limit = 20
+    else:
+        found = [nd.FOODS_BY_ID[i] for i in nd.POPULAR if i in nd.FOODS_BY_ID]
         limit = 12
-    return jsonify([dict(id=f["id"], name=f["name"], kcal=f["kcal"], emoji=f["emoji"], img=food_img(f["id"])) for f in found[:limit]])
+
+    return jsonify([
+        dict(
+            id=f["id"],
+            name=f["name"],
+            kcal=round(f["kcal"]),
+            protein=round(f["protein"], 1),
+            carbs=round(f["carbs"], 1),
+            fats=round(f["fats"], 1),
+            unit=f["unit"],
+            state_section=f["state_section"],
+            sub_region=f["sub_region"],
+            diet=f["diet"],
+            diet_ok=nd.diet_ok(f, u["diet"]),
+            allergy_ok=nd.allergy_ok(f, u["allergies"]),
+            emoji=f["emoji"],
+            img=food_img(f["id"]),
+        )
+        for f in found[:limit]
+    ])
 
 
 @app.get("/api/foods/<fid>")
@@ -880,7 +954,7 @@ def flow_items():
     items = items_valid(body().get("items"))
     if not items:
         return jsonify(error="Select at least one food"), 400
-    flow()["items"] = [{"id": i["id"], "qty": 1 if i["id"] not in nd.COMPONENTS else i["qty"]} for i in items]
+    flow()["items"] = [{"id": i["id"], "qty": i["qty"]} for i in items]
     save_flow()
     return jsonify(ok=True, next=url_for("flow_detected"))
 

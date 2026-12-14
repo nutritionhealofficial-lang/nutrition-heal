@@ -1,0 +1,501 @@
+﻿id,region,food,serving,serving_g,occasional,contains_nonveg,ingredients_raw_g,energy_kcal,protein_g,carbs_g,fat_g,fibre_g,calcium_mg,iron_mg,zinc_mg,magnesium_mg,vit_a_ug,b1_mg,b2_mg,b3_mg,b6_mg,folate_ug,b12_ug,vit_c_mg
+DR-001,"Juices, Shakes And Hot Drinks",Cutting chai,1 glass,80.0,0,0,mlk 40;sug 8,61.04,1.32,9.96,1.72,0.0,47.28,0.05,0.16,4.8,16.0,0.01,0.06,0.03,0.02,2.08,0.14,0.2
+DR-002,"Juices, Shakes And Hot Drinks",Masala chai (tapri),1 cup,120.0,0,0,mlk 60;sug 10;gin 2;spc 1,87.7,2.13,13.53,2.7,0.35,77.26,0.26,0.28,10.5,24.26,0.02,0.09,0.09,0.03,3.39,0.22,0.36
+DR-003,"Juices, Shakes And Hot Drinks",Kulhad chai,1 kulhad,120.0,0,0,mlk 80;sug 10;spc 1,101.2,2.75,14.35,3.54,0.25,100.5,0.24,0.35,12.1,32.24,0.03,0.12,0.09,0.03,4.29,0.29,0.41
+DR-004,"Juices, Shakes And Hot Drinks",Lemon tea,1 cup,150.0,0,0,sug 10;lem 8,42.68,0.06,10.19,0.07,0.21,2.5,0.03,0.01,0.8,0.13,0.0,0.0,0.01,0.0,0.52,0.0,1.6
+DR-005,"Juices, Shakes And Hot Drinks",Hot coffee (stall),1 cup,120.0,0,0,mlk 80;sug 10,98.2,2.64,13.95,3.44,0.0,94.5,0.09,0.32,9.6,32.0,0.03,0.12,0.07,0.03,4.16,0.29,0.4
+DR-006,"Juices, Shakes And Hot Drinks",Cold coffee,1 glass,300.0,0,0,mlk 220;sug 20;ice 40,320.2,8.66,40.5,13.86,0.2,309.8,0.32,1.12,32.0,123.2,0.09,0.41,0.22,0.1,12.74,0.92,1.3
+DR-007,"Juices, Shakes And Hot Drinks",Kesar milk,1 glass,200.0,0,0,mlk 190;sug 15;alm 3,216.67,6.82,24.52,9.91,0.39,231.19,0.34,0.86,32.34,76.0,0.08,0.31,0.21,0.08,10.66,0.68,0.95
+DR-008,"Juices, Shakes And Hot Drinks",Sugarcane juice,1 glass,250.0,0,0,csu 250;lem 5;gin 3,100.95,0.59,22.92,0.57,1.53,27.04,1.57,0.26,31.7,0.1,0.02,0.04,0.45,0.05,7.04,0.0,4.83
+DR-009,"Juices, Shakes And Hot Drinks",Fresh lime soda (sweet),1 glass,300.0,0,0,lem 25;sug 25,108.5,0.17,25.62,0.23,0.65,7.75,0.1,0.03,2.5,0.4,0.0,0.0,0.04,0.01,1.62,0.0,5.0
+DR-010,"Juices, Shakes And Hot Drinks",Fresh lime soda (salted),1 glass,300.0,0,0,lem 25;spc 1,12.0,0.28,1.15,0.33,0.9,13.5,0.22,0.06,5.0,0.64,0.01,0.01,0.07,0.01,1.76,0.0,5.01
+DR-011,"Juices, Shakes And Hot Drinks",Nimbu pani (cart),1 glass,250.0,0,0,lem 20;sug 20,86.8,0.14,20.5,0.18,0.52,6.2,0.08,0.02,2.0,0.32,0.0,0.0,0.03,0.01,1.3,0.0,4.0
+DR-012,"Juices, Shakes And Hot Drinks",Masala soda,1 glass,300.0,0,0,lem 15;spc 3;sug 8,46.24,0.43,9.61,0.43,1.14,22.58,0.5,0.1,9.0,0.96,0.01,0.01,0.1,0.01,1.37,0.0,3.03
+DR-013,"Juices, Shakes And Hot Drinks",Jaljeera,1 glass,250.0,0,0,tam 5;mnt 5;spc 3;sug 5,44.75,0.68,9.54,0.34,1.35,36.05,1.3,0.14,15.0,10.0,0.01,0.02,0.17,0.02,4.09,0.0,0.73
+DR-014,"Juices, Shakes And Hot Drinks",Aam panna (cart),1 glass,250.0,0,0,rmg 40;sug 22,105.56,0.24,25.49,0.08,0.8,5.02,0.14,0.04,4.8,1.28,0.01,0.01,0.14,0.03,5.2,0.0,9.0
+DR-015,"Juices, Shakes And Hot Drinks",Kokum soda,1 glass,300.0,0,0,kok 10;sug 22,112.56,0.2,27.39,0.2,1.2,10.22,0.52,0.1,6.0,0.4,0.0,0.0,0.04,0.01,0.33,0.0,0.25
+DR-016,"Juices, Shakes And Hot Drinks",Sol kadhi (stall),1 glass,200.0,0,0,cml 60;kok 8;gar 2,160.48,1.66,8.44,14.56,2.27,18.0,1.38,0.52,27.5,0.32,0.02,0.0,0.45,0.04,6.54,0.0,1.23
+DR-017,"Juices, Shakes And Hot Drinks",Masala chaas (cart),1 glass,250.0,0,0,but 240;crl 4;spc 1,73.84,3.85,5.28,3.73,0.44,155.84,0.36,0.53,19.46,37.68,0.04,0.17,0.25,0.04,7.67,0.29,0.49
+DR-018,"Juices, Shakes And Hot Drinks",Sweet lassi (tall),1 glass,350.0,0,0,crd 230;sug 35,281.9,7.13,44.03,8.05,0.0,322.35,0.27,0.92,27.6,64.4,0.07,0.31,0.2,0.07,11.96,0.55,1.15
+DR-019,"Juices, Shakes And Hot Drinks",Mango lassi (stall),1 glass,350.0,0,0,crd 180;man 90;sug 22,255.86,6.12,40.79,6.75,1.8,264.82,0.47,0.81,32.4,122.4,0.08,0.28,0.69,0.13,44.46,0.43,14.4
+DR-020,"Juices, Shakes And Hot Drinks",Banana milkshake,1 glass,300.0,0,0,mlk 200;ban 100;sug 12,303.76,7.8,46.94,8.9,2.0,242.12,0.61,1.0,56.0,84.0,0.09,0.33,0.59,0.38,20.8,0.72,4.5
+DR-021,"Juices, Shakes And Hot Drinks",Mango milkshake,1 glass,300.0,0,0,mlk 200;man 100;sug 15,268.7,7.2,37.92,9.1,2.0,250.15,0.52,0.9,36.0,160.0,0.11,0.35,0.76,0.16,49.4,0.72,16.0
+DR-022,"Juices, Shakes And Hot Drinks",Chikoo milkshake,1 glass,300.0,0,0,mlk 200;chi 90;sug 12,259.46,7.41,34.54,9.5,8.1,258.62,1.11,0.89,40.2,82.16,0.09,0.32,0.32,0.11,16.25,0.72,4.6
+DR-023,"Juices, Shakes And Hot Drinks",Sitaphal milkshake,1 glass,300.0,0,0,mlk 200;sit 80;sug 12,273.76,7.88,37.94,8.92,4.0,249.72,0.93,1.04,48.0,80.64,0.12,0.34,0.71,0.21,18.2,0.72,9.8
+DR-024,"Juices, Shakes And Hot Drinks",Strawberry milkshake,1 glass,300.0,0,0,mlk 220;rbn 30;sug 22,258.66,7.62,34.39,9.49,0.9,262.82,0.42,1.06,36.6,97.6,0.09,0.35,0.29,0.11,17.29,0.79,16.1
+DR-025,"Juices, Shakes And Hot Drinks",Chocolate milkshake,1 glass,300.0,0,0,mlk 220;coa 8;sug 22;ice 40,353.76,10.18,46.89,14.82,2.84,320.22,1.44,1.68,72.0,123.2,0.1,0.43,0.36,0.11,14.3,0.92,1.3
+DR-026,"Juices, Shakes And Hot Drinks",Dry fruit milkshake,1 glass,300.0,0,0,mlk 220;alm 8;cshw 8;dat 20;sug 8,351.12,10.74,36.2,17.78,2.96,294.64,1.88,1.66,87.84,88.32,0.13,0.4,0.65,0.15,16.77,0.79,1.1
+DR-027,"Juices, Shakes And Hot Drinks",Chocolate biscuit shake,1 glass,300.0,0,0,mlk 200;mda 20;coa 5;sug 25;ice 50,431.9,11.38,64.42,14.86,2.46,309.25,1.39,1.63,62.0,124.0,0.12,0.41,0.5,0.11,15.6,0.88,1.25
+DR-028,"Juices, Shakes And Hot Drinks",Falooda (stall),1 glass,350.0,0,0,mlk 200;sug 28;mcn 10;fsd 3;ice 60,427.54,10.12,59.19,16.69,2.28,319.89,0.77,1.52,58.6,133.62,0.12,0.43,0.53,0.14,15.7,0.91,1.3
+DR-029,"Juices, Shakes And Hot Drinks",Badam shake,1 glass,300.0,0,0,mlk 230;alm 10;sug 18,300.44,9.43,29.71,15.69,1.3,294.38,0.71,1.27,59.4,92.0,0.1,0.4,0.37,0.1,14.56,0.83,1.15
+DR-030,"Juices, Shakes And Hot Drinks",Mosambi juice (cart),1 glass,250.0,0,0,mos 300;sug 5,109.9,2.4,22.98,0.9,6.0,90.05,1.2,0.3,30.0,4.8,0.09,0.05,0.77,0.12,27.3,0.0,70.5
+DR-031,"Juices, Shakes And Hot Drinks",Orange juice (cart),1 glass,250.0,0,0,ora 300,114.0,2.1,24.0,0.6,3.9,90.0,0.6,0.3,36.0,48.0,0.14,0.08,0.77,0.14,39.0,0.0,64.5
+DR-032,"Juices, Shakes And Hot Drinks",Pomegranate juice,1 glass,250.0,0,0,pom 280,154.0,3.64,30.8,0.56,12.6,30.8,0.84,0.84,39.2,0.0,0.13,0.02,0.71,0.22,45.5,0.0,18.2
+DR-033,"Juices, Shakes And Hot Drinks",Pineapple juice,1 glass,250.0,0,0,pin 250;sug 8,139.34,1.25,30.46,0.5,8.75,50.08,1.26,0.25,40.0,6.0,0.11,0.04,0.64,0.2,24.38,0.0,43.75
+DR-034,"Juices, Shakes And Hot Drinks",Watermelon juice (cart),1 glass,300.0,0,0,wml 300,60.0,1.8,10.5,0.6,2.1,21.0,0.9,0.3,36.0,60.0,0.04,0.08,0.51,0.1,15.6,0.0,9.0
+DR-035,"Juices, Shakes And Hot Drinks",Carrot-beet juice,1 glass,250.0,0,0,crt 180;bet 80,88.2,3.14,14.88,0.98,9.84,88.2,1.72,0.78,57.2,648.64,0.06,0.08,0.75,0.19,77.48,0.0,7.4
+DR-036,"Juices, Shakes And Hot Drinks",Apple juice (cart),1 glass,250.0,0,0,apl 250,155.0,0.75,32.5,1.5,6.5,32.5,0.75,0.25,17.5,4.0,0.02,0.02,0.21,0.08,8.12,0.0,5.0
+DR-037,"Juices, Shakes And Hot Drinks",Amla juice,1 glass,200.0,0,0,aml 50;sug 8,48.84,0.2,9.96,0.1,3.5,10.08,0.61,0.1,6.0,0.8,0.01,0.01,0.09,0.04,1.95,0.0,62.5
+DR-038,"Juices, Shakes And Hot Drinks",Green vegetable juice,1 glass,250.0,0,0,spn 50;kkd 120;aml 20;mnt 8,44.56,2.29,6.19,0.52,5.56,80.2,2.98,0.58,67.0,124.96,0.04,0.08,0.51,0.12,63.05,0.0,37.1
+DR-039,"Juices, Shakes And Hot Drinks",Coconut water (cart),1 coconut,300.0,0,0,ccw 300,60.0,0.9,12.0,0.6,0.0,72.0,0.9,0.3,75.0,0.0,0.02,0.03,0.26,0.07,5.85,0.0,3.0
+DR-040,"Juices, Shakes And Hot Drinks",Tender coconut malai,1 portion,60.0,0,0,coc 60,245.4,2.28,3.78,24.6,6.0,4.8,0.72,0.66,27.0,0.0,0.02,0.01,0.36,0.02,9.75,0.0,0.6
+DR-041,"Juices, Shakes And Hot Drinks",Buransh sharbat,1 glass,250.0,0,0,kok 4;sug 25,109.5,0.08,27.07,0.08,0.48,4.25,0.23,0.04,2.4,0.16,0.0,0.0,0.02,0.0,0.13,0.0,0.1
+DR-042,"Juices, Shakes And Hot Drinks",Rose sharbat (cart),1 glass,250.0,0,0,sug 30,119.4,0.0,29.85,0.0,0.0,0.3,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+DR-043,"Juices, Shakes And Hot Drinks",Khus sharbat,1 glass,250.0,0,0,sug 30,119.4,0.0,29.85,0.0,0.0,0.3,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+DR-044,"Juices, Shakes And Hot Drinks",Banta (goli soda),1 bottle,200.0,0,0,col 200,84.0,0.0,21.0,0.0,0.0,4.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+DR-045,"Juices, Shakes And Hot Drinks",Cola (200 ml),1 bottle,200.0,0,0,col 200,84.0,0.0,21.0,0.0,0.0,4.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+DR-046,"Juices, Shakes And Hot Drinks",Thandai (stall),1 glass,250.0,0,0,mlk 200;alm 6;ses 3;sug 22,285.34,8.36,32.37,13.37,1.29,285.9,0.95,1.24,54.18,80.02,0.1,0.34,0.39,0.1,14.3,0.72,1.0
+EI-001,"Kolkata, Bihar And Odisha",Puchka (Kolkata),6 pc,190.0,0,0,rav 16;mda 2;oil 7;pot 60;chk 10;tam 10;spc 2;crl 5,229.57,5.51,32.71,8.01,6.36,61.5,3.02,1.05,59.8,12.32,0.11,0.04,1.11,0.15,27.23,0.0,7.77
+EI-002,"Kolkata, Bihar And Odisha",Churmur,1 plate,150.0,0,0,rav 16;mda 2;oil 7;pot 60;chk 20;tam 8;onn 15,252.32,7.16,35.9,8.31,8.4,57.45,3.03,1.35,68.65,1.89,0.13,0.05,1.22,0.18,42.95,0.0,7.75
+EI-003,"Kolkata, Bihar And Odisha",Dahi puchka,6 pc,210.0,0,0,rav 16;mda 2;oil 7;pot 45;crd 90;tam 5;jag 8;crl 5;gch 2,255.31,6.02,32.96,10.44,2.96,159.4,1.98,0.97,51.6,36.56,0.1,0.14,0.83,0.14,15.24,0.22,7.3
+EI-004,"Kolkata, Bihar And Odisha",Jhalmuri,1 cone,80.0,0,0,kur 30;gnt 8;chk 8;onn 15;kkd 15;oil 4;spc 1,224.61,6.24,32.38,7.99,4.66,34.17,2.32,0.95,46.65,1.18,0.08,0.03,1.62,0.08,22.52,0.0,1.06
+EI-005,"Kolkata, Bihar And Odisha",Ghugni,1 bowl,200.0,0,0,pea 45;onn 20;pot 30;coc 5;oil 8;spc 3,273.8,10.27,29.98,11.3,9.91,59.75,3.09,1.7,74.15,2.16,0.22,0.07,1.45,0.14,40.46,0.0,4.46
+EI-006,"Kolkata, Bihar And Odisha",Ghugni chaat with egg,1 bowl,250.0,0,1,pea 45;egg 50;onn 25;oil 8;spc 3,302.25,16.35,25.65,13.8,9.03,82.0,3.47,2.09,71.75,58.16,0.23,0.2,1.22,0.14,50.28,0.48,1.13
+EI-007,"Kolkata, Bihar And Odisha",Aloo kabli,1 plate,150.0,0,0,pot 100;chk 15;onn 20;tam 6;spc 2,145.45,5.02,27.54,1.22,6.75,58.7,2.56,1.07,60.2,1.9,0.11,0.04,1.28,0.22,38.05,0.0,12.46
+EI-008,"Kolkata, Bihar And Odisha",Kolkata egg roll,1 pc,180.0,0,1,mda 60;egg 50;onn 30;kkd 20;oil 14;sau 8,430.9,13.6,49.74,19.18,2.91,48.2,1.99,1.27,33.2,57.6,0.11,0.15,0.82,0.1,28.79,0.48,1.85
+EI-009,"Kolkata, Bihar And Odisha",Kolkata chicken roll,1 pc,220.0,0,1,mda 60;chn 60;onn 30;oil 14;sau 10,463.6,18.84,49.48,20.57,2.53,29.3,2.03,1.59,39.6,8.8,0.11,0.08,4.33,0.25,17.23,0.14,1.3
+EI-010,"Kolkata, Bihar And Odisha",Egg chicken roll,1 pc,250.0,0,1,mda 60;egg 50;chn 60;onn 30;oil 16;sau 10,549.1,25.49,49.48,27.17,2.53,53.8,2.63,2.14,45.1,64.8,0.14,0.2,4.37,0.29,30.23,0.62,1.3
+EI-011,"Kolkata, Bihar And Odisha",Mutton kathi roll,1 pc,220.0,0,1,mda 60;mut 60;onn 30;oil 16;crd 10,489.8,19.0,47.68,24.09,2.43,40.1,2.74,3.1,38.1,5.2,0.12,0.14,3.25,0.2,17.1,1.18,1.1
+EI-012,"Kolkata, Bihar And Odisha",Paneer kathi roll,1 pc,210.0,0,0,mda 60;pnr 60;onn 25;cap 20;oil 14;sau 8,519.4,17.75,50.72,26.59,2.78,303.95,1.49,1.9,41.75,90.56,0.09,0.13,0.87,0.11,28.63,0.38,13.38
+EI-013,"Kolkata, Bihar And Odisha",Aloo kathi roll,1 pc,200.0,0,0,mda 60;pot 90;onn 25;oil 14;sau 8,420.2,8.08,62.06,14.73,3.92,28.35,1.81,1.02,43.75,1.28,0.12,0.03,1.5,0.19,22.98,0.0,11.42
+EI-014,"Kolkata, Bihar And Odisha",Vegetable chop,2 pc,130.0,0,0,pot 60;bet 30;crt 20;gnt 8;bre 12;oil 14,257.0,4.51,19.28,17.75,4.0,28.72,1.21,0.74,44.1,72.24,0.08,0.03,1.53,0.16,34.91,0.0,8.25
+EI-015,"Kolkata, Bihar And Odisha",Aloor chop,2 pc,120.0,0,0,pot 80;bes 25;oil 14,274.5,6.45,25.75,15.54,3.86,20.5,1.85,1.07,50.1,1.6,0.12,0.04,1.1,0.21,41.34,0.0,9.2
+EI-016,"Kolkata, Bihar And Odisha",Beguni (brinjal fritter),3 pc,100.0,0,0,brn 60;bes 30;oil 14,252.0,7.2,18.6,15.83,5.4,25.8,1.89,1.02,48.0,3.84,0.12,0.09,0.82,0.14,52.65,0.0,0.6
+EI-017,"Kolkata, Bihar And Odisha",Peyaji (onion fritter),4 pc,80.0,0,0,onn 50;bes 22;oil 12,213.4,5.37,16.9,13.31,3.45,22.5,1.46,0.86,38.1,1.41,0.08,0.04,0.5,0.11,38.02,0.0,1.75
+EI-018,"Kolkata, Bihar And Odisha",Fish cutlet (Kolkata),1 pc,100.0,0,1,rws 60;bre 15;onn 15;egg 10;oil 12,232.2,14.75,8.94,15.12,0.82,44.35,1.06,0.71,26.45,25.6,0.05,0.09,2.79,0.22,11.77,1.54,0.53
+EI-019,"Kolkata, Bihar And Odisha",Fish fry (Kolkata bhetki),1 pc,120.0,0,1,rws 80;bre 15;egg 15;oil 14,271.75,19.2,7.5,18.16,0.45,53.35,1.25,0.85,30.15,36.0,0.06,0.11,3.6,0.28,11.54,2.06,0.0
+EI-020,"Kolkata, Bihar And Odisha",Chicken cutlet (Kolkata),1 pc,110.0,0,1,chn 65;bre 15;egg 10;oil 13,278.5,15.53,7.5,20.8,0.45,20.0,1.17,1.21,21.2,19.0,0.06,0.09,4.07,0.23,8.42,0.25,0.0
+EI-021,"Kolkata, Bihar And Odisha",Mochar chop (banana flower),2 pc,110.0,0,0,jfr 60;pot 30;bre 10;coc 8;oil 13,225.72,3.05,15.4,16.77,5.21,31.64,0.94,0.53,34.2,1.44,0.05,0.03,0.63,0.11,14.04,0.0,7.13
+EI-022,"Kolkata, Bihar And Odisha",Dim er devil (egg chop),1 pc,110.0,0,1,egg 50;pot 40;bre 12;oil 12,233.5,8.21,12.0,16.98,1.04,33.3,1.06,0.81,17.9,56.0,0.06,0.14,0.54,0.11,19.37,0.48,4.6
+EI-023,"Kolkata, Bihar And Odisha",Mughlai paratha,1 pc,250.0,0,1,mda 80;egg 50;mut 30;onn 25;oil 28,670.1,21.34,61.6,36.89,2.87,49.85,2.92,2.57,40.85,57.2,0.15,0.2,2.2,0.16,29.67,1.06,0.88
+EI-024,"Kolkata, Bihar And Odisha",Radhaballavi with aloo dum,1 plate,300.0,0,0,mda 60;urd 20;pot 100;oil 28;spc 4,613.4,12.78,71.2,29.42,6.72,60.0,3.22,1.66,86.0,1.28,0.17,0.06,1.87,0.24,36.27,0.0,11.54
+EI-025,"Kolkata, Bihar And Odisha",Club kachuri with sabzi,1 plate,280.0,0,0,mda 55;urd 12;pot 80;pmp 20;oil 26;spc 3,538.12,10.17,60.82,27.12,5.55,49.6,2.56,1.31,66.0,24.91,0.14,0.05,1.57,0.2,28.34,0.0,9.63
+EI-026,"Kolkata, Bihar And Odisha",Luchi with cholar dal,1 plate,280.0,0,0,mda 60;chd 35;coc 8;jag 5;oil 24,592.72,14.16,65.6,29.62,7.73,33.74,3.51,1.8,83.35,0.84,0.16,0.06,1.25,0.15,61.59,0.0,0.26
+EI-027,"Kolkata, Bihar And Odisha",Koraishutir kochuri,2 pc,120.0,0,0,mda 40;gpe 35;oil 16;spc 1,316.15,6.79,34.2,16.46,3.47,24.15,1.43,0.81,28.5,7.24,0.11,0.04,0.85,0.05,18.98,0.0,5.26
+EI-028,"Kolkata, Bihar And Odisha",Kolkata chicken biryani (stall),1 plate,380.0,0,1,ric 90;chn 100;pot 60;egg 50;oil 20;spc 4,791.9,35.1,80.8,35.57,4.54,75.7,3.39,3.49,69.8,68.96,0.15,0.26,7.9,0.55,30.61,0.72,6.94
+EI-029,"Kolkata, Bihar And Odisha",Kolkata chaap (chicken),1 plate,180.0,0,1,chn 100;crd 30;onn 30;ghe 15;cshw 5;spc 3,376.1,22.65,6.53,28.66,1.7,82.6,2.13,2.1,55.8,105.12,0.09,0.14,6.17,0.38,13.62,0.31,1.23
+EI-030,"Kolkata, Bihar And Odisha",Telebhaja platter,1 plate,150.0,0,0,pot 30;brn 30;onn 25;bes 40;oil 20,368.5,9.68,29.95,22.4,6.33,34.15,2.62,1.48,67.85,3.52,0.16,0.08,1.15,0.22,66.85,0.0,4.62
+EI-031,"Kolkata, Bihar And Odisha",Litti chokha,2 pc,280.0,0,0,wht 70;chk 35;brn 80;pot 60;tom 40;oil 8;ghe 10,556.85,16.46,71.74,21.32,21.63,98.2,6.09,3.67,173.9,75.0,0.4,0.23,3.14,0.41,96.33,0.0,13.05
+EI-032,"Kolkata, Bihar And Odisha",Dahi chura,1 bowl,250.0,0,0,poh 50;crd 150;jag 15,322.95,8.62,57.25,5.83,1.75,235.0,3.09,1.36,80.25,42.0,0.08,0.23,1.38,0.15,11.86,0.36,0.75
+EI-033,"Kolkata, Bihar And Odisha",Sattu sharbat (stall),1 glass,300.0,0,0,chk 35;onn 10;lem 8,108.13,6.79,15.03,1.88,9.21,57.2,2.45,1.24,58.7,3.21,0.1,0.06,0.66,0.1,54.73,0.0,2.3
+EI-034,"Kolkata, Bihar And Odisha",Champaran ahuna mutton,1 plate,220.0,0,1,mut 110;onn 50;oil 18;spc 5,410.0,23.3,6.8,31.8,2.5,54.7,3.75,4.75,46.2,5.6,0.11,0.2,4.93,0.32,15.8,2.11,1.8
+EI-035,"Kolkata, Bihar And Odisha",Kala jamun (Bihar),2 pc,80.0,0,0,kho 30;mda 8;sug 30;oil 7,315.56,5.63,41.77,13.96,0.22,241.9,0.32,0.97,11.4,36.0,0.02,0.08,0.16,0.02,2.99,0.12,0.0
+EI-036,"Kolkata, Bihar And Odisha",Khaja,2 pc,60.0,0,0,mda 25;sug 22;ghe 12,283.56,2.6,40.39,12.2,0.7,5.22,0.47,0.23,7.5,67.2,0.03,0.01,0.26,0.01,3.25,0.0,0.0
+EI-037,"Kolkata, Bihar And Odisha",Thekua,2 pc,70.0,0,0,wht 35;jag 18;ghe 12;coc 3,295.81,4.15,37.89,13.79,4.29,29.09,2.3,1.1,65.8,67.48,0.11,0.05,0.81,0.1,7.67,0.0,0.03
+EI-038,"Kolkata, Bihar And Odisha",Dahi bara aloo dum (Cuttack),1 plate,300.0,0,0,urd 30;crd 100;pot 70;pea 15;oil 14;spc 4;bes 8;oil 4,464.15,16.17,43.15,23.27,9.05,207.25,3.73,2.39,119.8,30.43,0.23,0.23,1.72,0.28,59.93,0.24,8.66
+EI-039,"Kolkata, Bihar And Odisha",Gupchup (Odisha),6 pc,170.0,0,0,rav 16;mda 2;oil 7;pot 40;pea 10;tam 6;spc 2,205.62,5.03,27.96,7.61,4.79,38.3,2.11,0.88,44.6,0.9,0.11,0.03,0.92,0.1,15.24,0.0,4.76
+EI-040,"Kolkata, Bihar And Odisha",Odisha chakuli with ghuguni,1 plate,250.0,0,0,ric 40;urd 14;pea 35;oil 10;spc 2,396.39,13.6,56.29,11.3,9.21,51.25,3.02,2.01,79.8,1.82,0.2,0.09,1.65,0.13,39.45,0.0,0.19
+EI-041,"Kolkata, Bihar And Odisha",Chhena poda,1 pc,80.0,0,0,pnr 45;sug 25;rav 4;ghe 4,268.07,8.56,28.95,13.03,0.39,212.95,0.23,0.98,14.45,87.2,0.02,0.08,0.09,0.02,9.43,0.29,0.0
+EI-042,"Kolkata, Bihar And Odisha",Rasabali,2 pc,120.0,0,0,pnr 30;mlk 80;sug 25;ghe 6,291.4,8.04,29.77,15.44,0.0,235.65,0.17,0.92,17.1,108.8,0.03,0.17,0.09,0.04,10.01,0.48,0.4
+EI-043,"Kolkata, Bihar And Odisha",Mishti doi,1 cup,100.0,0,0,mlk 130;sug 18,166.54,4.29,24.41,5.59,0.0,153.58,0.15,0.52,15.6,52.0,0.05,0.2,0.11,0.05,6.76,0.47,0.65
+EI-044,"Kolkata, Bihar And Odisha",Rosogolla,2 pc,90.0,0,0,pnr 25;sug 30,185.65,4.5,30.6,5.0,0.0,117.8,0.08,0.5,6.25,36.0,0.0,0.04,0.02,0.01,4.88,0.16,0.0
+EI-045,"Kolkata, Bihar And Odisha",Sandesh,2 pc,60.0,0,0,pnr 40;sug 18,177.64,7.2,19.11,8.0,0.0,188.18,0.1,0.8,10.0,57.6,0.01,0.07,0.03,0.02,7.8,0.26,0.0
+EI-046,"Kolkata, Bihar And Odisha",Cham cham,2 pc,80.0,0,0,pnr 28;sug 28;coc 4,202.0,5.19,28.95,7.24,0.4,132.2,0.13,0.6,8.8,40.32,0.01,0.05,0.05,0.01,6.11,0.18,0.04
+EM-001,"Egg, Kebab And Meat Stalls",Boiled egg with masala,2 pc,105.0,0,1,egg 100;onn 8;spc 1,141.84,13.53,1.17,9.32,0.45,56.84,1.39,1.16,15.02,112.24,0.06,0.26,0.13,0.09,27.64,0.96,0.29
+EM-002,"Egg, Kebab And Meat Stalls",Egg bhurji pav,1 plate,260.0,0,1,egg 100;bre 80;onn 40;tom 30;btr 15;spc 4,481.85,21.09,46.43,23.92,4.91,119.9,3.56,2.1,56.8,204.16,0.17,0.31,1.44,0.2,51.55,0.97,5.19
+EM-003,"Egg, Kebab And Meat Stalls",Cheese egg bhurji,1 plate,180.0,0,1,egg 100;chz 25;onn 35;tom 25;btr 10,307.45,19.1,4.93,23.45,1.3,211.3,1.6,2.05,27.35,224.4,0.08,0.34,0.3,0.14,38.77,1.27,4.35
+EM-004,"Egg, Kebab And Meat Stalls",Masala omelette (cart),1 pc,140.0,0,1,egg 100;onn 30;tom 20;oil 12;gch 3,262.95,14.0,3.69,21.34,1.24,58.3,1.47,1.27,20.2,119.12,0.07,0.27,0.27,0.12,35.23,0.96,5.05
+EM-005,"Egg, Kebab And Meat Stalls",Cheese omelette,1 pc,150.0,0,1,egg 100;chz 25;onn 20;btr 10,295.0,18.65,2.67,23.34,0.5,205.6,1.43,1.94,21.25,216.4,0.06,0.33,0.16,0.12,32.21,1.27,0.7
+EM-006,"Egg, Kebab And Meat Stalls",Bread omelette (cart),1 plate,200.0,0,1,egg 100;bre 60;onn 20;btr 12,382.08,18.46,31.92,20.46,2.3,80.0,2.38,1.67,33.04,177.28,0.13,0.28,0.9,0.14,39.52,0.97,0.7
+EM-007,"Egg, Kebab And Meat Stalls",Half boil (soft egg),2 pc,100.0,0,1,egg 100;spc 1,138.0,13.41,0.4,9.3,0.25,55.0,1.35,1.13,13.5,112.24,0.05,0.26,0.11,0.08,26.13,0.96,0.01
+EM-008,"Egg, Kebab And Meat Stalls",Egg chilli,1 plate,200.0,0,1,egg 100;cap 30;onn 30;mcn 10;oil 10;gar 4;gin 3;sau 20;spo 10,307.81,15.74,15.97,19.81,3.42,72.04,2.14,1.64,43.1,123.54,0.11,0.29,0.73,0.25,44.69,0.96,21.23
+EM-009,"Egg, Kebab And Meat Stalls",Egg pakora,2 pc,140.0,0,1,egg 100;bes 25;oil 14,353.5,18.55,13.75,24.57,2.5,61.5,2.58,1.85,43.5,113.6,0.13,0.29,0.51,0.16,58.5,0.96,0.0
+EM-010,"Egg, Kebab And Meat Stalls",Egg kheema ghotala,1 plate,250.0,0,1,egg 100;mut 40;onn 40;tom 30;btr 15;spc 5,360.85,22.8,6.83,26.82,2.76,98.7,3.27,3.09,44.1,206.0,0.11,0.34,2.14,0.24,40.76,1.74,5.2
+EM-011,"Egg, Kebab And Meat Stalls",Chicken tikka (stall),1 plate,150.0,0,1,chn 140;crd 25;oil 8;spc 4,337.5,29.21,2.6,23.27,1.0,78.6,2.3,2.32,46.6,24.76,0.09,0.16,8.45,0.47,9.1,0.4,0.17
+EM-012,"Egg, Kebab And Meat Stalls",Malai chicken tikka,1 plate,160.0,0,1,chn 130;crm 25;crd 20;oil 5,353.4,27.25,1.55,26.45,0.0,66.2,1.6,2.1,35.6,81.2,0.08,0.16,7.77,0.43,8.45,0.4,0.1
+EM-013,"Egg, Kebab And Meat Stalls",Tandoori chicken (half),1 plate,250.0,0,1,chn 230;crd 40;oil 10;spc 5,520.8,47.79,3.6,34.9,1.25,118.2,3.55,3.76,72.5,40.0,0.14,0.26,13.85,0.76,14.69,0.65,0.25
+EM-014,"Egg, Kebab And Meat Stalls",Chicken seekh kabab,2 pc,120.0,0,1,chn 110;onn 15;oil 8;spc 3,275.2,22.55,2.64,19.33,1.12,36.85,1.84,1.8,36.75,13.92,0.07,0.1,6.66,0.37,8.94,0.26,0.56
+EM-015,"Egg, Kebab And Meat Stalls",Mutton seekh kabab (stall),2 pc,120.0,0,1,mut 100;onn 15;oil 8;spc 3,278.2,20.55,2.64,20.33,1.12,33.45,3.03,4.15,32.35,4.72,0.08,0.18,4.36,0.26,8.42,1.92,0.56
+EM-016,"Egg, Kebab And Meat Stalls",Galouti kebab,3 pc,100.0,0,1,mut 75;chd 8;ghe 14;spc 3,303.82,17.05,4.96,23.72,1.95,30.68,2.81,3.35,36.8,82.31,0.08,0.14,3.39,0.21,16.25,1.44,0.07
+EM-017,"Egg, Kebab And Meat Stalls",Kakori kebab,2 pc,100.0,0,1,mut 85;ghe 10;spc 3,260.5,17.33,1.2,20.5,0.75,28.2,2.58,3.49,26.2,60.12,0.07,0.15,3.69,0.21,4.81,1.63,0.03
+EM-018,"Egg, Kebab And Meat Stalls",Tunday kebab paratha,1 plate,220.0,0,1,mut 70;mda 60;ghe 20;spc 4,536.2,20.68,46.0,29.28,2.68,44.4,3.43,3.46,43.4,115.76,0.13,0.14,3.69,0.2,11.96,1.34,0.04
+EM-019,"Egg, Kebab And Meat Stalls",Chicken fry (roadside),1 plate,160.0,0,1,chn 130;rfl 10;oil 18;spc 4,430.5,27.19,9.4,31.46,1.25,43.1,2.24,2.18,43.7,16.56,0.08,0.12,7.97,0.44,7.8,0.31,0.04
+EM-020,"Egg, Kebab And Meat Stalls",Fried fish (roadside),2 pc,130.0,0,1,rws 110;bes 15;oil 16;spc 3,329.5,25.48,9.45,20.43,2.25,80.5,2.38,1.31,60.0,28.08,0.1,0.12,5.01,0.41,27.04,2.64,0.03
+EM-021,"Egg, Kebab And Meat Stalls",Kaleji fry (liver),1 plate,150.0,0,1,liv 120;onn 30;oil 14;spc 4,314.4,24.89,8.08,20.46,1.75,42.9,8.55,5.04,39.7,5760.96,0.29,2.56,12.42,0.71,201.18,57.6,10.09
+EM-022,"Egg, Kebab And Meat Stalls",Bheja fry,1 plate,150.0,0,1,bra 90;onn 40;tom 30;oil 16;spc 4,310.2,11.12,6.43,25.84,2.51,44.0,2.9,1.24,33.2,10.56,0.11,0.2,3.16,0.2,14.3,7.2,9.69
+EM-023,"Egg, Kebab And Meat Stalls",Nalli nihari with kulcha,1 plate,350.0,0,1,mut 90;wht 10;ghe 15;mda 60;spc 4,561.2,25.74,52.4,26.83,3.82,49.9,4.34,4.55,60.3,88.64,0.17,0.19,4.74,0.27,14.89,1.73,0.04
+EM-024,"Egg, Kebab And Meat Stalls",Chicken korma with roomali,1 plate,320.0,0,1,chn 100;crd 40;onn 30;oil 18;mda 50;spc 4,559.2,27.33,43.08,30.26,3.15,110.9,2.89,2.35,59.5,24.16,0.14,0.16,6.67,0.39,19.96,0.34,1.29
+EM-025,"Egg, Kebab And Meat Stalls",Chicken biryani (handi stall),1 plate,350.0,0,1,ric 85;chn 100;crd 25;onn 30;oil 18;spc 5,679.5,28.49,72.18,29.86,4.38,92.7,2.72,2.89,61.35,20.2,0.11,0.17,7.4,0.45,17.78,0.3,1.23
+FF-001,"Sandwiches, Rolls And Fast Food",Plain veg sandwich (stall),1 pc,150.0,0,0,bre 70;kkd 30;tom 30;pot 25;btr 8;crl 8,265.3,6.78,40.95,8.46,4.01,51.28,2.1,0.84,39.88,70.88,0.11,0.05,1.33,0.13,23.95,0.01,8.48
+FF-002,"Sandwiches, Rolls And Fast Food",Cheese grilled sandwich,1 pc,180.0,0,0,bre 80;chz 35;cap 20;onn 20;btr 12,408.78,13.98,43.33,20.2,3.3,251.6,1.82,1.82,39.59,138.16,0.11,0.15,1.19,0.15,24.08,0.43,13.0
+FF-003,"Sandwiches, Rolls And Fast Food",Cheese chilli toast,1 plate,130.0,0,0,bre 60;chz 40;cap 20;gch 4;btr 8,337.32,13.16,31.76,17.65,2.4,269.0,1.43,1.74,32.16,127.36,0.09,0.15,0.92,0.13,18.33,0.49,14.3
+FF-004,"Sandwiches, Rolls And Fast Food",Paneer tikka sandwich,1 pc,220.0,0,0,bre 80;pnr 60;onn 20;cap 20;btr 10;may 10,513.7,17.87,44.38,29.68,3.3,324.2,1.79,1.99,46.0,149.28,0.11,0.15,1.21,0.15,32.7,0.41,13.0
+FF-005,"Sandwiches, Rolls And Fast Food",Chicken sandwich (grilled),1 pc,200.0,0,1,bre 80;chn 60;may 20;onn 15;btr 8,505.52,18.86,42.04,29.51,2.77,47.45,2.3,1.65,41.81,61.92,0.13,0.09,4.63,0.27,19.6,0.18,0.53
+FF-006,"Sandwiches, Rolls And Fast Food",Egg sandwich,1 pc,180.0,0,1,bre 70;egg 75;may 12;onn 15,366.25,15.92,36.8,17.68,2.48,69.4,2.27,1.47,32.34,90.72,0.12,0.23,0.99,0.13,34.09,0.74,0.53
+FF-007,"Sandwiches, Rolls And Fast Food",Chocolate sandwich,1 pc,130.0,0,0,bre 70;coa 6;sug 15;btr 12;chz 10,372.38,8.8,53.52,14.59,4.08,98.35,2.17,1.29,53.74,85.28,0.08,0.07,1.0,0.07,13.52,0.13,0.0
+FF-008,"Sandwiches, Rolls And Fast Food",Jam butter toast,2 pc,100.0,0,0,bre 60;btr 12;sug 25,336.98,4.86,54.88,11.22,1.8,26.65,1.1,0.49,18.24,65.28,0.07,0.03,0.77,0.05,9.75,0.01,0.0
+FF-009,"Sandwiches, Rolls And Fast Food",Bread butter sugar toast,2 pc,90.0,0,0,bre 60;btr 15;sug 10,299.15,4.88,39.95,13.65,1.8,27.1,1.09,0.49,18.3,81.6,0.07,0.03,0.77,0.05,9.75,0.01,0.0
+FF-010,"Sandwiches, Rolls And Fast Food",Corn cheese sandwich,1 pc,200.0,0,0,bre 80;mcn 30;chz 30;may 10;btr 8,522.92,15.18,61.0,24.32,6.0,217.3,2.37,2.26,75.36,111.52,0.17,0.15,1.73,0.17,21.32,0.38,0.0
+FF-011,"Sandwiches, Rolls And Fast Food",Club sandwich (veg),1 pc,280.0,0,0,bre 120;pot 40;tom 30;kkd 30;chz 20;may 20;btr 10,612.9,14.93,69.24,31.1,5.39,183.5,2.83,1.89,58.5,115.68,0.18,0.13,2.07,0.21,33.73,0.28,9.25
+FF-012,"Sandwiches, Rolls And Fast Food",Veg burger (stall),1 pc,180.0,0,0,bre 70;pot 60;gpe 15;onn 15;may 15;oil 10,429.85,7.96,47.69,23.16,4.4,43.3,1.98,1.07,43.35,11.4,0.14,0.05,1.62,0.18,27.17,0.02,9.68
+FF-013,"Sandwiches, Rolls And Fast Food",Paneer burger,1 pc,200.0,0,0,bre 70;pnr 50;onn 15;may 15;oil 10,508.2,14.97,38.39,33.03,2.48,267.95,1.48,1.65,36.65,80.4,0.09,0.12,0.97,0.09,24.44,0.34,0.53
+FF-014,"Sandwiches, Rolls And Fast Food",Chicken burger (stall),1 pc,200.0,0,1,bre 70;chn 70;bre 10;may 18;oil 12,551.2,20.58,40.54,34.5,2.4,43.6,2.33,1.73,41.16,18.48,0.13,0.1,5.19,0.29,17.23,0.2,0.0
+FF-015,"Sandwiches, Rolls And Fast Food",Cheese burger (veg),1 pc,200.0,0,0,bre 70;pot 60;chz 25;may 15;oil 10,488.0,11.65,45.2,29.12,3.12,185.5,1.79,1.58,40.75,58.4,0.12,0.11,1.42,0.17,20.93,0.32,6.9
+FF-016,"Sandwiches, Rolls And Fast Food",Egg burger,1 pc,180.0,0,1,bre 70;egg 50;onn 15;may 15;oil 8,425.2,12.62,36.89,25.63,2.48,57.45,1.98,1.2,29.65,64.4,0.11,0.16,0.97,0.11,27.69,0.5,0.53
+FF-017,"Sandwiches, Rolls And Fast Food",Veg pizza (small),1 pizza,220.0,0,0,mda 80;chz 45;onn 25;cap 25;tom 40;oil 5,490.5,18.33,64.72,16.66,4.04,298.6,2.08,2.3,48.7,106.4,0.13,0.17,1.19,0.16,30.36,0.54,21.25
+FF-018,"Sandwiches, Rolls And Fast Food",Paneer pizza (small),1 pizza,250.0,0,0,mda 80;chz 40;pnr 50;cap 20;tom 40;oil 5,594.7,25.9,63.58,25.4,3.32,497.2,2.0,3.04,54.5,167.68,0.13,0.24,1.15,0.15,33.93,0.8,17.3
+FF-019,"Sandwiches, Rolls And Fast Food",Corn cheese pizza (small),1 pizza,230.0,0,0,mda 80;chz 45;mcn 35;tom 30;oil 5,592.1,20.67,84.64,17.86,6.95,291.85,2.66,2.94,89.9,102.4,0.2,0.19,1.78,0.18,25.19,0.54,3.75
+FF-020,"Sandwiches, Rolls And Fast Food",Chicken pizza (small),1 pizza,250.0,0,1,mda 80;chz 40;chn 60;onn 20;tom 40;oil 5,570.6,28.98,63.64,21.4,3.42,272.6,2.62,2.98,57.4,100.0,0.15,0.2,4.64,0.29,27.17,0.62,5.7
+FF-021,"Sandwiches, Rolls And Fast Food",Kulhad pizza,1 kulhad,220.0,0,0,bre 50;chz 40;pnr 30;mcn 20;may 20;sau 15,549.9,19.59,44.2,32.66,4.05,407.8,1.84,2.75,64.15,138.4,0.12,0.22,1.26,0.15,22.88,0.7,0.38
+FF-022,"Sandwiches, Rolls And Fast Food",French fries,1 plate,120.0,0,0,pot 110;oil 16,221.0,1.65,16.5,16.22,1.87,11.0,0.66,0.44,24.2,0.0,0.06,0.01,0.94,0.18,12.15,0.0,12.65
+FF-023,"Sandwiches, Rolls And Fast Food",Peri peri fries,1 plate,125.0,0,0,pot 110;oil 16;cli 2,225.8,1.91,17.1,16.34,2.47,13.4,0.8,0.48,27.2,3.2,0.06,0.02,1.07,0.19,12.55,0.0,12.95
+FF-024,"Sandwiches, Rolls And Fast Food",Cheese fries,1 plate,150.0,0,0,pot 110;oil 16;chz 30,314.0,7.65,17.4,23.42,1.87,191.0,0.81,1.34,31.7,60.0,0.06,0.1,0.96,0.2,15.08,0.36,12.65
+FF-025,"Sandwiches, Rolls And Fast Food",Potato twister (spiral),1 stick,100.0,0,0,pot 90;rfl 8;oil 12;spc 1,202.4,2.06,20.14,12.33,1.98,15.72,0.75,0.48,24.3,0.24,0.05,0.01,0.9,0.15,10.49,0.0,10.36
+FF-026,"Sandwiches, Rolls And Fast Food",White sauce pasta,1 plate,280.0,0,0,mda 60;mlk 100;chz 20;btr 10;cap 25;crt 15,428.05,14.0,51.29,17.8,2.78,261.4,1.5,1.65,41.4,192.0,0.12,0.24,0.87,0.14,22.17,0.61,16.32
+FF-027,"Sandwiches, Rolls And Fast Food",Red sauce pasta,1 plate,270.0,0,0,mda 60;tom 100;cap 25;onn 20;oil 10;chz 10,366.8,9.71,50.37,13.27,4.38,88.85,1.76,1.17,40.8,55.6,0.12,0.07,1.2,0.15,32.37,0.12,28.57
+FF-028,"Sandwiches, Rolls And Fast Food",Cheese Maggi (tapri),1 plate,280.0,0,0,mda 70;oil 14;chz 25;onn 15;tom 15,460.25,12.64,54.48,20.64,2.59,168.8,1.52,1.47,32.05,54.8,0.09,0.1,0.84,0.07,16.61,0.3,2.4
+FF-029,"Sandwiches, Rolls And Fast Food",Masala Maggi (tapri),1 plate,250.0,0,0,mda 70;oil 14;onn 20;tom 20;gpe 10,394.3,8.48,55.58,14.67,3.4,23.3,1.6,0.87,31.4,8.4,0.11,0.03,0.97,0.06,19.76,0.0,4.7
+FF-030,"Sandwiches, Rolls And Fast Food",Plain Maggi (tapri),1 plate,220.0,0,0,mda 70;oil 12;spc 3,363.4,7.61,53.0,12.86,2.71,32.0,1.71,0.72,28.5,0.72,0.08,0.02,0.79,0.04,9.49,0.0,0.03
+FF-031,"Sandwiches, Rolls And Fast Food",Egg Maggi,1 plate,300.0,0,1,mda 70;egg 50;oil 14;onn 15,447.1,14.15,53.24,19.19,2.33,41.95,1.93,1.24,29.35,56.0,0.11,0.15,0.79,0.08,24.93,0.48,0.53
+FF-032,"Sandwiches, Rolls And Fast Food",Veg puff,1 pc,90.0,0,0,mda 35;pot 30;gpe 8;btr 18,281.9,4.76,31.36,14.93,1.97,15.92,0.94,0.55,20.66,99.52,0.07,0.02,0.71,0.07,10.98,0.01,4.65
+FF-033,"Sandwiches, Rolls And Fast Food",Paneer puff,1 pc,90.0,0,0,mda 35;pnr 25;onn 10;btr 18,325.47,8.38,27.61,19.88,1.23,130.4,0.73,0.87,19.01,133.92,0.05,0.05,0.4,0.03,11.31,0.17,0.35
+FF-034,"Sandwiches, Rolls And Fast Food",Egg puff,1 pc,100.0,0,1,mda 35;egg 50;onn 15;btr 18,329.12,10.61,27.34,19.49,1.35,38.55,1.3,0.94,19.21,153.92,0.07,0.14,0.44,0.07,20.38,0.49,0.53
+FF-035,"Sandwiches, Rolls And Fast Food",Chicken puff,1 pc,100.0,0,1,mda 35;chn 35;onn 10;btr 18,318.72,10.88,26.86,18.38,1.23,17.8,1.1,0.9,21.16,102.12,0.06,0.04,2.46,0.13,8.26,0.1,0.35
+FF-036,"Sandwiches, Rolls And Fast Food",Veg shawarma (paneer),1 pc,220.0,0,0,mda 60;pnr 45;cab 30;may 20;oil 6,529.05,14.96,47.34,30.51,2.52,241.1,1.35,1.54,34.15,77.2,0.08,0.1,0.73,0.07,26.2,0.32,4.95
+FF-037,"Sandwiches, Rolls And Fast Food",Chicken shawarma,1 pc,240.0,0,1,mda 60;chn 80;cab 25;may 25;oil 6,579.2,22.84,45.98,33.26,2.38,38.7,2.22,1.84,41.45,24.6,0.12,0.1,5.44,0.3,20.25,0.23,4.12
+FF-038,"Sandwiches, Rolls And Fast Food",Shawarma plate,1 plate,280.0,0,1,chn 120;mda 50;may 30;cab 30;oil 6,647.6,29.92,38.89,40.93,2.24,45.4,2.55,2.37,48.9,32.4,0.13,0.13,7.73,0.43,22.69,0.34,4.95
+FF-039,"Sandwiches, Rolls And Fast Food",Veg wrap (cart),1 pc,200.0,0,0,wht 50;pot 40;cab 30;cap 20;may 15;oil 8,373.3,6.69,39.8,20.15,7.62,39.2,2.56,1.72,78.9,12.88,0.19,0.09,1.52,0.23,27.2,0.02,21.85
+FF-040,"Sandwiches, Rolls And Fast Food",Cheese garlic bread,4 pc,140.0,0,0,bre 80;chz 35;btr 18;gar 5,445.92,13.79,42.15,24.98,2.67,246.6,1.67,1.75,34.36,167.92,0.1,0.14,1.07,0.13,16.51,0.43,0.33
+FF-041,"Sandwiches, Rolls And Fast Food",Plain garlic bread,4 pc,100.0,0,0,bre 75;btr 18;gar 5,324.92,6.39,38.6,16.46,2.52,34.6,1.4,0.66,24.11,97.92,0.09,0.03,0.97,0.1,12.29,0.01,0.33
+FF-042,"Sandwiches, Rolls And Fast Food",Tandoori paneer pizza (small),1 pizza,260.0,0,0,mda 80;chz 40;pnr 50;may 15;spc 4;onn 20,663.2,26.21,65.87,31.93,3.74,521.1,2.48,3.15,60.6,161.36,0.12,0.24,1.05,0.11,28.83,0.82,0.74
+FF-043,"Sandwiches, Rolls And Fast Food",Veg hot dog,1 pc,160.0,0,0,bre 70;pot 50;onn 15;may 15;sau 10,330.7,6.88,46.59,13.16,3.43,39.95,1.76,0.88,36.65,10.0,0.11,0.04,1.42,0.16,20.87,0.02,6.53
+FF-044,"Sandwiches, Rolls And Fast Food",Chicken hot dog,1 pc,160.0,0,1,bre 70;chn 55;onn 15;may 15;sau 10,389.2,17.12,39.09,18.56,2.58,42.65,2.12,1.51,38.85,16.6,0.12,0.09,4.27,0.25,18.2,0.16,0.78
+FF-045,"Sandwiches, Rolls And Fast Food",Cheese momo sandwich,1 pc,200.0,0,0,bre 70;mda 20;cab 25;chz 25;may 15,431.9,13.18,51.83,19.18,3.36,196.5,1.89,1.57,37.3,59.4,0.11,0.12,1.18,0.11,24.38,0.32,4.12
+FF-046,"Sandwiches, Rolls And Fast Food",Bun samosa,1 pc,160.0,0,0,bre 50;mda 25;pot 45;oil 14;tam 5;jag 8;crl 5;gch 2,415.19,7.79,60.5,15.61,3.55,53.2,2.73,0.9,49.9,11.36,0.12,0.04,1.41,0.15,19.08,0.0,6.85
+FF-047,"Sandwiches, Rolls And Fast Food",Paneer frankie,1 pc,220.0,0,0,mda 60;pnr 55;onn 25;cap 15;oil 12;sau 10,489.35,16.83,50.92,23.59,2.7,280.2,1.47,1.8,40.1,82.96,0.09,0.12,0.85,0.1,26.81,0.35,10.35
+FF-048,"Sandwiches, Rolls And Fast Food",Egg frankie,1 pc,220.0,0,1,mda 60;egg 75;onn 30;oil 12;sau 8,442.85,16.79,49.04,19.46,2.51,57.25,2.19,1.51,33.15,85.28,0.12,0.22,0.81,0.11,33.48,0.72,1.25
+FF-049,"Sandwiches, Rolls And Fast Food",Chicken frankie,1 pc,230.0,0,1,mda 60;chn 70;onn 30;oil 12;sau 8,460.6,20.81,49.04,19.56,2.51,30.3,2.13,1.73,41.7,9.68,0.12,0.08,4.91,0.28,17.62,0.17,1.25
+FR-001,"Fruit, Roasted And Healthy Carts",Cut fruit plate,1 plate,250.0,0,0,pap 60;wml 70;apl 40;ban 40;pin 40,118.0,1.58,24.85,0.64,5.23,31.3,0.87,0.29,38.8,65.2,0.05,0.05,0.58,0.2,28.6,0.0,24.5
+FR-002,"Fruit, Roasted And Healthy Carts",Fruit chaat (cart),1 plate,200.0,0,0,apl 50;ban 50;gua 40;pap 50;lem 6;spc 2,127.16,1.87,26.18,0.87,7.61,39.5,0.94,0.39,38.9,49.78,0.04,0.04,0.68,0.22,30.88,0.0,58.97
+FR-003,"Fruit, Roasted And Healthy Carts",Cream fruit salad,1 bowl,200.0,0,0,apl 40;ban 50;pom 20;grp 30;crm 20;mlk 40;sug 12,244.86,2.98,38.34,8.44,3.33,78.52,0.57,0.45,30.4,67.36,0.05,0.1,0.4,0.22,13.13,0.18,7.95
+FR-004,"Fruit, Roasted And Healthy Carts",Guava with masala,1 pc,150.0,0,0,gua 148;spc 2,72.6,2.29,12.64,0.64,13.08,38.64,0.74,0.5,30.16,24.16,0.06,0.05,0.93,0.12,38.74,0.0,162.82
+FR-005,"Fruit, Roasted And Healthy Carts",Raw mango with salt and chilli,1 plate,100.0,0,0,rmg 98;cli 1,46.5,0.72,9.12,0.26,2.26,12.96,0.36,0.12,13.26,4.74,0.02,0.03,0.4,0.09,12.94,0.0,22.2
+FR-006,"Fruit, Roasted And Healthy Carts",Amla-ber plate,1 plate,100.0,0,0,aml 30;ber 70;spc 1,55.2,0.93,10.0,0.37,5.15,29.5,0.93,0.23,14.5,2.96,0.02,0.02,0.49,0.07,3.58,0.0,62.01
+FR-007,"Fruit, Roasted And Healthy Carts",Jamun cone,1 cone,100.0,0,0,jam 100;spc 1,56.0,1.11,11.4,0.3,2.75,21.0,0.55,0.13,18.5,1.84,0.02,0.02,0.28,0.04,9.88,0.0,9.01
+FR-008,"Fruit, Roasted And Healthy Carts",Cucumber with masala (cart),1 pc,150.0,0,0,kkd 148;lem 5;spc 1,32.92,1.18,5.73,0.29,3.34,31.18,0.91,0.33,23.72,2.69,0.02,0.03,0.29,0.05,13.92,0.0,5.45
+FR-009,"Fruit, Roasted And Healthy Carts",Pineapple slices with masala,1 plate,150.0,0,0,pin 150;spc 1,67.5,0.86,13.9,0.4,5.5,36.0,0.9,0.18,26.5,3.84,0.07,0.03,0.41,0.12,14.76,0.0,26.26
+FR-010,"Fruit, Roasted And Healthy Carts",Watermelon bowl (cart),1 bowl,250.0,0,0,wml 250;spc 1,53.0,1.61,9.15,0.6,2.0,23.5,0.9,0.28,32.5,50.24,0.04,0.07,0.45,0.08,13.13,0.0,7.51
+FR-011,"Fruit, Roasted And Healthy Carts",Roasted corn (bhutta),1 pc,120.0,0,0,mcn 45;lem 5;spc 1,158.7,4.11,30.25,1.85,5.78,11.55,1.29,1.07,68.25,3.92,0.11,0.04,1.07,0.13,8.06,0.0,1.01
+FR-012,"Fruit, Roasted And Healthy Carts",Butter sweet corn cup,1 cup,150.0,0,0,mcn 45;btr 10;spc 1;lem 5,231.6,4.16,30.25,9.95,5.78,13.55,1.29,1.08,68.45,58.32,0.11,0.04,1.07,0.13,8.06,0.01,1.01
+FR-013,"Fruit, Roasted And Healthy Carts",Cheese corn cup,1 cup,170.0,0,0,mcn 45;chz 25;btr 8,289.72,9.0,30.45,14.19,5.4,155.65,1.25,1.79,71.66,97.12,0.12,0.11,1.05,0.14,10.04,0.31,0.0
+FR-014,"Fruit, Roasted And Healthy Carts",Boiled peanut chaat,1 cone,100.0,0,0,gnt 40;onn 20;tom 20;lem 5,223.6,10.0,9.53,16.14,5.13,29.5,1.56,1.41,78.9,6.48,0.15,0.04,3.88,0.13,30.48,0.0,4.2
+FR-015,"Fruit, Roasted And Healthy Carts",Roasted peanuts (cone),1 cone,50.0,0,0,gnt 50,260.0,11.85,8.5,20.0,5.2,27.0,1.7,1.6,90.0,0.0,0.17,0.04,4.67,0.12,29.25,0.0,0.0
+FR-016,"Fruit, Roasted And Healthy Carts",Roasted chana (cone),1 cone,50.0,0,0,chk 50,143.5,9.4,19.75,2.55,12.5,75.0,3.4,1.7,80.0,4.4,0.14,0.09,0.89,0.12,74.75,0.0,0.5
+FR-017,"Fruit, Roasted And Healthy Carts",Roasted sweet potato chaat,1 plate,150.0,0,0,spt 140;lem 8;spc 2,160.08,2.1,34.64,0.69,6.31,52.2,1.02,0.49,42.2,11.81,0.07,0.04,0.9,0.23,13.52,0.0,10.02
+FR-018,"Fruit, Roasted And Healthy Carts",Sprout chaat (cart),1 plate,150.0,0,0,mng 30;mat 10;onn 30;tom 30;lem 8,154.48,9.96,24.91,0.79,5.99,39.9,2.23,1.16,65.9,11.17,0.14,0.06,0.88,0.13,44.46,0.0,6.45
+FR-019,"Fruit, Roasted And Healthy Carts",Boiled chana chaat (cart),1 plate,180.0,0,0,chk 45;onn 30;tom 30;lem 8;spc 2,158.73,9.46,22.68,2.72,13.22,91.5,3.65,1.78,87.4,14.17,0.15,0.09,1.07,0.16,78.2,0.0,6.87
+FR-020,"Fruit, Roasted And Healthy Carts",Water chestnuts (boiled),1 cone,100.0,0,0,wch 100,115.0,1.4,26.0,0.3,3.0,20.0,0.8,0.6,25.0,0.0,0.04,0.03,0.51,0.24,10.4,0.0,2.0
+FR-021,"Fruit, Roasted And Healthy Carts",Lotus seed (makhana) cone,1 cone,30.0,0,0,mkh 25;ghe 5,133.75,2.42,19.25,5.03,1.9,15.0,0.35,0.25,16.75,28.0,0.0,0.0,0.21,0.0,0.0,0.0,0.0
+GJ-001,Gujarat Streets,Dabeli,1 pc,140.0,0,0,bre 45;pot 50;gnt 8;pom 8;btr 8;jag 5;spc 2;bes 8;oil 4,341.07,8.38,41.69,15.57,4.69,50.8,2.38,1.17,61.33,44.51,0.14,0.05,1.98,0.18,29.64,0.01,6.29
+GJ-002,Gujarat Streets,Cheese dabeli,1 pc,160.0,0,0,bre 45;pot 50;gnt 8;btr 8;chz 20;jag 5;spc 2,333.07,10.6,37.01,15.92,3.53,165.92,2.01,1.5,54.81,84.0,0.11,0.09,1.84,0.16,19.89,0.25,5.77
+GJ-003,Gujarat Streets,Khaman dhokla (stall),1 plate,150.0,0,0,bes 50;sug 8;oil 8;gch 4,290.64,10.6,35.66,10.78,5.2,25.88,2.81,1.52,66.2,4.16,0.15,0.07,0.88,0.17,65.78,0.0,2.0
+GJ-004,Gujarat Streets,Sev khaman,1 plate,170.0,0,0,bes 45;sug 8;oil 8;bes 8;oil 4;pom 10,341.44,11.26,38.21,14.93,5.75,27.68,2.95,1.62,70.3,3.39,0.16,0.07,0.93,0.18,70.53,0.0,0.65
+GJ-005,Gujarat Streets,Nylon khaman,1 plate,150.0,0,0,bes 48;sug 10;oil 8,289.4,10.08,36.35,10.64,4.8,24.1,2.65,1.44,62.4,3.07,0.14,0.06,0.82,0.15,62.4,0.0,0.0
+GJ-006,Gujarat Streets,Fafda with jalebi,1 plate,160.0,0,0,bes 35;mda 20;sug 30;ghe 8;oil 14,517.3,9.43,63.9,24.09,4.06,21.8,2.31,1.23,51.5,47.04,0.13,0.05,0.8,0.12,48.1,0.0,0.0
+GJ-007,Gujarat Streets,Vanela gathiya with sambharo,1 plate,110.0,0,0,bes 45;oil 18;pap 30,337.5,9.63,26.55,20.51,5.25,27.9,2.56,1.38,62.7,26.88,0.14,0.06,0.84,0.15,66.3,0.0,6.6
+GJ-008,Gujarat Streets,Locho with sev,1 plate,200.0,0,0,chd 45;oil 12;onn 20;bes 8;oil 4,331.25,11.66,27.47,18.86,8.05,29.3,3.24,1.81,86.2,1.59,0.15,0.07,0.91,0.19,81.45,0.0,0.92
+GJ-009,Gujarat Streets,Cheese locho,1 plate,220.0,0,0,chd 45;oil 12;chz 25;onn 20,343.15,14.98,23.82,20.42,7.25,175.3,2.93,2.32,82.05,51.08,0.13,0.14,0.8,0.18,73.48,0.3,0.92
+GJ-010,Gujarat Streets,Khichu (rice flour),1 bowl,200.0,0,0,rfl 40;oil 8;spc 2,220.0,3.22,32.0,8.44,1.5,15.6,0.62,0.5,15.0,0.48,0.02,0.01,0.59,0.04,2.34,0.0,0.02
+GJ-011,Gujarat Streets,Sev usal (stall),1 plate,300.0,0,0,pea 45;onn 30;oil 14;spc 5;bes 8;oil 4;bre 40,462.75,14.88,51.33,20.85,11.65,90.65,4.35,2.18,94.6,3.15,0.27,0.1,1.88,0.17,55.38,0.0,1.33
+GJ-012,Gujarat Streets,Sev khamani (stall),1 plate,150.0,0,0,chd 40;sug 8;oil 9;bes 8;oil 4;pom 10,315.54,10.41,32.26,15.58,7.25,23.58,2.88,1.59,75.8,1.47,0.13,0.06,0.81,0.16,71.83,0.0,0.85
+GJ-013,Gujarat Streets,Lilo chevdo (stall),1 plate,80.0,0,0,pot 45;poh 20;gnt 12;sug 5;oil 16,328.6,5.0,29.16,21.11,2.71,15.03,1.58,0.84,49.5,0.0,0.08,0.02,1.98,0.13,13.42,0.0,5.17
+GJ-014,Gujarat Streets,"Patra, fried",1 plate,130.0,0,0,arl 40;bes 35;tam 5;jag 8;oil 14;ses 3,335.38,9.86,32.0,17.84,6.66,157.5,4.39,1.62,102.3,91.94,0.14,0.14,1.13,0.24,79.76,0.0,2.48
+GJ-015,Gujarat Streets,Methi gota with chutney,1 plate,140.0,0,0,bes 50;met 30;oil 18;sug 5;tam 5;jag 8;crl 5;gch 2,421.79,12.13,43.38,21.07,7.05,130.95,5.57,1.74,101.1,67.36,0.18,0.11,1.16,0.21,85.28,0.0,10.37
+GJ-016,Gujarat Streets,Dal vada (Ahmedabad),1 plate,150.0,0,0,mng 55;oil 18;gch 5;onn 30,357.95,13.77,31.73,18.81,6.17,31.55,2.35,1.52,75.95,3.4,0.18,0.08,1.1,0.17,56.68,0.0,3.55
+GJ-017,Gujarat Streets,Kutchi bhel,1 plate,180.0,0,0,kur 30;pot 30;gnt 8;pom 15;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,292.14,7.14,47.66,8.04,4.3,42.67,3.24,1.05,63.0,11.87,0.11,0.04,1.95,0.15,25.12,0.0,6.1
+GJ-018,Gujarat Streets,Ahmedabadi masala bun,1 pc,120.0,0,0,bre 60;btr 15;onn 20;spc 2,274.95,5.39,32.72,13.89,2.8,43.6,1.48,0.64,27.1,82.08,0.08,0.03,0.87,0.07,13.78,0.01,0.72
+GJ-019,Gujarat Streets,Surti ghotala (egg),1 plate,250.0,0,1,egg 100;pnr 20;onn 40;tom 40;btr 15;spc 5,339.95,18.49,7.76,26.05,2.93,188.8,2.35,1.9,41.6,236.4,0.09,0.31,0.5,0.15,44.07,1.1,6.45
+GJ-020,Gujarat Streets,Egg half-fry gravy (Surat),1 plate,230.0,0,1,egg 100;onn 40;tom 40;oil 15;spc 5,312.6,14.81,7.16,24.9,2.93,91.8,2.31,1.49,36.3,126.0,0.08,0.28,0.48,0.15,40.17,0.96,6.45
+GJ-021,Gujarat Streets,Rajwadi khichu,1 bowl,200.0,0,0,rfl 40;oil 10;gnt 8;bes 8;oil 4,339.2,6.58,36.96,17.88,2.63,11.92,1.03,0.94,34.8,0.51,0.07,0.03,1.43,0.08,17.16,0.0,0.0
+GJ-022,Gujarat Streets,Ghughra chaat (Jamnagar),1 plate,220.0,0,0,mda 35;gpe 40;pot 20;oil 16;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,423.89,9.02,48.35,20.88,5.1,48.3,2.94,1.21,58.8,19.87,0.16,0.06,1.27,0.13,35.49,0.0,9.97
+GJ-023,Gujarat Streets,Kand puri (stall),1 plate,150.0,0,0,yam 80;bes 30;oil 18;spc 2,343.0,8.52,30.1,19.93,6.7,59.0,2.59,1.44,68.0,4.32,0.14,0.07,1.04,0.16,52.26,0.0,3.62
+GJ-024,Gujarat Streets,Ponk bhel,1 plate,150.0,0,0,jow 45;onn 20;pom 15;bes 8;oil 4;lem 5,235.55,6.71,38.58,5.32,6.69,24.35,2.35,1.27,76.65,1.31,0.16,0.07,1.04,0.16,28.34,0.0,2.67
+GJ-025,Gujarat Streets,Surti cold coco,1 glass,250.0,0,0,mlk 220;sug 20;mcn 8;coa 8,293.16,9.48,40.58,10.72,3.6,270.92,1.56,1.62,78.0,88.64,0.11,0.36,0.51,0.12,14.35,0.79,1.1
+GJ-026,Gujarat Streets,Matla undhiyu (stall),1 plate,250.0,0,0,frb 70;spt 60;pot 60;yam 40;oil 18;spc 5,332.6,4.98,33.62,18.98,9.07,103.2,2.57,1.09,79.9,14.8,0.12,0.1,1.59,0.29,46.54,0.0,19.35
+GJ-027,Gujarat Streets,Vaghareli makai (Gujarat stall),1 plate,180.0,0,0,mcn 60;mlk 40;oil 8;spc 3,315.4,6.93,42.8,12.3,7.95,70.6,1.99,1.63,99.3,21.52,0.17,0.11,1.49,0.19,12.61,0.14,0.23
+GJ-028,Gujarat Streets,Bhakharwadi (stall),1 cone,60.0,0,0,bes 20;wht 18;ses 4;sug 5;oil 16,315.82,6.98,27.89,19.09,4.73,63.63,2.44,1.43,63.3,1.46,0.13,0.06,0.86,0.12,32.51,0.0,0.0
+GJ-029,Gujarat Streets,Papdi no lot (khichu) with oil,1 bowl,180.0,0,0,rfl 35;oil 10;spc 2;gch 4,222.05,2.95,28.3,10.44,1.57,15.95,0.63,0.46,14.95,1.44,0.02,0.02,0.56,0.05,2.86,0.0,2.02
+GJ-030,Gujarat Streets,Surti ghari (stall),1 pc,80.0,0,0,mda 15;kho 25;ghe 18;sug 22;alm 4,414.22,6.3,38.11,26.19,0.94,212.34,0.6,1.02,24.72,130.8,0.03,0.09,0.28,0.02,4.62,0.1,0.0
+IC-001,Indo-Chinese And Fusion Carts,Veg hakka noodles,1 plate,280.0,0,0,mda 70;cab 40;crt 25;cap 25;oil 10;gar 4;gin 3;sau 20;spo 10,386.86,9.12,60.92,10.89,5.45,59.64,2.08,0.97,42.7,101.62,0.12,0.06,1.21,0.19,35.33,0.0,24.46
+IC-002,Indo-Chinese And Fusion Carts,Egg hakka noodles,1 plate,300.0,0,1,mda 70;egg 50;cab 30;cap 20;oil 10;gar 4;gin 3;sau 20;spo 10,443.11,15.35,59.1,15.34,4.07,68.04,2.47,1.41,41.5,66.5,0.13,0.17,1.13,0.19,40.46,0.48,18.98
+IC-003,Indo-Chinese And Fusion Carts,Chicken hakka noodles,1 plate,320.0,0,1,mda 70;chn 60;cab 30;cap 20;oil 10;gar 4;gin 3;sau 20;spo 10,477.61,20.7,59.1,16.74,4.07,51.94,2.59,1.76,50.4,17.7,0.14,0.1,4.65,0.34,30.58,0.14,18.98
+IC-004,Indo-Chinese And Fusion Carts,Schezwan noodles,1 plate,280.0,0,0,mda 70;cab 30;crt 20;cap 20;oil 10;gar 4;gin 3;sau 20;spo 10;cli 3;oil 5,434.41,9.27,61.12,16.02,5.77,55.34,2.2,0.98,44.1,87.3,0.12,0.06,1.35,0.19,31.17,0.0,20.04
+IC-005,Indo-Chinese And Fusion Carts,Triple Schezwan rice,1 plate,400.0,0,0,ric 60;mda 30;cab 40;cap 20;oil 10;gar 4;gin 3;sau 20;spo 10;oil 12,558.61,9.42,76.63,22.73,4.91,45.54,1.61,1.24,36.9,10.9,0.08,0.06,1.57,0.2,28.76,0.0,20.63
+IC-006,Indo-Chinese And Fusion Carts,Veg fried rice,1 plate,300.0,0,0,ric 80;cab 30;crt 25;frb 20;oil 10;gar 4;gin 3;sau 20;spo 10,423.86,8.24,71.26,10.71,5.75,53.59,1.46,1.31,39.5,99.86,0.07,0.08,1.63,0.2,30.84,0.0,9.44
+IC-007,Indo-Chinese And Fusion Carts,Egg fried rice (cart),1 plate,320.0,0,1,ric 80;egg 50;crt 20;cab 20;oil 10;gar 4;gin 3;sau 20;spo 10,482.71,14.21,70.13,15.23,4.47,60.84,1.75,1.74,35.0,135.22,0.08,0.19,1.52,0.21,32.27,0.48,5.64
+IC-008,Indo-Chinese And Fusion Carts,Chicken fried rice,1 plate,330.0,0,1,ric 80;chn 70;crt 15;cab 15;oil 10;gar 4;gin 3;sau 20;spo 10,531.46,21.45,69.69,17.6,4.13,41.49,1.94,2.22,44.65,69.42,0.09,0.12,5.62,0.38,20.64,0.17,4.66
+IC-009,Indo-Chinese And Fusion Carts,Paneer fried rice,1 plate,320.0,0,0,ric 80;pnr 50;cap 25;oil 10;gar 4;gin 3;sau 20;spo 10,540.71,16.38,70.3,20.56,3.61,255.99,1.17,2.14,38.9,82.02,0.06,0.14,1.51,0.21,24.8,0.32,17.11
+IC-010,Indo-Chinese And Fusion Carts,Mushroom fried rice,1 plate,310.0,0,0,ric 80;msh 60;cap 20;oil 10;gar 4;gin 3;sau 20;spo 10,424.21,9.18,70.51,10.79,5.01,23.34,1.53,1.55,32.9,9.3,0.09,0.26,3.28,0.22,21.87,0.0,14.63
+IC-011,Indo-Chinese And Fusion Carts,Gobi Manchurian (dry),1 plate,200.0,0,0,clf 120;mda 20;mcn 10;oil 10;gar 4;gin 3;sau 20;spo 10;oil 12,359.61,6.38,29.75,23.13,7.07,47.44,2.2,1.02,51.0,9.14,0.09,0.1,1.15,0.29,45.66,0.0,29.93
+IC-012,Indo-Chinese And Fusion Carts,Veg Manchurian gravy,1 plate,250.0,0,0,cab 60;crt 40;mda 25;mcn 10;oil 10;gar 4;gin 3;sau 20;spo 10;oil 10,358.01,5.46,35.27,20.95,6.05,64.84,1.57,0.83,45.9,153.62,0.09,0.06,0.98,0.18,34.61,0.0,12.83
+IC-013,Indo-Chinese And Fusion Carts,Paneer Manchurian,1 plate,200.0,0,0,pnr 90;mcn 15;cap 25;oil 10;gar 4;gin 3;sau 20;spo 10;oil 8,485.21,18.57,19.0,36.73,3.17,438.94,1.07,2.33,55.45,140.82,0.07,0.19,0.73,0.19,30.45,0.58,17.11
+IC-014,Indo-Chinese And Fusion Carts,Chicken Manchurian,1 plate,220.0,0,1,chn 100;mcn 15;egg 15;oil 10;gar 4;gin 3;sau 20;spo 10;oil 10,450.96,24.09,15.85,32.06,2.67,34.04,2.14,2.14,55.1,36.42,0.11,0.15,6.51,0.43,17.13,0.38,1.73
+IC-015,Indo-Chinese And Fusion Carts,Chilli paneer,1 plate,200.0,0,0,pnr 100;cap 40;onn 30;mcn 12;oil 10;gar 4;gin 3;sau 20;spo 10,446.25,20.73,20.47,30.71,3.86,494.52,1.24,2.61,61.4,157.14,0.08,0.21,0.81,0.24,40.48,0.64,27.39
+IC-016,Indo-Chinese And Fusion Carts,Chilli chicken,1 plate,200.0,0,1,chn 120;cap 30;onn 30;mcn 12;oil 10;gar 4;gin 3;sau 20;spo 10;oil 6,437.65,26.62,17.29,28.69,3.66,40.02,2.43,2.39,63.8,26.1,0.12,0.14,7.83,0.56,25.27,0.29,21.23
+IC-017,Indo-Chinese And Fusion Carts,Chilli potato,1 plate,200.0,0,0,pot 150;mcn 15;cap 20;oil 10;gar 4;gin 3;sau 20;spo 10;oil 8,350.91,4.57,38.71,19.02,5.62,30.29,1.76,1.12,65.25,10.5,0.13,0.05,1.91,0.38,28.5,0.0,31.29
+IC-018,Indo-Chinese And Fusion Carts,Honey chilli potato,1 plate,200.0,0,0,pot 150;mcn 15;hon 15;ses 4;oil 10;gar 4;gin 3;sau 20;spo 10;oil 8,416.03,5.26,50.75,20.7,5.9,76.59,2.37,1.42,77.55,7.66,0.14,0.05,1.99,0.36,27.92,0.0,18.98
+IC-019,Indo-Chinese And Fusion Carts,Chilli mushroom,1 plate,180.0,0,0,msh 120;cap 30;mcn 12;oil 10;gar 4;gin 3;sau 20;spo 10,198.85,5.89,18.01,11.11,5.91,22.32,1.8,1.31,43.7,11.7,0.12,0.44,4.28,0.25,28.97,0.0,21.38
+IC-020,Indo-Chinese And Fusion Carts,Chilli baby corn,1 plate,180.0,0,0,mcn 40;cap 30;onn 30;oil 10;gar 4;gin 3;sau 20;spo 10,275.41,5.08,35.77,11.75,7.02,25.74,1.69,1.23,75.6,13.94,0.13,0.06,1.33,0.25,23.76,0.0,21.23
+IC-021,Indo-Chinese And Fusion Carts,Crispy corn,1 plate,150.0,0,0,mcn 60;oil 15;onn 15;spc 2,353.4,5.72,41.84,17.51,8.07,20.85,1.88,1.5,94.85,5.28,0.16,0.05,1.47,0.18,13.23,0.0,0.55
+IC-022,Indo-Chinese And Fusion Carts,Veg spring roll,4 pc,160.0,0,0,mda 45;cab 40;crt 20;oil 18;sau 8,343.8,5.54,37.5,18.52,3.26,39.6,1.15,0.57,24.3,74.88,0.07,0.03,0.68,0.07,21.45,0.0,7.4
+IC-023,Indo-Chinese And Fusion Carts,Chicken lollipop,4 pc,180.0,0,1,chn 120;mcn 12;egg 15;oil 16;sau 10,419.29,27.2,10.12,29.87,1.54,27.23,2.0,2.27,49.35,33.76,0.1,0.15,7.5,0.44,12.82,0.43,0.25
+IC-024,Indo-Chinese And Fusion Carts,Manchow soup,1 bowl,250.0,0,0,cab 20;crt 15;mda 10;mcn 8;oil 10;gar 4;gin 3;sau 20;spo 10,191.32,2.94,20.13,10.59,3.27,30.61,0.94,0.49,28.0,61.86,0.05,0.03,0.6,0.11,16.46,0.0,5.49
+IC-025,Indo-Chinese And Fusion Carts,Sweet corn soup,1 bowl,250.0,0,0,mcn 25;crt 15;sug 4;btr 3,128.24,2.35,21.32,3.46,3.6,9.04,0.72,0.62,39.01,72.32,0.07,0.02,0.62,0.08,6.57,0.0,0.45
+IC-026,Indo-Chinese And Fusion Carts,Hot and sour soup,1 bowl,250.0,0,0,cab 20;crt 15;msh 15;mcn 10;sau 10;oil 4,93.75,1.91,10.75,4.57,2.84,20.2,0.62,0.45,23.5,57.2,0.05,0.07,0.86,0.08,12.61,0.0,4.15
+IC-027,Indo-Chinese And Fusion Carts,American chopsuey,1 plate,320.0,0,0,mda 60;cab 40;crt 25;sau 40;sug 8;oil 22,498.09,7.62,63.88,22.77,4.2,51.13,1.72,0.81,34.5,98.0,0.09,0.05,1.07,0.11,26.26,0.0,8.35
+IC-028,Indo-Chinese And Fusion Carts,Chinese bhel,1 plate,180.0,0,0,mda 40;cab 30;crt 15;cap 15;sau 25;oil 16,323.75,5.25,37.2,16.53,3.11,36.7,1.2,0.57,25.05,61.36,0.07,0.04,0.77,0.1,21.06,0.0,15.25
+IC-029,Indo-Chinese And Fusion Carts,Chowmein samosa roll,1 pc,180.0,0,0,mda 70;cab 30;crt 15;oil 18;sau 10,429.95,7.99,55.83,18.7,3.5,37.75,1.55,0.77,29.7,56.8,0.09,0.03,0.91,0.07,21.06,0.0,5.65
+IC-030,Indo-Chinese And Fusion Carts,Schezwan fried rice,1 plate,320.0,0,0,ric 80;cab 25;crt 20;oil 10;gar 4;gin 3;sau 20;spo 10;cli 3;oil 6,477.51,8.02,71.2,16.82,5.51,42.54,1.38,1.26,34.75,84.22,0.06,0.07,1.7,0.2,21.35,0.0,6.91
+IC-031,Indo-Chinese And Fusion Carts,Singapore noodles (cart),1 plate,290.0,0,0,mda 70;cab 35;cap 25;oil 10;gar 4;gin 3;sau 20;spo 10;spc 3,386.51,9.16,60.56,11.06,5.06,64.79,2.36,0.97,44.95,12.14,0.11,0.05,1.19,0.17,30.32,0.0,22.91
+IC-032,Indo-Chinese And Fusion Carts,Manchurian rice combo,1 plate,380.0,0,0,ric 60;cab 50;mda 20;mcn 8;oil 10;gar 4;gin 3;sau 20;spo 10;oil 14,567.77,9.0,74.48,24.92,5.47,46.86,1.57,1.31,44.2,9.06,0.09,0.06,1.59,0.19,27.9,0.0,9.98
+IC-033,Indo-Chinese And Fusion Carts,Paneer 65 (cart),1 plate,180.0,0,0,pnr 90;rfl 12;crd 15;oil 14;spc 4,428.4,18.0,14.26,33.0,1.3,469.08,0.89,2.11,37.3,134.76,0.03,0.18,0.35,0.06,19.47,0.61,0.11
+IC-034,Indo-Chinese And Fusion Carts,Mushroom 65,1 plate,160.0,0,0,msh 110;rfl 18;mcn 8;oil 16;spc 3,275.06,5.79,23.82,17.15,4.91,25.84,1.67,1.24,36.8,1.36,0.1,0.39,3.87,0.13,16.98,0.0,1.13
+IC-035,Indo-Chinese And Fusion Carts,Dragon chicken,1 plate,200.0,0,1,chn 110;cshw 10;cap 25;mcn 12;oil 10;gar 4;gin 3;sau 20;spo 10;oil 8,481.65,25.99,16.82,34.12,3.21,34.47,2.73,2.64,85.0,24.18,0.14,0.13,7.22,0.53,19.74,0.26,17.11
+MU-001,Mumbai And Maharashtra,Vada pav,1 pc,150.0,0,0,bre 45;pot 60;bes 20;oil 10;tam 5;jag 8;crl 5;gch 2,363.19,9.22,52.75,12.42,4.96,57.7,3.38,1.29,70.2,12.64,0.15,0.06,1.56,0.22,42.67,0.0,8.57
+MU-002,Mumbai And Maharashtra,Cheese vada pav,1 pc,170.0,0,0,bre 45;pot 60;bes 20;oil 10;chz 20;tam 5;jag 8;crl 5;gch 2,425.19,13.22,53.35,17.22,4.96,177.7,3.48,1.89,75.2,52.64,0.16,0.12,1.57,0.24,44.62,0.24,8.57
+MU-003,Mumbai And Maharashtra,Butter vada pav,1 pc,160.0,0,0,bre 45;pot 60;bes 20;oil 10;btr 10;tam 5;jag 8;crl 5;gch 2,436.09,9.27,52.75,20.52,4.96,59.7,3.38,1.3,70.4,67.04,0.15,0.06,1.56,0.22,42.67,0.01,8.57
+MU-004,Mumbai And Maharashtra,Schezwan vada pav,1 pc,160.0,0,0,bre 45;pot 60;bes 20;oil 12;sau 15,351.5,8.92,45.8,14.39,4.52,37.0,2.39,1.24,54.95,3.68,0.15,0.06,1.53,0.21,40.92,0.0,7.28
+MU-005,Mumbai And Maharashtra,Samosa pav,1 pc,160.0,0,0,bre 45;mda 25;pot 45;oil 14;tam 5;jag 8;crl 5;gch 2,402.69,7.39,58.0,15.49,3.4,51.2,2.64,0.85,48.4,11.36,0.11,0.04,1.34,0.14,18.27,0.0,6.85
+MU-006,Mumbai And Maharashtra,Bhaji pav (kanda bhaji),1 plate,160.0,0,0,bre 60;onn 50;bes 30;oil 14,411.0,11.85,51.3,17.25,6.05,50.5,2.98,1.58,66.5,1.92,0.17,0.07,1.4,0.18,58.18,0.0,1.75
+MU-007,Mumbai And Maharashtra,Pav bhaji,1 plate,350.0,0,0,bre 80;pot 100;gpe 30;tom 60;onn 30;cap 20;btr 20;spc 5,485.3,11.92,65.82,19.21,9.32,99.6,3.76,1.85,87.2,138.08,0.24,0.09,2.77,0.36,54.93,0.02,36.9
+MU-008,Mumbai And Maharashtra,Cheese pav bhaji,1 plate,370.0,0,0,bre 80;pot 100;gpe 30;tom 60;onn 30;btr 20;chz 25;spc 5,559.6,16.7,66.21,25.17,8.92,247.0,3.78,2.56,90.65,185.2,0.24,0.16,2.71,0.34,53.46,0.32,24.6
+MU-009,Mumbai And Maharashtra,Paneer pav bhaji,1 plate,380.0,0,0,bre 80;pot 90;gpe 30;tom 60;pnr 40;btr 20;spc 5,566.7,18.3,62.28,27.09,8.0,277.1,3.53,2.45,86.5,192.8,0.23,0.15,2.56,0.29,52.06,0.27,22.4
+MU-010,Mumbai And Maharashtra,Jain pav bhaji (raw banana),1 plate,340.0,0,0,bre 80;ban 90;gpe 40;tom 70;cap 25;btr 20;spc 5,510.9,11.92,72.06,19.27,9.54,92.55,3.59,1.66,94.3,147.6,0.22,0.11,2.41,0.46,53.95,0.02,33.32
+MU-011,Mumbai And Maharashtra,Masala pav,2 pc,150.0,0,0,bre 80;onn 30;tom 40;cap 20;btr 15;spc 3,344.35,7.84,45.76,14.67,4.98,66.1,2.3,0.98,45.5,98.0,0.12,0.06,1.43,0.16,28.93,0.01,18.38
+MU-012,Mumbai And Maharashtra,Usal pav,1 plate,300.0,0,0,bre 80;mat 40;onn 25;oil 10;spc 4,446.4,15.13,64.8,13.17,10.82,121.75,5.24,1.74,110.75,1.92,0.24,0.08,1.7,0.16,44.23,0.0,1.11
+MU-013,Mumbai And Maharashtra,Misal pav,1 plate,350.0,0,0,bre 80;mat 40;onn 30;oil 14;spc 5;bes 8;oil 4,553.4,17.0,70.08,21.72,12.0,132.9,5.86,2.03,124.6,2.67,0.27,0.09,1.87,0.19,55.71,0.0,1.3
+MU-014,Mumbai And Maharashtra,Dahi misal pav,1 plate,420.0,0,0,bre 80;mat 40;onn 30;crd 80;oil 12;spc 4;bes 8;oil 4,582.0,19.37,72.88,22.42,11.75,238.9,5.79,2.32,131.7,24.83,0.29,0.2,1.91,0.21,59.74,0.19,1.69
+MU-015,Mumbai And Maharashtra,Kolhapuri misal pav,1 plate,350.0,0,0,bre 80;mat 40;onn 30;dco 8;oil 18;spc 7;bes 8;oil 4,648.2,17.78,71.52,30.88,13.78,146.9,6.4,2.25,136.8,3.15,0.27,0.1,1.99,0.2,56.49,0.0,1.32
+MU-016,Mumbai And Maharashtra,Puneri misal,1 plate,300.0,0,0,mat 30;poh 25;pot 25;onn 30;oil 10;spc 4;bes 8;oil 4,387.3,10.73,47.48,15.77,8.95,87.4,4.78,1.59,108.1,2.19,0.17,0.06,1.5,0.19,40.62,0.0,4.12
+MU-017,Mumbai And Maharashtra,Kat vada (street),1 plate,260.0,0,0,pot 80;bes 25;oil 20;onn 30;tom 15;gar 3;oil 6;spc 3;crl 3,413.7,7.65,31.04,27.96,5.92,51.73,2.7,1.35,67.92,13.6,0.14,0.05,1.35,0.27,50.66,0.0,12.71
+MU-018,Mumbai And Maharashtra,Keema pav,1 plate,260.0,0,1,bre 80;mut 80;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,450.45,23.77,45.97,19.09,4.82,74.54,4.39,4.16,62.17,20.02,0.18,0.19,4.74,0.33,28.87,1.54,5.44
+MU-019,Mumbai And Maharashtra,Anda pav,1 pc,140.0,0,1,bre 45;egg 50;onn 15;btr 8;spc 2,251.52,10.73,24.74,12.43,2.23,59.55,1.79,1.04,27.01,100.0,0.08,0.15,0.71,0.09,23.4,0.49,0.55
+MU-020,Mumbai And Maharashtra,Omelette pav,1 plate,220.0,0,1,bre 80;egg 100;onn 25;oil 10;gch 3,438.35,20.15,42.55,21.27,3.17,87.35,2.8,1.85,40.65,112.72,0.15,0.3,1.19,0.17,44.3,0.96,2.38
+MU-021,Mumbai And Maharashtra,Tawa pulao (Mumbai),1 plate,300.0,0,0,ric 70;pot 30;gpe 25;tom 50;cap 20;onn 30;btr 15;spc 5,442.9,9.53,68.99,13.34,7.22,62.85,2.27,1.68,57.7,106.68,0.13,0.08,2.07,0.24,34.84,0.01,26.85
+MU-022,Mumbai And Maharashtra,Mumbai sev puri,6 pc,150.0,0,0,rav 16;mda 2;oil 7;pot 50;onn 25;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,280.61,5.36,36.91,11.79,4.47,43.65,2.49,0.97,57.05,11.87,0.1,0.03,0.99,0.17,26.23,0.0,8.3
+MU-023,Mumbai And Maharashtra,Mumbai bhel puri,1 plate,150.0,0,0,kur 30;onn 30;tom 20;pot 25;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4;gnt 5,283.39,6.79,48.29,6.92,4.32,47.6,3.3,1.05,62.7,18.27,0.1,0.04,1.75,0.16,29.02,0.0,8.1
+MU-024,Mumbai And Maharashtra,Sukha bhel,1 plate,100.0,0,0,kur 35;onn 30;gnt 10;bes 8;oil 4;lem 5,263.3,7.33,38.88,8.83,3.77,24.8,2.35,1.03,48.6,0.59,0.09,0.03,1.9,0.1,24.05,0.0,2.05
+MU-025,Mumbai And Maharashtra,Pani puri (6 pieces),6 pc,180.0,0,0,rav 16;mda 2;oil 7;pot 40;chk 10;tam 6;jag 5;mnt 5,216.32,4.98,30.58,7.77,5.44,48.8,2.61,0.91,52.35,10.18,0.09,0.04,0.88,0.12,26.19,0.0,5.41
+MU-026,Mumbai And Maharashtra,Ragda pattice,1 plate,300.0,0,0,pot 100;pea 40;onn 30;oil 10;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,410.69,12.15,52.13,15.53,10.63,74.6,4.34,2.05,103.6,13.15,0.26,0.09,2.11,0.3,58.44,0.0,14.42
+MU-027,Mumbai And Maharashtra,Dahi puri,6 pc,200.0,0,0,rav 16;mda 2;oil 7;pot 40;crd 80;sug 8;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,343.05,7.31,44.17,14.52,3.67,148.98,2.39,1.15,59.7,34.27,0.12,0.14,0.91,0.16,24.57,0.19,6.67
+MU-028,Mumbai And Maharashtra,Sev dahi batata puri,1 plate,220.0,0,0,rav 16;mda 2;oil 7;pot 60;crd 80;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,325.21,7.61,39.21,14.56,4.01,150.9,2.5,1.23,64.1,34.27,0.13,0.14,1.08,0.19,26.78,0.19,8.98
+MU-029,Mumbai And Maharashtra,Ragda puri,1 plate,220.0,0,0,rav 16;mda 2;oil 7;pea 40;onn 20;tam 5;jag 8;crl 5;gch 2,303.61,10.85,44.13,8.0,9.49,63.5,3.76,1.71,82.7,12.64,0.22,0.07,1.34,0.12,37.96,0.0,2.57
+MU-030,Mumbai And Maharashtra,Bombay grilled sandwich,1 pc,220.0,0,0,bre 90;pot 50;onn 20;tom 30;kkd 30;cap 15;btr 15;crl 10,396.45,9.32,56.93,14.76,5.93,72.65,2.9,1.22,58.7,115.44,0.16,0.07,1.93,0.23,37.31,0.01,21.52
+MU-031,Mumbai And Maharashtra,Toast sandwich (masala),1 pc,180.0,0,0,bre 60;pot 60;onn 15;btr 10;crl 8,274.58,6.25,40.6,9.81,3.57,47.13,1.94,0.84,39.37,71.68,0.11,0.04,1.36,0.16,21.81,0.01,8.39
+MU-032,Mumbai And Maharashtra,Veg frankie (Mumbai),1 pc,220.0,0,0,mda 60;pot 80;onn 25;cap 10;oil 12;sau 10,398.8,8.08,61.18,12.74,3.97,29.05,1.82,1.01,43.25,3.04,0.12,0.03,1.47,0.2,23.95,0.0,16.48
+MU-033,Mumbai And Maharashtra,Chana jor garam,1 cone,50.0,0,0,chk 35;onn 10;tom 8;oil 3;lem 4,135.37,6.83,15.17,4.86,9.24,56.72,2.47,1.25,59.34,5.7,0.1,0.06,0.69,0.1,55.67,0.0,2.5
+MU-034,Mumbai And Maharashtra,Bombay halwa,1 pc,40.0,0,0,mcn 8;sug 22;ghe 6;cshw 3,186.38,1.27,27.92,7.65,1.08,1.96,0.4,0.34,20.6,34.24,0.03,0.01,0.21,0.03,1.84,0.0,0.0
+MU-035,Mumbai And Maharashtra,Sabudana vada with chutney,2 pc,130.0,0,0,sab 35;pot 40;gnt 15;oil 12;crd 20,349.25,4.84,39.8,18.85,2.42,43.6,1.23,0.76,39.25,5.6,0.08,0.04,1.76,0.11,14.24,0.05,4.7
+MU-036,Mumbai And Maharashtra,Farali misal,1 plate,260.0,0,0,sab 30;pot 80;gnt 25;crd 40;oil 14,442.1,8.42,43.95,25.62,4.11,80.5,1.76,1.31,68.3,11.2,0.14,0.08,3.05,0.2,25.55,0.1,9.4
+MU-037,Mumbai And Maharashtra,Thalipeeth (stall),1 pc,120.0,0,0,jow 20;wht 10;bes 10;onn 20;oil 9;spc 2,232.4,5.68,28.16,10.28,5.18,30.3,2.14,1.13,60.9,1.52,0.12,0.06,0.83,0.12,23.98,0.0,0.72
+MU-038,Mumbai And Maharashtra,Kothimbir vadi,4 pc,100.0,0,0,bes 35;crl 35;ses 3;oil 10;spc 2,251.59,9.45,21.05,13.66,6.15,116.6,4.53,1.55,84.0,78.34,0.14,0.07,0.97,0.16,59.48,0.0,4.22
+MU-039,Mumbai And Maharashtra,Bombil fry (beach stall),2 pc,100.0,0,1,bom 100;rav 10;oil 14;spc 3,238.3,12.47,8.0,16.87,1.72,141.0,1.75,0.89,40.5,16.72,0.05,0.08,1.49,0.1,7.21,1.2,0.03
+MU-040,Mumbai And Maharashtra,Prawn koliwada,1 plate,130.0,0,1,prw 90;bes 15;rfl 8;oil 15;spc 3,308.9,21.18,16.59,17.07,2.45,107.22,3.14,1.98,65.0,16.08,0.07,0.06,2.35,0.13,26.16,1.08,0.03
+MU-041,Mumbai And Maharashtra,Fish koliwada,1 plate,130.0,0,1,rws 90;bes 15;rfl 8;oil 15;spc 3,326.9,22.08,15.69,18.87,2.45,71.22,2.24,1.26,56.0,23.28,0.09,0.1,4.27,0.35,26.16,2.16,0.03
+MU-042,Mumbai And Maharashtra,"Modak, fried",2 pc,90.0,0,0,wht 25;coc 25;jag 22;oil 10,349.91,4.0,36.27,20.67,5.35,31.75,2.34,1.08,67.8,0.2,0.09,0.04,0.75,0.09,9.49,0.0,0.25
+MU-043,Mumbai And Maharashtra,Batata bhajiya with pav,1 plate,180.0,0,0,bre 60;pot 60;bes 30;oil 14,429.0,12.0,55.5,17.27,5.82,45.0,3.09,1.62,70.2,1.92,0.19,0.07,1.78,0.24,55.38,0.0,6.9
+MU-044,Mumbai And Maharashtra,Mirchi pav,1 pc,110.0,0,0,bre 45;gch 25;bes 18;oil 9,271.35,8.0,33.65,11.29,4.4,32.0,2.1,1.0,44.4,7.15,0.12,0.06,1.09,0.15,35.59,0.0,12.5
+MU-045,Mumbai And Maharashtra,Moong bhajiya (stall),1 plate,120.0,0,0,mng 45;oil 15;gch 4,283.5,10.9,23.6,15.61,4.43,20.15,1.8,1.14,57.45,2.76,0.14,0.06,0.84,0.12,41.73,0.0,2.0
+MU-046,Mumbai And Maharashtra,Kanda poha (stall),1 plate,180.0,0,0,poh 60;onn 40;gnt 12;oil 9;spc 2;bes 8;oil 4,446.6,9.78,57.28,19.18,5.65,43.68,4.05,1.68,98.6,0.99,0.13,0.06,2.84,0.19,29.51,0.0,1.42
+MU-047,Mumbai And Maharashtra,Upma (Mumbai stall),1 plate,180.0,0,0,rav 50;onn 30;gnt 6;oil 9,293.1,7.57,37.9,11.81,6.22,25.14,1.85,1.31,56.5,0.0,0.14,0.03,1.32,0.08,17.29,0.0,1.05
+MU-048,Mumbai And Maharashtra,Sheera (stall),1 plate,130.0,0,0,rav 40;sug 32;ghe 15,395.56,4.56,59.04,15.28,3.88,12.32,1.23,0.8,32.0,84.0,0.09,0.01,0.54,0.04,6.5,0.0,0.0
+MU-049,Mumbai And Maharashtra,Tari pohe (Nagpur),1 plate,300.0,0,0,poh 55;chk 20;onn 30;oil 16;spc 5,425.5,8.83,55.13,18.18,8.93,77.9,4.73,1.72,99.7,2.96,0.11,0.08,1.87,0.17,40.14,0.0,1.3
+MU-050,Mumbai And Maharashtra,Sambar vada pav (Pune),1 plate,250.0,0,0,bre 45;pot 60;bes 20;tur 15;oil 14,404.15,11.95,50.75,16.59,5.72,54.85,2.85,1.59,70.4,1.64,0.19,0.06,1.72,0.23,62.37,0.0,6.9
+MU-051,Mumbai And Maharashtra,Kharvas (stall),1 pc,90.0,0,0,bmk 100;jag 22,184.66,4.1,23.7,8.04,0.0,172.0,1.21,0.59,39.3,56.0,0.04,0.18,0.18,0.08,5.92,0.36,0.5
+MU-052,Mumbai And Maharashtra,Piyush (shrikhand drink),1 glass,250.0,0,0,crd 120;but 100;sug 25,202.9,5.22,31.68,5.7,0.0,228.25,0.14,0.68,20.4,45.6,0.05,0.23,0.19,0.05,8.84,0.41,0.6
+NE-001,Northeast India,Veg momos (steamed),6 pc,180.0,0,0,mda 50;cab 60;crt 20;onn 15;oil 6,257.0,6.44,41.54,6.59,4.25,52.85,1.34,0.69,30.45,74.4,0.08,0.04,0.77,0.1,30.39,0.0,11.03
+NE-002,Northeast India,Chicken momos (steamed),6 pc,180.0,0,1,mda 50;chn 60;onn 20;oil 5,332.6,17.5,38.92,11.44,1.9,23.0,1.72,1.43,33.2,7.2,0.09,0.07,4.13,0.23,13.39,0.14,0.7
+NE-003,Northeast India,Mutton momos,6 pc,180.0,0,1,mda 50;mut 55;onn 20;oil 5,335.1,16.5,38.92,12.04,1.9,21.2,2.38,2.73,30.9,2.2,0.1,0.11,2.9,0.17,13.13,1.06,0.7
+NE-004,Northeast India,Paneer momos,6 pc,180.0,0,0,mda 50;pnr 50;onn 20;oil 5,363.1,14.5,40.42,15.44,1.9,249.6,1.1,1.53,31.3,72.0,0.07,0.1,0.6,0.06,20.02,0.32,0.7
+NE-005,Northeast India,Fried veg momos,6 pc,170.0,0,0,mda 50;cab 50;crt 15;oil 18,353.95,6.04,39.49,18.52,3.4,42.15,1.19,0.6,25.2,56.0,0.07,0.03,0.69,0.07,23.79,0.0,8.7
+NE-006,Northeast India,Fried chicken momos,6 pc,170.0,0,1,mda 50;chn 55;oil 18,431.5,16.2,37.0,23.9,1.4,17.7,1.56,1.27,28.2,6.6,0.09,0.06,3.78,0.2,9.36,0.13,0.0
+NE-007,Northeast India,Jhol momo,1 bowl,300.0,0,1,mda 50;chn 55;tom 60;ses 5;oil 8;spc 3,388.5,18.15,40.68,16.53,4.02,101.1,3.0,1.88,62.0,26.56,0.13,0.08,4.31,0.26,22.62,0.13,7.53
+NE-008,Northeast India,Veg thukpa,1 bowl,350.0,0,0,mda 50;cab 30;crt 25;frb 20;onn 20;oil 8,277.25,6.64,41.83,8.63,4.54,50.45,1.51,0.74,35.4,93.44,0.09,0.05,0.82,0.1,30.94,0.0,8.4
+NE-009,Northeast India,Chicken thukpa,1 bowl,350.0,0,1,mda 50;chn 50;cab 20;crt 15;oil 8,342.35,15.61,38.5,13.5,2.56,33.55,1.67,1.28,32.7,60.8,0.09,0.07,3.59,0.21,17.42,0.12,3.75
+NE-010,Northeast India,Egg thukpa,1 bowl,350.0,0,1,mda 50;egg 50;cab 25;crt 15;oil 8,325.95,12.34,38.67,13.1,2.7,53.65,1.69,1.09,26.95,111.0,0.09,0.15,0.67,0.09,29.32,0.48,4.58
+NE-011,Northeast India,Sha phaley (fried meat bread),1 pc,140.0,0,1,mda 55;mut 40;onn 20;oil 14,405.2,14.02,42.62,19.28,2.04,20.4,2.09,2.18,29.1,1.6,0.1,0.09,2.31,0.13,13.0,0.77,0.7
+NE-012,Northeast India,Laphing (cold mung noodle),1 plate,220.0,0,0,mcn 35;oil 10;spc 4;gar 4;sau 8,234.66,3.88,27.34,11.76,5.5,29.55,1.58,0.98,62.95,5.04,0.1,0.04,0.97,0.14,7.03,0.0,0.5
+NE-013,Northeast India,Assamese pitha (til),2 pc,80.0,0,0,rfl 30;ses 12;jag 18,231.0,5.18,39.9,5.38,2.79,164.7,2.87,1.34,72.6,0.1,0.06,0.03,0.94,0.12,11.51,0.0,0.0
+NE-014,Northeast India,Narikol laru,2 pc,50.0,0,0,coc 30;sug 18,194.34,1.14,19.8,12.3,3.0,2.58,0.38,0.33,13.5,0.0,0.01,0.01,0.18,0.01,4.88,0.0,0.3
+NE-015,Northeast India,Manipuri singju,1 plate,150.0,0,0,cab 60;lot 20;chk 10;ses 4;cli 2,79.02,4.25,9.33,2.43,6.36,102.6,1.86,0.89,47.8,6.51,0.07,0.06,0.69,0.12,38.09,0.0,12.8
+NE-016,Northeast India,Black rice kheer (chak-hao),1 bowl,150.0,0,0,brc 25;mlk 120;sug 12,223.86,6.26,36.64,5.46,1.1,144.47,0.38,0.8,36.9,48.0,0.1,0.2,0.82,0.12,8.19,0.43,0.6
+NE-017,Northeast India,Chicken bamboo shoot skewer,1 plate,140.0,0,1,chn 100;yam 20;oil 8;spc 3,267.0,20.83,4.4,18.32,1.55,40.0,1.81,1.71,37.5,13.2,0.07,0.1,6.15,0.34,8.84,0.24,0.93
+NE-018,Northeast India,Sel roti,2 pc,90.0,0,0,rfl 35;sug 12;ghe 4;oil 12,316.01,2.62,39.24,16.21,0.88,3.27,0.29,0.39,8.75,22.4,0.02,0.01,0.48,0.03,1.82,0.0,0.0
+NE-019,Northeast India,Aloo dum (Darjeeling),1 plate,180.0,0,0,pot 150;oil 12;cli 3;ses 3,235.44,3.29,23.7,13.77,3.96,54.6,1.56,0.89,48.6,4.82,0.09,0.03,1.59,0.28,19.5,0.0,17.7
+NE-020,Northeast India,Wai wai sadeko,1 plate,150.0,0,0,mda 45;oil 10;onn 30;tom 30;gnt 10,321.1,7.77,38.87,14.51,3.56,24.0,1.42,0.91,41.1,9.6,0.1,0.03,1.6,0.08,21.84,0.0,4.8
+NI-001,"Delhi, Punjab And Uttar Pradesh",Aloo samosa,1 pc,100.0,0,0,mda 30;pot 50;gpe 10;oil 15;spc 2,289.7,4.81,31.7,15.55,2.79,25.9,1.3,0.65,29.0,2.48,0.08,0.02,0.9,0.1,13.58,0.0,7.27
+NI-002,"Delhi, Punjab And Uttar Pradesh",Paneer samosa,1 pc,100.0,0,0,mda 30;pnr 35;onn 10;oil 15,338.15,9.57,24.21,22.26,1.09,172.8,0.66,1.01,19.65,50.4,0.04,0.07,0.36,0.03,12.61,0.22,0.35
+NI-003,"Delhi, Punjab And Uttar Pradesh",Keema samosa,1 pc,90.0,0,1,mda 28;mut 35;onn 10;oil 14,295.86,10.06,21.68,18.44,1.03,12.1,1.43,1.69,18.0,1.4,0.06,0.07,1.8,0.1,7.34,0.67,0.35
+NI-004,"Delhi, Punjab And Uttar Pradesh",Noodle samosa,1 pc,90.0,0,0,mda 40;cab 15;crt 10;sau 6;oil 15,288.4,4.55,31.98,15.4,2.0,21.1,0.89,0.44,16.95,37.56,0.05,0.02,0.52,0.04,11.64,0.0,2.92
+NI-005,"Delhi, Punjab And Uttar Pradesh",Mini samosa,4 pc,100.0,0,0,mda 38;pot 40;oil 18,323.76,4.55,34.12,18.38,1.74,11.6,0.92,0.5,20.2,0.0,0.06,0.01,0.73,0.08,9.36,0.0,4.6
+NI-006,"Delhi, Punjab And Uttar Pradesh",Samosa chaat,1 plate,250.0,0,0,mda 30;pot 50;chk 20;crd 60;oil 15;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,480.49,11.69,54.65,22.98,8.07,152.7,3.81,1.72,87.1,30.43,0.17,0.15,1.41,0.21,55.58,0.14,7.92
+NI-007,"Delhi, Punjab And Uttar Pradesh",Chole samosa,1 plate,300.0,0,0,mda 60;pot 90;chk 30;oil 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,728.75,14.6,75.72,39.68,13.13,98.94,4.61,2.24,106.37,19.46,0.22,0.09,2.23,0.32,74.3,0.0,16.09
+NI-008,"Delhi, Punjab And Uttar Pradesh",Aloo tikki chaat,1 plate,220.0,0,0,pot 130;pea 15;crd 40;oil 14;tam 5;jag 8;crl 5;gch 2,333.74,6.71,38.7,16.02,5.34,103.95,2.69,1.22,68.9,23.04,0.15,0.1,1.61,0.27,29.9,0.1,16.9
+NI-009,"Delhi, Punjab And Uttar Pradesh",Matar kulcha (Delhi),1 plate,250.0,0,0,mda 60;pea 40;onn 25;tom 20;btr 8;spc 3;lem 5,422.52,15.2,68.41,8.18,10.33,70.65,3.79,1.98,81.51,52.0,0.25,0.08,1.76,0.13,44.82,0.01,4.61
+NI-010,"Delhi, Punjab And Uttar Pradesh",Chole bhature,1 plate,350.0,0,0,mda 90;chk 45;crd 25;oil 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,829.9,19.97,91.34,41.38,16.19,153.44,5.65,2.76,122.57,27.78,0.26,0.15,2.06,0.23,91.98,0.06,6.01
+NI-011,"Delhi, Punjab And Uttar Pradesh",Chole kulche,1 plate,300.0,0,0,mda 80;chk 40;btr 10;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,567.75,17.26,80.97,18.27,14.66,110.94,5.11,2.41,108.77,74.74,0.23,0.11,1.85,0.2,81.91,0.01,5.84
+NI-012,"Delhi, Punjab And Uttar Pradesh",Bedmi puri with aloo sabzi,1 plate,300.0,0,0,wht 60;urd 15;pot 90;tom 30;oil 24;spc 4,540.45,11.87,62.14,25.82,11.63,64.8,4.42,2.7,135.7,11.28,0.29,0.12,2.45,0.33,38.94,0.0,14.14
+NI-013,"Delhi, Punjab And Uttar Pradesh",Nagori halwa puri,1 plate,220.0,0,0,wht 30;rav 25;mda 15;sug 25;ghe 18;oil 12,601.55,7.59,72.18,30.75,6.26,20.05,2.27,1.49,62.0,101.04,0.17,0.05,1.1,0.09,11.67,0.0,0.0
+NI-014,"Delhi, Punjab And Uttar Pradesh",Puri sabzi (stall),1 plate,300.0,0,0,wht 60;pot 110;tom 30;oil 24;spc 3,500.3,8.61,57.09,25.51,9.97,50.3,3.69,2.3,110.6,10.8,0.26,0.1,2.36,0.32,28.34,0.0,16.43
+NI-015,"Delhi, Punjab And Uttar Pradesh",Aloo poori with halwa,1 plate,320.0,0,0,wht 50;pot 80;rav 25;sug 22;ghe 10;oil 20,656.81,9.35,82.89,31.09,9.48,31.22,3.3,2.25,100.1,56.4,0.25,0.08,2.04,0.25,22.33,0.0,9.2
+NI-016,"Delhi, Punjab And Uttar Pradesh",Ram ladoo (moong fritters),6 pc,150.0,0,0,mng 40;chd 10;rad 30;oil 15;tam 5;jag 8;crl 5;gch 2,352.59,12.51,37.55,16.15,6.62,54.5,3.42,1.51,88.3,13.2,0.16,0.08,1.08,0.17,59.93,0.0,4.72
+NI-017,"Delhi, Punjab And Uttar Pradesh",Dahi bhalla (stall),1 plate,220.0,0,0,urd 35;crd 130;oil 12;sug 8;tam 5;jag 8;crl 5;gch 2,384.48,12.6,41.26,17.22,4.68,230.28,2.89,1.66,96.1,48.32,0.13,0.25,0.78,0.15,39.07,0.31,2.33
+NI-018,"Delhi, Punjab And Uttar Pradesh",Papdi chaat,1 plate,220.0,0,0,mda 25;pot 50;chk 20;crd 70;oil 12;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,442.09,11.48,51.35,20.29,7.93,165.7,3.73,1.72,86.8,33.23,0.16,0.16,1.36,0.21,55.45,0.17,7.97
+NI-019,"Delhi, Punjab And Uttar Pradesh",Aloo chaat (fried),1 plate,180.0,0,0,pot 150;oil 14;spc 3;tam 5;jag 8;crl 5;gch 2,284.69,3.1,33.95,14.68,3.88,56.7,2.46,0.78,58.0,12.08,0.09,0.03,1.48,0.27,19.7,0.0,18.96
+NI-020,"Delhi, Punjab And Uttar Pradesh",Fruit kulla chaat,1 plate,150.0,0,0,pot 60;chk 20;pom 20;lem 8;spc 2,119.28,5.2,20.14,1.45,7.63,52.6,2.1,1.05,53.8,2.37,0.1,0.05,0.98,0.17,40.56,0.0,10.02
+NI-021,"Delhi, Punjab And Uttar Pradesh",Kanji vada,1 glass,250.0,0,0,mng 20;oil 6;spc 4,131.2,5.24,12.0,6.66,2.88,32.6,1.38,0.62,35.0,1.76,0.07,0.03,0.46,0.06,18.72,0.0,0.04
+NI-022,"Delhi, Punjab And Uttar Pradesh",Palak patta chaat,1 plate,150.0,0,0,spn 30;bes 20;crd 60;oil 14;tam 5;jag 8;crl 5;gch 2,289.09,7.21,24.25,17.45,3.3,142.3,3.17,1.08,76.5,94.24,0.09,0.14,0.65,0.14,59.54,0.14,6.47
+NI-023,"Delhi, Punjab And Uttar Pradesh",Tokri chaat,1 plate,280.0,0,0,pot 90;chk 20;urd 15;crd 80;oil 18;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,493.44,13.24,46.9,26.77,9.67,189.2,4.23,2.14,116.3,36.27,0.19,0.2,1.69,0.3,69.81,0.19,12.62
+NI-024,"Delhi, Punjab And Uttar Pradesh",Matar chaat (Banarasi),1 plate,220.0,0,0,pea 50;tom 30;ghe 8;spc 3;lem 5,246.6,10.63,26.84,9.38,9.89,59.7,3.14,1.66,71.9,56.8,0.22,0.08,1.36,0.11,40.95,0.0,5.03
+NI-025,"Delhi, Punjab And Uttar Pradesh",Tamatar chaat (Banarasi),1 plate,220.0,0,0,tom 120;pot 60;ghe 10;sug 8;spc 4;bes 8;oil 4,266.64,4.1,26.92,15.32,4.86,44.88,1.89,0.84,49.2,95.87,0.1,0.04,1.26,0.2,35.49,0.0,21.94
+NI-026,"Delhi, Punjab And Uttar Pradesh",Kachori with aloo sabzi,2 pc,280.0,0,0,mda 50;urd 15;pot 90;tom 20;oil 28;spc 4,558.35,10.62,60.41,29.29,6.02,55.3,2.83,1.42,74.4,7.6,0.15,0.06,1.69,0.22,32.63,0.0,12.89
+NI-027,"Delhi, Punjab And Uttar Pradesh",Khasta kachori,1 pc,60.0,0,0,mda 25;urd 8;oil 14;spc 1,244.28,4.55,22.98,14.44,1.89,16.6,0.98,0.49,24.4,0.37,0.05,0.02,0.4,0.03,10.14,0.0,0.01
+NI-028,"Delhi, Punjab And Uttar Pradesh",Basket chaat (Lucknow),1 plate,280.0,0,0,pot 100;pea 20;urd 15;crd 70;oil 20;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,517.84,13.32,49.9,27.8,8.24,161.2,3.94,2.06,109.3,32.35,0.22,0.18,1.87,0.3,54.8,0.17,13.62
+NI-029,"Delhi, Punjab And Uttar Pradesh",Matar tikki,2 pc,150.0,0,0,pot 90;pea 35;oil 14;spc 3,308.25,8.68,31.85,15.15,8.23,53.25,2.78,1.5,69.3,1.84,0.2,0.06,1.64,0.21,35.36,0.0,10.55
+NI-030,"Delhi, Punjab And Uttar Pradesh",Aloo bun tikki,1 pc,160.0,0,0,bre 60;pot 70;onn 15;btr 8;tam 5;jag 8;crl 5;gch 2,309.21,6.63,52.19,8.22,3.95,59.75,2.68,0.92,53.91,54.88,0.12,0.04,1.53,0.2,23.04,0.01,10.25
+NI-031,"Delhi, Punjab And Uttar Pradesh",Bun kebab (veg),1 pc,170.0,0,0,bre 60;pot 40;chd 20;onn 15;oil 9,332.0,9.92,46.84,11.67,5.86,40.65,2.6,1.36,61.65,0.48,0.15,0.06,1.47,0.19,46.9,0.0,5.22
+NI-032,"Delhi, Punjab And Uttar Pradesh",Bread pakora (paneer stuffed),1 pc,150.0,0,0,bre 40;pot 40;pnr 20;bes 25;oil 16,417.5,12.65,40.35,22.45,4.38,126.5,2.38,1.63,58.3,30.4,0.14,0.09,1.29,0.18,47.32,0.13,4.6
+NI-033,"Delhi, Punjab And Uttar Pradesh",Aloo pakora plate,1 plate,150.0,0,0,pot 90;bes 40;oil 18,373.0,9.75,35.5,20.38,5.53,29.0,2.74,1.56,71.8,2.56,0.17,0.06,1.45,0.27,61.95,0.0,10.35
+NI-034,"Delhi, Punjab And Uttar Pradesh",Mixed veg pakora,1 plate,150.0,0,0,onn 30;pot 40;clf 30;bes 45;oil 18,377.8,11.16,34.23,20.73,7.04,41.2,3.17,1.75,78.7,3.36,0.17,0.08,1.31,0.28,77.55,0.0,12.7
+NI-035,"Delhi, Punjab And Uttar Pradesh",Paneer pakora (stall),1 plate,150.0,0,0,pnr 80;bes 35;oil 16,485.5,21.75,21.65,33.92,3.5,393.5,2.08,2.65,65.5,117.44,0.12,0.18,0.66,0.14,61.1,0.51,0.0
+NI-036,"Delhi, Punjab And Uttar Pradesh",Gobhi pakora (stall),1 plate,150.0,0,0,clf 100;bes 40;oil 18,333.0,10.6,24.0,20.6,7.7,46.0,3.2,1.6,71.0,4.16,0.15,0.11,1.1,0.29,81.9,0.0,23.5
+NI-037,"Delhi, Punjab And Uttar Pradesh",Soya chaap tandoori,1 plate,150.0,0,0,sch 30;wht 20;crd 30;btr 8;spc 4,256.42,19.13,25.5,8.38,7.18,178.8,4.45,2.32,113.76,53.04,0.21,0.15,1.3,0.18,54.6,0.08,0.19
+NI-038,"Delhi, Punjab And Uttar Pradesh",Malai soya chaap,1 plate,160.0,0,0,sch 30;wht 20;crm 30;crd 20;spc 2,275.9,19.31,25.2,10.65,6.68,175.2,4.17,2.3,109.8,78.24,0.21,0.16,1.27,0.18,54.6,0.1,0.12
+NI-039,"Delhi, Punjab And Uttar Pradesh",Tandoori paneer tikka (stall),1 plate,160.0,0,0,pnr 100;crd 30;cap 25;onn 25;oil 6;spc 4,365.6,20.02,8.65,27.55,2.12,545.0,1.08,2.39,46.85,156.96,0.05,0.23,0.38,0.13,31.17,0.71,16.44
+NI-040,"Delhi, Punjab And Uttar Pradesh",Malai paneer tikka,1 plate,160.0,0,0,pnr 100;crm 25;crd 20;cap 20;oil 4,391.6,19.46,4.91,32.49,0.4,520.6,0.34,2.2,32.2,212.48,0.03,0.23,0.21,0.09,25.09,0.73,12.4
+NI-041,"Delhi, Punjab And Uttar Pradesh",Tandoori mushroom,1 plate,160.0,0,0,msh 130;crd 30;oil 8;spc 4,139.0,5.4,6.7,9.97,4.25,72.5,1.67,1.15,29.2,9.36,0.09,0.49,4.11,0.12,18.98,0.07,1.49
+NI-042,"Delhi, Punjab And Uttar Pradesh",Tandoori momos,6 pc,200.0,0,0,mda 55;cab 40;crt 15;crd 25;oil 10;spc 4,324.85,7.63,45.46,11.83,4.26,96.95,1.86,0.84,38.2,63.56,0.09,0.07,0.84,0.08,23.27,0.06,7.21
+NI-043,"Delhi, Punjab And Uttar Pradesh",Paneer kulcha (stall),1 pc,180.0,0,0,mda 70;pnr 45;onn 15;btr 12,460.33,15.66,54.59,19.31,2.33,231.35,1.43,1.6,35.34,130.08,0.09,0.1,0.79,0.06,20.7,0.3,0.53
+NI-044,"Delhi, Punjab And Uttar Pradesh",Amritsari aloo kulcha with chole,1 plate,350.0,0,0,mda 70;pot 60;chk 30;btr 15;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,582.3,15.27,78.62,21.85,12.9,100.94,4.61,2.22,103.07,101.06,0.22,0.09,2.08,0.27,72.29,0.01,12.63
+NI-045,"Delhi, Punjab And Uttar Pradesh",Stuffed paratha with butter (dhaba),1 pc,170.0,0,0,wht 60;pot 60;onn 15;btr 15;ghe 5,395.55,7.56,48.84,18.2,8.23,31.05,2.89,2.02,91.35,110.08,0.22,0.08,1.77,0.23,20.77,0.01,7.43
+NI-046,"Delhi, Punjab And Uttar Pradesh",Paneer paratha with curd (dhaba),1 plate,270.0,0,0,wht 60;pnr 50;crd 100;ghe 10,476.5,18.46,43.9,24.4,6.84,393.6,2.66,3.11,99.5,156.48,0.23,0.3,1.35,0.17,26.26,0.56,0.5
+NI-047,"Delhi, Punjab And Uttar Pradesh",Rajma chawal (stall),1 plate,350.0,0,0,raj 40;ric 70;oil 12;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,575.65,14.9,80.17,20.36,11.18,88.94,3.84,2.28,97.87,16.82,0.16,0.1,2.01,0.24,99.0,0.0,6.04
+NI-048,"Delhi, Punjab And Uttar Pradesh",Kadhi chawal (stall),1 plate,350.0,0,0,crd 80;bes 20;oil 14;spc 4;ric 70,510.8,12.65,70.4,18.65,4.96,151.6,2.27,1.88,58.9,24.64,0.12,0.17,1.52,0.17,34.77,0.19,0.44
+NI-049,"Delhi, Punjab And Uttar Pradesh",Chole chawal (stall),1 plate,350.0,0,0,chk 45;ric 70;oil 8;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,548.8,15.37,78.34,18.14,15.63,106.04,4.5,2.69,105.87,20.78,0.18,0.12,2.13,0.25,83.08,0.0,5.89
+NI-050,"Delhi, Punjab And Uttar Pradesh",Dal makhani with rice (stall),1 plate,350.0,0,0,urd 30;raj 8;btr 12;crm 15;ric 70;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,606.43,15.84,80.24,22.83,9.25,84.02,3.34,2.34,102.11,118.58,0.14,0.12,1.94,0.24,58.18,0.03,5.56
+NI-051,"Delhi, Punjab And Uttar Pradesh",Sattu paratha with chokha,1 plate,260.0,0,0,wht 60;chk 25;pot 60;brn 40;oil 14;onn 20,451.35,12.86,60.59,16.45,16.21,73.9,4.78,2.96,138.0,3.96,0.31,0.16,2.44,0.32,68.19,0.0,8.25
+NI-052,"Delhi, Punjab And Uttar Pradesh",Moong dal chilla with paneer (stall),1 plate,180.0,0,0,mng 50;pnr 30;oil 12;tam 5;jag 8;crl 5;gch 2,395.19,17.92,37.15,18.72,5.29,186.2,3.12,1.94,87.5,56.56,0.16,0.12,1.05,0.16,54.08,0.19,1.67
+NI-053,"Delhi, Punjab And Uttar Pradesh",Moonglet (moong dal omelette),1 plate,200.0,0,0,mng 55;onn 30;tom 20;btr 15;spc 3,316.25,14.23,33.34,13.29,7.01,53.35,2.83,1.64,84.85,90.92,0.18,0.08,1.22,0.17,59.08,0.01,3.58
+NI-054,"Delhi, Punjab And Uttar Pradesh",Kulle chaat (potato cups),1 plate,150.0,0,0,pot 110;chk 15;pom 15;lem 8;spc 2,137.18,4.94,25.11,1.29,7.0,49.55,2.05,1.06,56.1,1.93,0.11,0.04,1.31,0.23,37.8,0.0,15.39
+NI-055,"Delhi, Punjab And Uttar Pradesh",Sweet potato chaat (Delhi),1 plate,150.0,0,0,spt 140;lem 10;spc 3,163.8,2.22,35.1,0.81,6.61,58.8,1.18,0.52,44.9,12.08,0.07,0.04,0.93,0.24,13.78,0.0,10.43
+NI-056,"Delhi, Punjab And Uttar Pradesh",Lachha tokri chaat,1 plate,230.0,0,0,pot 100;crd 60;oil 22;chk 15;tam 5;jag 8;crl 5;gch 2,392.94,6.7,33.58,25.14,6.04,140.2,2.79,1.24,70.7,29.48,0.12,0.13,1.3,0.24,39.33,0.14,13.62
+NI-057,"Delhi, Punjab And Uttar Pradesh",Paneer kathi roll (Delhi),1 pc,230.0,0,0,wht 55;pnr 70;onn 30;cap 20;oil 15,514.1,19.1,40.54,29.92,7.42,355.55,2.65,3.13,94.75,104.12,0.2,0.2,1.34,0.2,33.57,0.45,13.35
+NI-058,"Delhi, Punjab And Uttar Pradesh",Chaap rumali roll,1 pc,220.0,0,0,mda 55;sch 30;onn 25;may 15;oil 10,502.6,21.84,53.45,21.89,6.06,123.25,4.16,2.12,96.55,8.4,0.21,0.1,1.39,0.16,61.1,0.02,0.88
+NI-059,"Delhi, Punjab And Uttar Pradesh",Banarasi kachori sabzi,1 plate,280.0,0,0,wht 50;urd 12;pot 90;oil 24;spc 4,491.92,9.85,53.22,25.53,9.63,56.9,3.75,2.27,113.9,1.55,0.24,0.1,2.07,0.28,30.03,0.0,10.39
+NI-060,"Delhi, Punjab And Uttar Pradesh",Malaiyo,1 bowl,80.0,0,0,mlk 100;crm 20;sug 12;alm 2,192.94,4.17,17.6,11.66,0.26,138.68,0.22,0.53,19.96,88.0,0.04,0.18,0.14,0.04,6.24,0.39,0.5
+RM-001,Rajasthan And Madhya Pradesh,Pyaz kachori (Jodhpur),1 pc,110.0,0,0,mda 40;onn 45;bes 6;oil 18;spc 2,352.6,6.31,38.02,18.94,3.35,33.35,1.57,0.78,33.35,0.86,0.08,0.03,0.68,0.08,21.74,0.0,1.59
+RM-002,Rajasthan And Madhya Pradesh,Dal kachori (stall),1 pc,80.0,0,0,mda 30;mng 15;oil 16;spc 2,304.5,6.94,30.8,16.63,2.75,24.45,1.43,0.71,32.75,1.08,0.08,0.03,0.62,0.05,17.81,0.0,0.02
+RM-003,Rajasthan And Madhya Pradesh,Mawa kachori (stall),1 pc,100.0,0,0,mda 30;kho 25;sug 25;ghe 15,427.6,7.12,52.08,20.99,0.84,206.25,0.69,1.02,16.5,114.0,0.04,0.07,0.37,0.02,5.53,0.1,0.0
+RM-004,Rajasthan And Madhya Pradesh,Hing kachori with kadhi,1 plate,260.0,0,0,mda 40;urd 12;oil 22;crd 50;bes 10;spc 3,456.72,10.9,44.42,25.12,4.27,109.4,2.33,1.31,60.1,15.55,0.12,0.12,0.88,0.1,31.33,0.12,0.28
+RM-005,Rajasthan And Madhya Pradesh,Raj kachori (stall),1 pc,250.0,0,0,rav 25;mng 10;pot 50;crd 80;oil 16;tam 5;jag 8;crl 5;gch 2;bes 8;oil 4,454.74,10.68,47.55,23.72,5.6,156.5,3.07,1.6,81.0,34.67,0.17,0.15,1.28,0.2,35.98,0.19,7.83
+RM-006,Rajasthan And Madhya Pradesh,Mirchi bada (Jodhpuri),1 pc,120.0,0,0,gch 40;pot 45;bes 25;oil 15,277.0,6.92,22.5,16.75,5.27,25.0,2.12,1.09,54.4,11.2,0.13,0.07,1.15,0.25,45.27,0.0,25.18
+RM-007,Rajasthan And Madhya Pradesh,Kota kachori (stall),1 pc,90.0,0,0,mda 30;urd 14;oil 18;spc 3,324.34,6.67,30.54,18.78,3.23,33.8,1.65,0.78,41.7,0.94,0.07,0.04,0.6,0.05,16.12,0.0,0.03
+RM-008,Rajasthan And Madhya Pradesh,Kabuli samosa chaat,1 plate,260.0,0,0,mda 30;pot 50;chk 25;oil 16;crd 50;tam 5;jag 8;crl 5;gch 2,432.04,10.64,51.83,19.44,8.52,142.2,3.7,1.61,83.5,27.56,0.15,0.13,1.35,0.19,52.13,0.12,7.92
+RM-009,Rajasthan And Madhya Pradesh,Indori poha,1 plate,200.0,0,0,poh 65;onn 20;sug 6;oil 8;bes 8;oil 4;pom 10,406.68,6.92,63.44,13.21,4.03,22.76,3.5,1.26,74.1,0.51,0.08,0.05,1.76,0.15,20.44,0.0,1.35
+RM-010,Rajasthan And Madhya Pradesh,Poha jalebi (Indore),1 plate,260.0,0,0,poh 60;oil 10;mda 20;sug 30;ghe 8;bes 8;oil 4,629.8,8.2,95.25,23.26,3.46,20.3,3.53,1.26,70.4,45.31,0.09,0.05,1.77,0.13,17.29,0.0,0.0
+RM-011,Rajasthan And Madhya Pradesh,Usal poha (Indore),1 plate,280.0,0,0,poh 50;mat 25;onn 25;oil 12;bes 8;oil 4,445.35,10.71,58.3,17.49,7.42,57.25,4.74,1.59,105.15,1.11,0.15,0.06,1.71,0.17,34.94,0.0,1.0
+RM-012,Rajasthan And Madhya Pradesh,Bhutte ka kees (Indore),1 plate,180.0,0,0,mcn 55;mlk 70;ghe 8;spc 3,320.2,7.48,41.0,13.4,7.35,105.55,1.9,1.64,95.65,77.92,0.17,0.15,1.4,0.18,13.33,0.25,0.38
+RM-013,Rajasthan And Madhya Pradesh,Garadu chaat,1 plate,150.0,0,0,yam 140;oil 15;spc 3;lem 8,258.88,3.89,23.84,15.51,6.56,76.4,1.59,0.94,50.3,4.21,0.08,0.05,0.92,0.12,23.66,0.0,7.93
+RM-014,Rajasthan And Madhya Pradesh,Sabudana khichdi (Indore stall),1 plate,200.0,0,0,sab 60;gnt 25;pot 40;ghe 12;bes 8;oil 4,542.2,8.32,66.85,26.64,4.38,27.5,2.31,1.26,66.0,67.71,0.13,0.03,2.81,0.15,29.45,0.0,4.6
+RM-015,Rajasthan And Madhya Pradesh,Indori dahi vada,1 plate,230.0,0,0,urd 35;crd 150;oil 12;sug 10;spc 2,366.15,12.92,34.6,18.04,4.59,246.6,2.1,1.71,86.0,43.04,0.13,0.27,0.71,0.14,37.63,0.36,0.77
+RM-016,Rajasthan And Madhya Pradesh,Khopra patties,2 pc,130.0,0,0,pot 80;coc 30;sug 5;oil 14;spc 2,330.6,2.56,19.67,26.66,4.86,22.45,1.15,0.71,36.1,0.48,0.05,0.02,0.91,0.14,13.97,0.0,9.52
+RM-017,Rajasthan And Madhya Pradesh,Johnny hot dog (Indore),1 pc,160.0,0,0,bre 60;pot 45;pea 15;btr 15;spc 3,347.1,8.88,45.3,14.33,5.87,60.75,2.57,1.21,53.7,82.8,0.16,0.05,1.57,0.15,25.84,0.01,5.28
+RM-018,Rajasthan And Madhya Pradesh,Bafla thali (stall),1 plate,400.0,0,0,wht 90;tur 30;ghe 25;spc 4;pot 40,652.3,17.09,81.7,27.31,14.64,97.6,5.7,3.62,166.7,142.4,0.41,0.15,2.86,0.33,66.75,0.0,4.64
+RM-019,Rajasthan And Madhya Pradesh,Jodhpuri makhaniya lassi,1 glass,300.0,0,0,crd 220;sug 30;crm 20,315.8,7.32,39.25,13.9,0.0,324.3,0.27,0.94,28.0,109.6,0.07,0.32,0.2,0.07,11.96,0.56,1.1
+RM-020,Rajasthan And Madhya Pradesh,Sev pakwan (stall),1 plate,200.0,0,0,mda 35;chd 30;oil 16;bes 8;oil 4;tam 5;jag 8;crl 5;gch 2,476.19,12.29,54.65,22.39,6.87,48.5,3.98,1.64,86.4,12.59,0.15,0.07,1.11,0.16,62.53,0.0,1.82
+RM-021,Rajasthan And Madhya Pradesh,Jaipuri golgappe,6 pc,170.0,0,0,rav 16;mda 2;oil 7;pot 35;mat 8;tam 6;jag 5;mnt 5,210.6,4.61,30.04,7.4,4.21,45.3,2.51,0.73,49.65,9.49,0.09,0.03,0.76,0.1,15.89,0.0,4.78
+RM-022,Rajasthan And Madhya Pradesh,Ghevar with rabri,1 pc,130.0,0,0,mda 25;ghe 18;sug 30;bmk 50,422.9,4.45,50.85,22.2,0.7,80.3,0.58,0.47,14.5,128.8,0.05,0.09,0.3,0.03,5.85,0.18,0.25
+RM-023,Rajasthan And Madhya Pradesh,Bikaneri bhujia cone,1 cone,40.0,0,0,mat 16;bes 10;oil 13;spc 1,209.96,5.38,14.22,13.94,3.97,35.0,1.93,0.68,44.3,1.26,0.09,0.03,0.4,0.06,23.53,0.0,0.09
+RM-024,Rajasthan And Madhya Pradesh,Dal baati (roadside),1 plate,300.0,0,0,wht 80;tur 20;mng 15;ghe 22;spc 4,581.1,16.86,71.6,24.11,13.33,83.05,5.24,3.29,152.35,125.88,0.37,0.14,2.39,0.25,59.15,0.0,0.04
+RM-025,Rajasthan And Madhya Pradesh,Gwalior bedai,1 plate,280.0,0,0,wht 55;urd 12;pot 90;oil 25;spc 4,516.92,10.38,56.42,26.61,10.2,58.45,3.96,2.41,120.15,1.59,0.25,0.1,2.17,0.29,30.97,0.0,10.39
+RM-026,Rajasthan And Madhya Pradesh,Bhopali poha,1 plate,200.0,0,0,poh 65;onn 20;gnt 10;oil 9;bes 8;oil 4,438.3,9.16,58.07,18.2,4.62,27.0,3.8,1.55,90.7,0.51,0.11,0.06,2.67,0.17,24.67,0.0,0.7
+RM-027,Rajasthan And Madhya Pradesh,Jabalpur khowa jalebi,2 pc,90.0,0,0,kho 30;mcn 8;sug 30;ghe 10,341.76,5.5,41.13,17.2,0.96,241.02,0.38,1.08,20.6,92.64,0.03,0.08,0.26,0.03,3.3,0.12,0.0
+SI-001,South India,Idli (stall) with chutney and sambar,3 idli,300.0,0,0,ric 50;urd 18;tur 15;coc 15;onn 15;oil 6;spc 2,417.58,12.36,59.61,13.18,7.23,54.1,2.34,1.82,74.2,1.13,0.12,0.07,1.47,0.15,46.09,0.0,0.7
+SI-002,South India,Sambar vada,2 pc,250.0,0,0,urd 35;tur 20;onn 15;tom 15;oil 14;spc 3,330.9,13.08,31.99,15.29,7.27,75.1,3.01,1.75,98.9,6.56,0.16,0.09,1.1,0.16,64.94,0.0,2.43
+SI-003,South India,Curd vada,2 pc,220.0,0,0,urd 35;crd 120;oil 12;coc 5,322.2,11.96,22.97,18.85,4.59,192.9,1.83,1.58,79.65,34.16,0.12,0.22,0.67,0.12,36.63,0.29,0.65
+SI-004,South India,Medu vada with chutney,2 pc,120.0,0,0,urd 38;oil 14;coc 15,316.93,9.31,20.32,20.8,5.95,27.8,1.97,1.3,75.15,0.61,0.09,0.07,0.67,0.1,34.55,0.0,0.15
+SI-005,South India,Masala vada,3 pc,100.0,0,0,chd 40;onn 20;oil 13;gch 3,259.55,8.97,20.87,15.18,6.65,23.6,2.54,1.41,68.7,1.68,0.11,0.06,0.72,0.15,64.16,0.0,2.4
+SI-006,South India,Plain dosa (stall),1 pc,120.0,0,0,ric 45;urd 15;oil 8;coc 10,324.25,7.39,43.38,12.58,4.01,14.9,1.14,1.1,40.05,0.24,0.05,0.05,0.94,0.08,16.93,0.0,0.1
+SI-007,South India,Masala dosa,1 pc,220.0,0,0,ric 45;urd 15;pot 80;onn 25;oil 12;coc 10,428.25,8.96,57.78,16.79,6.0,28.65,1.75,1.52,62.4,0.24,0.1,0.06,1.68,0.23,30.48,0.0,10.17
+SI-008,South India,Mysore masala dosa,1 pc,240.0,0,0,ric 45;urd 15;pot 80;cli 3;gar 3;btr 12;coc 10,406.65,9.22,56.94,14.64,6.44,29.5,1.86,1.52,63.14,70.32,0.1,0.06,1.83,0.26,26.42,0.01,9.94
+SI-009,South India,Cheese dosa,1 pc,160.0,0,0,ric 45;urd 15;chz 30;oil 8,376.35,13.01,43.65,15.68,3.01,194.1,1.17,1.89,43.05,60.24,0.06,0.13,0.91,0.1,18.23,0.36,0.0
+SI-010,South India,Paneer dosa,1 pc,200.0,0,0,ric 45;urd 15;pnr 60;onn 20;oil 10,469.95,18.11,46.47,22.52,3.51,300.7,1.24,2.27,54.35,86.64,0.07,0.15,0.98,0.12,30.78,0.38,0.7
+SI-011,South India,Onion rava dosa,1 pc,150.0,0,0,rav 30;rfl 15;onn 40;oil 14,298.35,5.14,35.94,14.38,4.29,19.55,1.22,0.93,35.35,0.0,0.08,0.02,0.71,0.07,13.19,0.0,1.4
+SI-012,South India,Set dosa,3 pc,180.0,0,0,ric 55;urd 16;poh 10;oil 9;coc 10,407.66,9.15,59.39,13.76,4.76,18.4,1.71,1.39,52.75,0.26,0.07,0.06,1.34,0.11,19.08,0.0,0.1
+SI-013,South India,Neer dosa plate,4 pc,160.0,0,0,ric 55;coc 15;oil 4,293.15,4.92,43.84,10.43,3.04,5.6,0.56,0.83,17.2,0.0,0.03,0.03,0.88,0.06,5.65,0.0,0.15
+SI-014,South India,"Uttapam, onion-tomato",1 pc,170.0,0,0,ric 45;urd 15;onn 35;tom 30;oil 9,315.45,7.8,47.1,9.64,4.4,24.85,1.31,1.19,46.1,9.84,0.07,0.06,1.1,0.12,26.39,0.0,4.97
+SI-015,South India,Ghee podi idli,1 plate,200.0,0,0,ric 50;urd 18;ghe 15;tur 6;cli 2,399.04,9.65,52.08,15.77,4.65,27.34,1.57,1.34,51.98,87.63,0.08,0.06,1.25,0.12,27.5,0.0,0.3
+SI-016,South India,Thatte idli,2 pc,200.0,0,0,ric 60;urd 20;btr 8,340.12,9.38,57.0,7.12,4.02,20.4,1.36,1.33,47.56,43.84,0.07,0.06,1.17,0.11,20.41,0.01,0.0
+SI-017,South India,Paniyaram,8 pc,160.0,0,0,ric 40;urd 14;onn 25;oil 10,292.14,6.76,40.74,10.49,3.38,18.75,1.06,1.0,37.55,0.22,0.05,0.05,0.86,0.09,18.88,0.0,0.88
+SI-018,South India,Pongal (ven pongal),1 plate,250.0,0,0,ric 45;mng 20;ghe 14;cshw 5;spc 2,386.5,9.52,47.55,16.93,3.84,25.9,1.7,1.37,53.55,79.68,0.09,0.05,1.1,0.11,21.9,0.0,0.02
+SI-019,South India,Lemon rice (stall),1 plate,220.0,0,0,ric 70;gnt 12;oil 10;lem 12,405.92,8.46,57.0,15.26,3.52,15.68,0.93,1.24,36.1,0.19,0.07,0.04,2.15,0.1,11.9,0.0,2.4
+SI-020,South India,Curd rice (stall),1 bowl,250.0,0,0,ric 55;crd 120;oil 4,306.2,8.06,47.7,8.48,1.54,172.4,0.51,1.14,24.85,33.6,0.06,0.19,0.9,0.09,9.46,0.29,0.6
+SI-021,South India,Bisi bele bath,1 plate,300.0,0,0,ric 55;tur 25;crt 20;frb 20;gpe 20;ghe 12;tam 6;spc 5,445.95,12.62,66.59,13.35,8.14,102.75,3.33,1.86,77.05,147.34,0.17,0.09,1.88,0.18,60.51,0.0,5.74
+SI-022,South India,Khara bath,1 plate,200.0,0,0,rav 55;onn 20;gpe 15;oil 10;spc 3,303.9,7.98,42.32,10.74,7.49,43.45,2.44,1.45,61.3,3.72,0.16,0.04,1.05,0.08,18.95,0.0,2.98
+SI-023,South India,Kesari bath,1 katori,100.0,0,0,rav 30;sug 28;ghe 14,337.34,3.42,48.26,14.21,2.91,9.28,0.93,0.6,24.0,78.4,0.07,0.01,0.41,0.03,4.88,0.0,0.0
+SI-024,South India,Chow chow bath,1 plate,300.0,0,0,rav 70;sug 28;ghe 16;onn 20;gpe 15,510.29,9.36,79.18,16.54,8.19,30.23,2.47,1.66,65.8,92.6,0.19,0.04,1.18,0.09,20.99,0.0,2.95
+SI-025,South India,Maddur vada,2 pc,90.0,0,0,rav 20;rfl 20;mda 10;onn 25;oil 14,310.8,5.2,39.0,14.39,3.34,15.55,1.06,0.81,28.75,0.0,0.07,0.02,0.71,0.06,10.3,0.0,0.88
+SI-026,South India,Mirchi bajji (Andhra),3 pc,100.0,0,0,gch 40;bes 30;oil 14;onn 15,262.2,7.52,19.94,15.96,5.38,26.45,2.21,1.12,53.85,11.52,0.12,0.07,0.89,0.2,49.63,0.0,20.52
+SI-027,South India,Mangalore bajji (goli baje),5 pc,120.0,0,0,mda 45;crd 30;oil 16,321.0,5.61,34.5,17.41,1.26,51.0,0.84,0.53,17.1,8.4,0.06,0.05,0.48,0.03,7.41,0.07,0.15
+SI-028,South India,Mangalore buns,2 pc,130.0,0,0,mda 50;ban 30;sug 8;oil 14,366.84,5.56,52.46,14.49,2.0,11.88,1.03,0.51,24.6,1.2,0.06,0.02,0.64,0.11,9.62,0.0,1.05
+SI-029,South India,Bonda (aloo),3 pc,130.0,0,0,pot 75;bes 30;oil 14,289.5,7.42,27.75,15.8,4.28,22.5,2.1,1.2,55.5,1.92,0.13,0.04,1.15,0.22,47.29,0.0,8.62
+SI-030,South India,Sundal (chickpea),1 cup,100.0,0,0,chk 40;coc 8;oil 4,183.52,7.82,16.3,9.32,10.8,60.64,2.82,1.45,67.6,3.52,0.11,0.07,0.76,0.1,61.1,0.0,0.48
+SI-031,South India,Kothu parotta (egg),1 plate,300.0,0,1,mda 80;egg 100;onn 40;tom 30;oil 18;spc 4,616.1,22.93,65.63,28.41,4.75,100.9,3.56,2.16,56.5,122.56,0.17,0.29,1.23,0.17,48.95,0.96,5.19
+SI-032,South India,Kothu parotta (chicken),1 plate,320.0,0,1,mda 80;chn 70;egg 50;onn 40;oil 18;spc 4,661.3,30.01,64.64,30.72,4.24,83.5,3.68,2.6,63.9,65.36,0.17,0.22,5.23,0.34,35.1,0.65,1.44
+SI-033,South India,Parotta with salna,2 pc,300.0,0,0,mda 90;onn 30;tom 40;coc 15;oil 22;spc 4,610.95,11.18,73.34,29.45,6.45,53.7,2.71,1.29,54.65,13.76,0.13,0.04,1.36,0.1,26.29,0.0,6.24
+SI-034,South India,Kerala porotta with chicken curry,1 plate,350.0,0,1,mda 90;chn 80;coc 15;oil 22;onn 30;dco 8;gar 4;gin 2;oil 8;spc 5;crl 4,873.65,27.91,74.2,50.44,7.81,76.3,4.19,2.67,82.71,19.46,0.17,0.11,6.09,0.38,26.64,0.19,2.04
+SI-035,South India,Appam with veg stew,2 pc,300.0,0,0,ric 55;coc 20;cml 60;pot 40;crt 25;gpe 20;oil 5,513.05,8.75,57.56,28.1,7.62,35.65,2.29,1.77,62.95,94.0,0.11,0.05,1.98,0.17,28.83,0.0,9.45
+SI-036,South India,Puttu with kadala curry,1 plate,350.0,0,0,rfl 70;coc 25;chk 40;oil 8;spc 4,549.55,14.16,73.58,21.11,15.25,92.3,4.18,2.53,102.75,4.48,0.16,0.1,1.92,0.18,68.02,0.0,0.69
+SI-037,South India,Banana fritters (pazham pori),2 pc,140.0,0,0,ban 90;mda 30;sug 8;oil 14,362.44,4.2,52.66,14.51,2.64,11.48,0.91,0.45,37.8,3.6,0.05,0.03,0.69,0.28,13.26,0.0,3.15
+SI-038,South India,Parippu vada,3 pc,90.0,0,0,chd 38;onn 15;oil 12,240.22,8.39,19.3,14.04,6.08,20.93,2.35,1.31,63.65,0.91,0.1,0.05,0.65,0.13,59.64,0.0,0.72
+SI-039,South India,Unniyappam,5 pc,100.0,0,0,rfl 28;jag 25;ban 25;oil 12,323.15,2.85,49.34,12.29,1.2,29.02,1.47,0.46,43.75,1.0,0.02,0.02,0.59,0.14,4.87,0.0,0.88
+SI-040,South India,Chicken 65 (street),1 plate,150.0,0,1,chn 120;crd 15;rfl 10;oil 16;spc 4,404.8,25.66,10.0,28.98,1.25,62.7,2.13,2.09,43.1,19.56,0.08,0.13,7.39,0.41,8.06,0.32,0.11
+SI-041,South India,Atho (Burma noodle),1 plate,250.0,0,0,mda 55;cab 40;onn 30;oil 14;bes 8;lem 8,375.28,8.47,49.54,15.05,4.42,45.1,1.76,0.94,39.4,2.24,0.11,0.04,0.89,0.11,35.68,0.0,9.25
+SI-042,South India,Filter coffee,1 tumbler,150.0,0,0,mlk 90;sug 10,105.5,2.97,14.45,3.87,0.0,106.3,0.1,0.36,10.8,36.0,0.03,0.14,0.08,0.04,4.68,0.32,0.45
+SI-043,South India,Jigarthanda,1 glass,250.0,0,0,mlk 180;sug 20;ice 40,291.0,7.34,38.5,12.14,0.2,262.6,0.28,0.96,27.2,107.2,0.08,0.35,0.19,0.09,10.66,0.78,1.1
+SI-044,South India,Mysore pak,1 pc,40.0,0,0,bes 10;ghe 14;sug 18,234.64,2.1,23.41,14.55,1.0,5.18,0.57,0.3,13.0,79.04,0.03,0.01,0.17,0.03,13.0,0.0,0.0
+SI-045,South India,Tirunelveli halwa,1 cup,60.0,0,0,wht 10;sug 28;ghe 14,269.44,1.06,34.26,14.15,1.14,3.38,0.44,0.28,12.5,78.48,0.03,0.01,0.2,0.02,1.89,0.0,0.0
+SI-046,South India,Pesarattu upma (stall),1 plate,250.0,0,0,mng 45;rav 30;onn 25;oil 14,384.6,14.6,46.2,14.85,7.77,34.1,2.78,1.83,85.0,1.8,0.21,0.07,1.27,0.15,50.54,0.0,0.88
+SI-047,South India,Punugulu (stall),8 pc,140.0,0,0,ric 35;urd 16;oil 18,341.16,6.45,35.46,18.45,2.85,14.0,1.0,0.9,35.45,0.26,0.05,0.04,0.75,0.07,15.57,0.0,0.0
+SI-048,South India,Sakinalu (stall),2 pc,60.0,0,0,rfl 38;ses 5;oil 15,295.3,3.94,30.14,17.38,1.8,63.42,1.05,0.81,28.0,0.04,0.04,0.02,0.71,0.06,5.88,0.0,0.0
+SI-049,South India,Irani chai with Osmania biscuit,1 set,160.0,0,0,mlk 90;sug 14;mda 22;ghe 8,270.86,5.26,34.71,12.05,0.62,110.74,0.5,0.56,17.4,80.8,0.06,0.14,0.3,0.04,7.54,0.32,0.45
+SI-050,South India,Lukhmi (stall),2 pc,100.0,0,1,mda 40;mut 35;oil 16,351.3,11.16,29.6,20.52,1.12,12.2,1.59,1.76,19.7,1.4,0.07,0.07,1.9,0.1,7.02,0.67,0.0
+SI-051,South India,Chilli bajji chaat (Chennai beach),1 plate,150.0,0,0,gch 40;bes 30;oil 14;onn 30;lem 8,272.28,7.81,21.62,16.06,5.96,32.3,2.3,1.19,57.5,11.65,0.13,0.08,0.94,0.22,52.98,0.0,22.65
+SI-052,South India,Thattu dosa,3 pc,180.0,0,0,ric 55;urd 18;oil 10;coc 12,396.26,8.94,52.84,15.5,4.85,17.96,1.38,1.33,48.25,0.29,0.06,0.06,1.14,0.1,20.38,0.0,0.12
+SI-053,South India,Ragi mudde with saaru,1 plate,350.0,0,0,rag 70;tur 20;tom 30;spc 3;oil 5,351.2,9.98,59.95,7.04,10.9,303.3,4.57,2.42,137.2,10.8,0.28,0.13,1.37,0.1,50.7,0.0,3.78
+SI-054,South India,Akki roti (stall),1 pc,140.0,0,0,rfl 55;onn 30;dil 15;coc 8;oil 10,337.32,5.33,46.73,13.74,3.67,40.99,1.59,0.9,30.55,36.0,0.04,0.04,0.97,0.1,19.57,0.0,4.13
+SW-001,Sweets And Frozen Treats,Jalebi (hot),100 g,100.0,0,0,mda 35;sug 50;ghe 14,448.2,3.64,75.65,14.28,0.98,7.5,0.68,0.32,10.5,78.4,0.04,0.01,0.36,0.01,4.55,0.0,0.0
+SW-002,Sweets And Frozen Treats,Imarti (stall),2 pc,100.0,0,0,urd 24;sug 50;oil 14,406.84,5.52,61.99,14.41,2.81,17.3,1.18,0.72,43.2,0.38,0.05,0.04,0.37,0.06,20.28,0.0,0.0
+SW-003,Sweets And Frozen Treats,Rabri jalebi,1 plate,150.0,0,0,mda 25;sug 35;ghe 10;bmk 80,402.9,5.56,57.33,16.6,0.7,125.35,0.65,0.62,18.7,100.8,0.06,0.14,0.32,0.04,7.41,0.29,0.4
+SW-004,Sweets And Frozen Treats,Rabri (cup),1 cup,100.0,0,0,bmk 180;sug 18,264.24,6.66,26.91,14.4,0.0,270.18,0.38,0.9,25.2,100.8,0.07,0.31,0.15,0.07,9.36,0.65,0.9
+SW-005,Sweets And Frozen Treats,Gulab jamun (hot),2 pc,90.0,0,0,kho 35;mda 9;sug 34;oil 7,352.5,6.54,47.49,15.12,0.25,282.14,0.37,1.13,13.2,42.0,0.02,0.09,0.18,0.02,3.44,0.14,0.0
+SW-006,Sweets And Frozen Treats,Kaju katli,3 pc,45.0,0,0,cshw 26;sug 18,222.96,4.89,24.41,11.7,1.04,9.02,1.58,1.38,78.0,0.0,0.08,0.02,0.22,0.08,4.23,0.0,0.0
+SW-007,Sweets And Frozen Treats,Motichoor laddu,1 pc,50.0,0,0,bes 16;sug 25;ghe 10,248.7,3.36,33.67,10.88,1.6,8.25,0.91,0.48,20.8,57.02,0.05,0.02,0.27,0.05,20.8,0.0,0.0
+SW-008,Sweets And Frozen Treats,Milk peda,2 pc,50.0,0,0,kho 32;sug 18,183.64,5.12,24.31,7.36,0.0,256.18,0.18,0.96,9.6,38.4,0.01,0.08,0.08,0.01,2.08,0.13,0.0
+SW-009,Sweets And Frozen Treats,Soan papdi,2 pc,40.0,0,0,bes 10;mda 8;sug 18;ghe 9,217.8,2.93,29.33,9.61,1.22,6.78,0.71,0.37,15.4,51.04,0.04,0.01,0.25,0.04,14.04,0.0,0.0
+SW-010,Sweets And Frozen Treats,Malpua (street),2 pc,120.0,0,0,wht 30;mlk 40;sug 30;ghe 14,370.6,4.5,51.05,16.17,3.42,56.8,1.3,1.01,42.3,94.64,0.11,0.1,0.65,0.08,7.73,0.14,0.2
+SW-011,Sweets And Frozen Treats,Balushahi,1 pc,60.0,0,0,mda 26;sug 20;ghe 14,297.12,2.7,39.14,14.21,0.73,5.4,0.49,0.23,7.8,78.4,0.03,0.01,0.27,0.01,3.38,0.0,0.0
+SW-012,Sweets And Frozen Treats,Gajar halwa (stall),1 cup,150.0,0,0,crt 120;mlk 100;sug 25;ghe 10;kho 15,354.6,6.78,39.59,18.35,4.8,287.45,0.92,1.21,38.1,546.0,0.08,0.23,0.53,0.14,24.89,0.42,4.1
+SW-013,Sweets And Frozen Treats,Moong dal halwa (stall),1 cup,120.0,0,0,mng 30;ghe 25;sug 30;mlk 30,464.1,8.19,46.95,26.68,2.82,48.6,1.23,0.87,41.1,153.2,0.1,0.08,0.56,0.08,28.86,0.11,0.15
+SW-014,Sweets And Frozen Treats,Shahi tukda (stall),1 pc,120.0,0,0,bre 35;ghe 14;sug 28;mlk 60,368.74,4.78,48.36,17.45,1.05,85.08,0.72,0.52,17.7,102.4,0.06,0.11,0.5,0.05,8.81,0.22,0.3
+SW-015,Sweets And Frozen Treats,Kulfi stick,1 pc,80.0,0,0,bmk 130;sug 15,198.8,4.81,21.43,10.4,0.0,195.15,0.28,0.65,18.2,72.8,0.05,0.22,0.11,0.05,6.76,0.47,0.65
+SW-016,Sweets And Frozen Treats,Matka kulfi,1 matka,100.0,0,0,bmk 170;sug 18;cshw 4,276.82,7.04,27.41,15.4,0.16,256.54,0.6,1.06,35.8,95.2,0.08,0.29,0.18,0.08,9.49,0.61,0.85
+SW-017,Sweets And Frozen Treats,Kulfi falooda,1 plate,200.0,0,0,bmk 150;sug 30;mcn 12;fsd 3,336.84,7.15,45.6,13.57,2.22,234.09,0.8,1.16,50.1,84.98,0.09,0.27,0.48,0.1,11.49,0.54,0.75
+SW-018,Sweets And Frozen Treats,Malai kulfi with rabri,1 plate,150.0,0,0,bmk 220;sug 24,330.92,8.14,34.88,17.6,0.0,330.24,0.46,1.1,30.8,123.2,0.08,0.37,0.19,0.09,11.44,0.79,1.1
+SW-019,Sweets And Frozen Treats,Vanilla ice cream,1 scoop,70.0,0,0,ice 70,140.0,2.45,16.8,7.7,0.35,87.5,0.14,0.42,9.8,61.6,0.02,0.13,0.06,0.03,2.27,0.22,0.35
+SW-020,Sweets And Frozen Treats,Chocolate ice cream,1 scoop,70.0,0,0,ice 70;coa 3,149.6,3.02,18.45,8.06,1.34,91.4,0.56,0.63,24.8,61.6,0.02,0.14,0.11,0.03,2.86,0.22,0.35
+SW-021,Sweets And Frozen Treats,Ice cream sundae,1 cup,150.0,0,0,ice 120;sug 15;cshw 5,328.8,5.14,44.98,15.45,0.8,151.85,0.55,0.98,31.8,105.6,0.05,0.23,0.14,0.06,4.71,0.38,0.6
+SW-022,Sweets And Frozen Treats,Ice cream sandwich (bread),1 pc,120.0,0,0,ice 80;bre 30,235.0,5.2,34.2,9.55,1.3,112.0,0.7,0.72,20.2,70.4,0.06,0.16,0.45,0.06,7.48,0.26,0.4
+SW-023,Sweets And Frozen Treats,Ice gola,1 stick,150.0,0,0,sug 30,119.4,0.0,29.85,0.0,0.0,0.3,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+SW-024,Sweets And Frozen Treats,Malai gola,1 plate,180.0,0,0,sug 30;mlk 40;ice 30,208.6,2.37,39.05,5.02,0.15,85.0,0.13,0.34,9.0,42.4,0.02,0.12,0.06,0.03,3.06,0.24,0.35
+SW-025,Sweets And Frozen Treats,Kala khatta chuski,1 stick,150.0,0,0,sug 30;jam 10,124.7,0.1,30.95,0.02,0.25,1.8,0.07,0.01,1.6,0.16,0.0,0.0,0.03,0.0,0.98,0.0,0.9
+SW-026,Sweets And Frozen Treats,Daulat ki chaat,1 bowl,80.0,0,0,mlk 100;crm 20;sug 12;alm 3,199.03,4.35,17.63,12.24,0.39,140.96,0.27,0.57,23.14,88.0,0.05,0.19,0.15,0.05,6.5,0.39,0.5
+SW-027,Sweets And Frozen Treats,Makhan malai,1 bowl,80.0,0,0,crm 30;mlk 50;sug 12,174.26,2.4,15.34,11.45,0.0,83.12,0.09,0.29,8.4,92.0,0.02,0.1,0.07,0.02,3.38,0.23,0.25
+SW-028,Sweets And Frozen Treats,Waffle (stall),1 pc,150.0,0,1,mda 50;egg 25;btr 15;sug 25;mlk 40;coa 5,463.8,10.87,66.62,17.17,3.05,79.2,1.96,1.25,47.85,125.6,0.09,0.15,0.65,0.06,16.05,0.4,0.2
+SW-029,Sweets And Frozen Treats,Pancake with chocolate,1 plate,150.0,0,1,mda 50;mlk 70;egg 25;btr 10;sug 20;coa 5,429.35,11.84,63.15,14.41,3.05,113.55,1.99,1.36,51.35,110.4,0.1,0.19,0.68,0.07,17.62,0.5,0.35
+SW-030,Sweets And Frozen Treats,Brownie with ice cream,1 plate,180.0,0,0,mda 30;sug 30;btr 20;coa 10;ice 60,522.8,7.22,71.95,24.24,4.44,98.3,2.09,1.35,67.8,161.6,0.06,0.14,0.53,0.04,7.8,0.21,0.3
+SW-031,Sweets And Frozen Treats,Cream roll,1 pc,60.0,0,0,mda 22;btr 15;sug 14;crm 6,260.51,2.51,30.39,14.19,0.62,12.34,0.42,0.23,7.38,96.0,0.03,0.01,0.23,0.01,3.02,0.02,0.0
+SW-032,Sweets And Frozen Treats,Plum cake slice,1 slice,60.0,0,1,mda 25;sug 18;btr 10;egg 10;drf 6,265.24,4.16,40.61,9.28,1.18,16.28,0.77,0.38,12.4,65.84,0.04,0.04,0.34,0.03,6.32,0.1,0.03
+SW-033,Sweets And Frozen Treats,Candy floss,1 stick,30.0,0,0,sug 30,119.4,0.0,29.85,0.0,0.0,0.3,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+SW-034,Sweets And Frozen Treats,Gajak (winter cart),1 pc,30.0,0,0,ses 13;jag 17,126.05,3.13,15.75,5.62,2.21,173.0,2.73,1.08,67.65,0.1,0.05,0.03,0.57,0.09,10.69,0.0,0.0
+SW-035,Sweets And Frozen Treats,Peanut chikki (cart),1 pc,30.0,0,0,gnt 17;jag 13,134.29,4.26,13.94,6.83,1.77,22.18,1.18,0.6,45.55,0.0,0.06,0.02,1.64,0.06,10.37,0.0,0.0

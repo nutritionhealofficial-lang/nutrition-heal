@@ -1,0 +1,501 @@
+﻿id,region,food,serving,serving_g,occasional,contains_nonveg,ingredients_raw_g,energy_kcal,protein_g,carbs_g,fat_g,fibre_g,calcium_mg,iron_mg,zinc_mg,magnesium_mg,vit_a_ug,b1_mg,b2_mg,b3_mg,b6_mg,folate_ug,b12_ug,vit_c_mg
+FN-001,Kashmiri Fruits And Nuts,Kashmiri apple,1 medium,150.0,0,0,apl 150,93.0,0.45,19.5,0.9,3.9,19.5,0.45,0.15,10.5,3.0,0.01,0.01,0.15,0.06,7.5,0.0,6.0
+FN-002,Kashmiri Fruits And Nuts,Ambri apple,1 medium,140.0,1,0,apl 140,86.8,0.42,18.2,0.84,3.64,18.2,0.42,0.14,9.8,2.8,0.01,0.01,0.14,0.06,7.0,0.0,5.6
+FN-003,Kashmiri Fruits And Nuts,Nakh (Kashmiri pear),1 medium,150.0,0,0,per 150,78.0,0.9,18.0,0.3,6.0,12.0,0.45,0.3,10.5,1.5,0.03,0.04,0.3,0.03,10.5,0.0,7.5
+FN-004,Kashmiri Fruits And Nuts,Babugosha pear,1 medium,150.0,1,0,per 150,78.0,0.9,18.0,0.3,6.0,12.0,0.45,0.3,10.5,1.5,0.03,0.04,0.3,0.03,10.5,0.0,7.5
+FN-005,Kashmiri Fruits And Nuts,Cherry (gilas),1 katori,100.0,1,0,chy 100,63.0,1.0,14.0,0.2,2.0,13.0,0.4,0.1,11.0,3.0,0.03,0.03,0.2,0.05,4.0,0.0,7.0
+FN-006,Kashmiri Fruits And Nuts,"Apricot (tser), fresh",3 pc,100.0,1,0,apr 100,48.0,1.4,9.0,0.4,2.0,13.0,0.4,0.2,10.0,96.0,0.03,0.04,0.6,0.05,9.0,0.0,10.0
+FN-007,Kashmiri Fruits And Nuts,Dried apricot,4 pc,30.0,0,0,apr 80;sug 4,54.32,1.12,11.18,0.32,1.6,10.44,0.32,0.16,8.0,76.8,0.02,0.03,0.48,0.04,7.2,0.0,8.0
+FN-008,Kashmiri Fruits And Nuts,Mulberry (tul),1 katori,100.0,1,0,mul 100,43.0,1.4,8.0,0.4,1.7,39.0,1.8,0.1,18.0,1.0,0.03,0.1,0.6,0.05,6.0,0.0,36.0
+FN-009,Kashmiri Fruits And Nuts,"Quince, cooked with sugar",1 katori,120.0,1,0,qnc 100;sug 15,116.7,0.4,27.93,0.1,1.9,11.15,0.71,0.04,8.0,1.6,0.01,0.03,0.17,0.03,1.95,0.0,7.5
+FN-010,Kashmiri Fruits And Nuts,Kashmiri walnut kernels,4 halves,15.0,0,0,wal 15,100.65,2.25,1.65,9.6,0.75,15.0,0.39,0.45,27.0,0.15,0.05,0.02,0.15,0.07,14.7,0.0,0.15
+FN-011,Kashmiri Fruits And Nuts,Kagzi almonds,8 pc,12.0,0,0,alm 12,73.08,2.21,0.36,6.96,1.56,27.36,0.55,0.42,38.16,0.0,0.02,0.07,0.24,0.01,4.8,0.0,0.0
+FN-012,Kashmiri Fruits And Nuts,Kashmiri plum,2 pc,100.0,1,0,pch 90;jam 10,45.8,0.91,9.2,0.2,2.05,8.7,0.4,0.19,9.7,14.6,0.02,0.03,0.75,0.03,5.1,0.0,8.1
+FN-013,Kashmiri Fruits And Nuts,Kashmiri peach,1 medium,100.0,1,0,pch 100,45.0,0.9,9.0,0.2,2.0,8.0,0.4,0.2,9.0,16.0,0.02,0.03,0.8,0.03,4.0,0.0,7.0
+FN-014,Kashmiri Fruits And Nuts,Kashmiri grapes,1 katori,100.0,1,0,grp 100,57.0,0.6,13.0,0.3,1.3,16.0,0.4,0.1,8.0,3.0,0.04,0.02,0.2,0.08,4.0,0.0,26.0
+FN-015,Kashmiri Fruits And Nuts,Kashmiri pomegranate,1 katori,100.0,1,0,pom 100,55.0,1.3,11.0,0.2,4.5,11.0,0.3,0.3,14.0,0.0,0.06,0.01,0.3,0.1,25.0,0.0,13.0
+GN-001,General Foods Also Eaten In Kashmir,"Roti (phulka), plain",1 pc,35.0,0,0,wht 25,80.0,2.65,16.0,0.38,2.85,7.75,1.02,0.71,31.25,0.2,0.08,0.03,0.51,0.05,4.71,0.0,0.0
+GN-002,General Foods Also Eaten In Kashmir,Roti with ghee,1 pc,40.0,0,0,wht 25;ghe 4,116.0,2.65,16.0,4.38,2.85,7.75,1.02,0.71,31.25,22.6,0.08,0.03,0.51,0.05,4.71,0.0,0.0
+GN-003,General Foods Also Eaten In Kashmir,Tandoori roti (home tandoor),1 pc,60.0,0,0,wht 45,144.0,4.77,28.8,0.68,5.13,13.95,1.84,1.28,56.25,0.36,0.14,0.06,0.92,0.09,8.48,0.0,0.0
+GN-004,General Foods Also Eaten In Kashmir,Missi roti,1 pc,60.0,0,0,wht 25;bes 15;onn 10;spc 1;ghe 3,170.3,6.06,25.61,4.32,4.85,23.55,2.05,1.23,55.15,18.2,0.13,0.05,0.82,0.11,26.23,0.0,0.36
+GN-005,General Foods Also Eaten In Kashmir,Bajra roti,1 pc,80.0,0,0,baj 45;ghe 4,192.6,4.95,27.81,6.43,5.17,12.15,2.88,1.26,55.8,23.12,0.08,0.08,0.34,0.1,10.53,0.0,0.0
+GN-006,General Foods Also Eaten In Kashmir,Jowar roti,1 pc,75.0,0,0,jow 45,150.3,4.5,30.46,0.77,4.59,12.6,1.75,0.9,59.85,0.72,0.12,0.05,0.8,0.1,11.41,0.0,0.0
+GN-007,General Foods Also Eaten In Kashmir,Besan roti,1 pc,65.0,0,0,bes 25;wht 15;ghe 3,167.5,6.84,23.35,4.6,4.21,17.15,1.99,1.18,51.25,18.52,0.12,0.05,0.73,0.11,35.33,0.0,0.0
+GN-008,General Foods Also Eaten In Kashmir,Palak roti,1 pc,50.0,0,0,wht 28;spn 25,95.6,3.49,18.42,0.57,3.79,29.18,1.9,0.92,56.5,54.22,0.09,0.06,0.68,0.09,28.35,0.0,3.75
+GN-009,General Foods Also Eaten In Kashmir,Methi roti,1 pc,50.0,0,0,wht 28;met 20,96.4,3.71,18.36,0.58,4.17,63.48,2.29,0.9,47.4,35.42,0.1,0.06,0.69,0.07,16.98,0.0,5.8
+GN-010,General Foods Also Eaten In Kashmir,Plain paratha,1 pc,60.0,0,0,wht 40;ghe 7,191.0,4.24,25.6,7.6,4.56,12.4,1.64,1.14,50.0,39.52,0.13,0.05,0.82,0.08,7.54,0.0,0.0
+GN-011,General Foods Also Eaten In Kashmir,Lachha paratha,1 pc,70.0,0,0,wht 45;ghe 10,234.0,4.77,28.8,10.68,5.13,13.95,1.84,1.28,56.25,56.36,0.14,0.06,0.92,0.09,8.48,0.0,0.0
+GN-012,General Foods Also Eaten In Kashmir,Ajwain paratha,1 pc,60.0,0,0,wht 40;ghe 7;spc 1,194.0,4.35,26.0,7.7,4.81,18.4,1.79,1.17,52.5,39.76,0.13,0.05,0.84,0.08,7.67,0.0,0.01
+GN-013,General Foods Also Eaten In Kashmir,Namak-mirch paratha,1 pc,60.0,0,0,wht 40;ghe 6;cli 1,184.4,4.37,25.9,6.66,4.86,13.6,1.71,1.16,51.5,35.52,0.13,0.05,0.88,0.09,7.74,0.0,0.15
+GN-014,General Foods Also Eaten In Kashmir,Aloo paratha,1 pc,130.0,0,0,wht 45;pot 65;spc 2;ghe 8,267.5,5.96,39.35,9.01,6.73,32.45,2.53,1.6,75.55,45.64,0.18,0.07,1.52,0.2,15.93,0.0,7.49
+GN-015,General Foods Also Eaten In Kashmir,Aloo-pyaz paratha,1 pc,130.0,0,0,wht 45;pot 45;onn 25;ghe 8,259.5,5.82,37.95,8.81,6.52,24.2,2.24,1.56,70.9,45.16,0.17,0.07,1.36,0.18,18.17,0.0,6.05
+GN-016,General Foods Also Eaten In Kashmir,Gobi paratha,1 pc,130.0,0,0,wht 45;clf 70;spc 2;ghe 8,238.1,6.53,31.0,9.15,8.22,44.15,2.84,1.62,74.55,46.76,0.17,0.1,1.27,0.21,29.67,0.0,16.47
+GN-017,General Foods Also Eaten In Kashmir,Mooli paratha,1 pc,130.0,0,0,wht 45;rad 70;spc 1;ghe 8,241.4,5.44,33.4,8.85,7.2,40.95,2.34,1.52,69.95,45.4,0.15,0.07,1.12,0.13,22.26,0.0,7.01
+GN-018,General Foods Also Eaten In Kashmir,Paneer paratha,1 pc,130.0,0,0,wht 45;pnr 45;ghe 7,326.25,12.87,30.15,16.68,5.13,225.45,1.93,2.18,67.5,104.36,0.15,0.13,0.96,0.11,17.26,0.29,0.0
+GN-019,General Foods Also Eaten In Kashmir,Pyaz paratha,1 pc,100.0,0,0,wht 45;onn 40;ghe 7,226.2,5.37,32.64,7.75,6.13,23.15,2.04,1.44,63.85,39.56,0.15,0.06,1.02,0.12,16.02,0.0,1.4
+GN-020,General Foods Also Eaten In Kashmir,Methi paratha,1 pc,90.0,0,0,wht 40;met 35;ghe 7,202.9,5.54,26.37,7.88,6.27,108.3,3.63,1.31,71.7,101.12,0.15,0.1,1.02,0.11,28.02,0.0,10.15
+GN-021,General Foods Also Eaten In Kashmir,Palak paratha,1 pc,90.0,0,0,wht 40;spn 40;ghe 7,200.6,5.08,26.4,7.84,5.52,45.2,2.84,1.34,84.4,125.92,0.14,0.09,0.99,0.13,44.46,0.0,6.0
+GN-022,General Foods Also Eaten In Kashmir,Matar paratha,1 pc,120.0,1,0,wht 45;gpe 50;ghe 8,256.5,8.37,34.8,8.72,8.13,28.45,2.64,1.88,76.25,55.16,0.24,0.09,1.51,0.13,27.98,0.0,7.5
+GN-023,General Foods Also Eaten In Kashmir,Dal paratha (leftover dal),1 pc,100.0,0,0,wht 45;tur 12;ghe 7,246.72,7.37,35.4,7.87,6.21,30.63,2.31,1.59,70.41,39.85,0.18,0.07,1.15,0.12,26.42,0.0,0.0
+GN-024,General Foods Also Eaten In Kashmir,Chana dal paratha,1 pc,110.0,0,0,wht 40;chd 20;ghe 7,256.8,8.54,35.0,8.66,7.56,21.6,2.84,1.8,82.0,40.0,0.18,0.08,1.14,0.14,37.44,0.0,0.1
+GN-025,General Foods Also Eaten In Kashmir,Gajar paratha,1 pc,110.0,1,0,wht 45;crt 45;ghe 7,221.85,5.17,31.32,7.9,6.93,32.4,2.11,1.42,64.35,201.56,0.16,0.07,1.07,0.13,15.5,0.0,1.35
+GN-026,General Foods Also Eaten In Kashmir,Cabbage paratha,1 pc,110.0,0,0,wht 45;cab 50;ghe 7,218.0,5.47,30.45,7.72,6.53,39.95,2.04,1.38,63.75,41.56,0.15,0.07,1.05,0.13,23.43,0.0,8.25
+GN-027,General Foods Also Eaten In Kashmir,Shalgam paratha,1 pc,110.0,0,0,wht 45;trp 50;ghe 7,217.5,5.22,30.55,7.78,6.28,28.95,2.04,1.43,62.25,39.56,0.15,0.07,1.09,0.12,14.98,0.0,5.0
+GN-028,General Foods Also Eaten In Kashmir,Egg paratha,1 pc,120.0,0,1,wht 45;egg 50;onn 15;oil 7,281.7,11.64,30.24,12.3,5.5,41.9,2.52,1.89,64.6,56.36,0.17,0.19,1.0,0.14,24.31,0.48,0.53
+GN-029,General Foods Also Eaten In Kashmir,Keema paratha,1 pc,140.0,1,1,wht 50;mut 45;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,343.95,15.67,37.97,13.64,8.12,53.84,4.12,3.54,92.97,19.02,0.22,0.16,3.25,0.28,23.47,0.86,5.44
+GN-030,General Foods Also Eaten In Kashmir,Sugar paratha,1 pc,75.0,0,0,wht 40;sug 15;ghe 7,250.7,4.24,40.53,7.6,4.56,12.55,1.65,1.14,50.0,39.52,0.13,0.05,0.82,0.08,7.54,0.0,0.0
+GN-031,General Foods Also Eaten In Kashmir,Gur paratha,1 pc,80.0,0,0,wht 40;jag 20;ghe 7,261.6,4.6,42.6,7.64,4.56,32.4,2.56,1.22,73.0,39.52,0.13,0.06,0.9,0.11,8.19,0.0,0.0
+GN-032,General Foods Also Eaten In Kashmir,Puri,3 pc,75.0,1,0,wht 45;oil 14,270.0,4.77,28.8,14.68,5.13,13.95,1.84,1.28,56.25,0.36,0.14,0.06,0.92,0.09,8.48,0.0,0.0
+GN-033,General Foods Also Eaten In Kashmir,"Bread slices, white",2 pc,60.0,0,0,bre 60,150.0,4.8,30.0,1.5,1.8,24.0,1.08,0.48,18.0,0.0,0.09,0.03,0.9,0.06,15.0,0.0,0.0
+GN-034,General Foods Also Eaten In Kashmir,Toast with butter,2 pc,65.0,0,0,bre 55;btr 8,195.82,4.44,27.5,7.86,1.65,23.6,0.99,0.45,16.66,43.52,0.06,0.02,0.7,0.04,8.94,0.01,0.0
+GN-035,General Foods Also Eaten In Kashmir,Vegetable sandwich,1 pc,130.0,0,0,bre 60;tom 25;kkd 25;pot 30;btr 6,224.74,5.68,36.2,6.52,3.24,34.45,1.49,0.71,31.47,41.04,0.09,0.04,1.17,0.12,19.08,0.0,7.33
+GN-036,General Foods Also Eaten In Kashmir,Paneer sandwich,1 pc,130.0,0,0,bre 60;pnr 40;onn 15;btr 6,306.94,12.25,32.64,14.39,2.17,216.65,1.24,1.35,30.97,90.24,0.08,0.1,0.84,0.08,20.38,0.26,0.53
+GN-037,General Foods Also Eaten In Kashmir,Plain rice,1 bowl,150.0,0,0,ric 50,178.0,3.95,39.0,0.25,1.4,4.0,0.35,0.6,9.5,0.0,0.02,0.02,0.72,0.05,2.93,0.0,0.0
+GN-038,General Foods Also Eaten In Kashmir,Brown rice,1 bowl,150.0,0,0,brc 50,177.0,4.6,37.4,0.6,2.2,5.5,0.5,0.65,45.0,0.0,0.1,0.03,1.44,0.15,3.9,0.0,0.0
+GN-039,General Foods Also Eaten In Kashmir,Jeera rice,1 bowl,160.0,0,0,ric 50;ghe 6;spc 2,238.0,4.17,39.8,6.45,1.9,16.0,0.65,0.66,14.5,34.08,0.02,0.02,0.77,0.05,3.19,0.0,0.02
+GN-040,General Foods Also Eaten In Kashmir,Matar pulao,1 plate,220.0,0,0,ric 55;gpe 45;onn 20;ghe 7;spc 3,313.85,8.21,51.42,7.66,5.49,40.05,1.66,1.37,39.75,48.92,0.12,0.06,1.46,0.11,24.93,0.0,7.48
+GN-041,General Foods Also Eaten In Kashmir,Vegetable pulao,1 plate,240.0,0,0,ric 55;gpe 20;crt 20;frb 15;pot 20;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,334.65,8.01,55.78,7.96,6.9,60.84,2.07,1.42,52.72,94.5,0.11,0.08,1.67,0.21,33.9,0.0,12.83
+GN-042,General Foods Also Eaten In Kashmir,Soya pulao,1 plate,230.0,0,0,ric 55;sch 15;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,346.0,13.52,53.82,7.84,5.91,89.84,2.83,1.73,68.52,16.82,0.12,0.08,1.5,0.19,39.3,0.0,5.44
+GN-043,General Foods Also Eaten In Kashmir,Paneer pulao,1 plate,230.0,1,0,ric 55;pnr 45;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,413.5,13.82,50.22,16.77,3.96,248.84,1.42,1.88,42.27,81.62,0.05,0.12,1.15,0.15,23.7,0.29,5.44
+GN-044,General Foods Also Eaten In Kashmir,Chana pulao,1 plate,230.0,0,0,ric 50;chk 25;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,348.2,10.02,54.85,9.02,10.07,74.44,3.0,1.77,70.07,19.02,0.12,0.08,1.49,0.18,52.01,0.0,5.69
+GN-045,General Foods Also Eaten In Kashmir,Pyaz wale chawal,1 plate,200.0,0,0,ric 55;onn 50;ghe 7;spc 2,288.8,5.31,48.5,7.58,3.29,27.9,0.94,0.92,24.95,39.68,0.04,0.04,0.97,0.1,12.9,0.0,1.77
+GN-046,General Foods Also Eaten In Kashmir,Meethe chawal (zarda),1 plate,180.0,1,0,ric 45;sug 30;ghe 8;drf 8,377.2,3.79,70.55,8.3,1.9,9.5,0.58,0.58,13.35,45.12,0.02,0.03,0.75,0.06,3.26,0.0,0.04
+GN-047,General Foods Also Eaten In Kashmir,Gur wale chawal,1 plate,180.0,1,0,ric 45;jag 30;ghe 7;coc 5,349.55,4.29,60.91,9.34,1.76,34.0,1.75,0.72,45.3,39.2,0.02,0.03,0.81,0.09,4.42,0.0,0.05
+GN-048,General Foods Also Eaten In Kashmir,Namkeen dalia,1 bowl,220.0,0,0,wht 40;gpe 20;crt 20;onn 20;ghe 4;spc 2,202.4,6.38,31.84,4.96,7.56,43.0,2.48,1.58,70.4,99.2,0.18,0.08,1.22,0.13,22.49,0.0,4.32
+GN-049,General Foods Also Eaten In Kashmir,Meetha dalia with milk,1 bowl,220.0,0,0,wht 30;mlk 120;sug 12,231.36,7.14,37.14,5.61,3.42,151.02,1.36,1.33,51.9,48.24,0.14,0.22,0.71,0.11,11.89,0.43,0.6
+GN-050,General Foods Also Eaten In Kashmir,Moong dal khichdi,1 plate,220.0,0,0,ric 40;mng 25;ghe 4;spc 2,265.9,9.38,45.0,4.73,3.97,25.95,1.55,1.17,43.85,23.88,0.09,0.05,1.08,0.1,25.35,0.0,0.02
+GN-051,General Foods Also Eaten In Kashmir,Masoor-chawal khichdi,1 plate,230.0,0,0,ric 40;mas 25;ghe 4;spc 2;onn 20,274.5,9.68,46.92,4.64,4.62,38.55,2.43,1.52,41.4,23.48,0.11,0.07,1.13,0.12,27.49,0.0,0.72
+GN-052,General Foods Also Eaten In Kashmir,Vegetable khichdi,1 plate,240.0,0,0,ric 40;mng 20;gpe 15;crt 15;pot 20;ghe 4;spc 2,280.7,9.7,48.04,4.79,5.34,36.3,1.81,1.34,50.7,80.68,0.12,0.06,1.39,0.15,31.2,0.0,5.02
+GN-053,General Foods Also Eaten In Kashmir,Dalia khichdi,1 bowl,230.0,0,0,wht 30;mng 20;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,259.65,9.35,35.57,8.2,7.72,50.84,2.96,1.67,83.07,17.86,0.18,0.08,1.29,0.18,35.56,0.0,5.44
+GN-054,General Foods Also Eaten In Kashmir,Curd rice,1 bowl,200.0,0,0,ric 40;crd 90,198.2,5.95,34.8,3.35,1.12,129.2,0.37,0.84,18.4,25.2,0.04,0.14,0.65,0.07,7.02,0.22,0.45
+GN-055,General Foods Also Eaten In Kashmir,Fried leftover rice,1 plate,180.0,0,0,ric 55;onn 25;gpe 10;oil 6;spc 2,275.9,5.66,47.3,6.54,3.27,25.05,0.97,0.94,24.2,2.48,0.05,0.04,1.03,0.09,12.09,0.0,2.4
+GN-056,General Foods Also Eaten In Kashmir,Rajma-chawal,1 plate,300.0,0,0,raj 35;ric 55;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,399.25,12.72,66.02,8.22,9.91,81.44,3.43,1.96,87.02,16.82,0.14,0.09,1.71,0.21,87.72,0.0,5.96
+GN-057,General Foods Also Eaten In Kashmir,Chole-chawal,1 plate,300.0,0,0,chk 35;ric 55;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,394.7,12.3,62.7,9.55,12.71,89.84,3.71,2.17,87.02,19.9,0.14,0.1,1.74,0.21,67.25,0.0,5.79
+GN-058,General Foods Also Eaten In Kashmir,Kadhi-chawal,1 plate,300.0,0,0,crd 70;bes 15;onn 20;oil 8;spc 3;ric 55,385.3,10.29,57.07,11.89,4.29,132.5,1.83,1.56,49.65,21.28,0.1,0.15,1.24,0.15,30.52,0.17,1.08
+GN-059,General Foods Also Eaten In Kashmir,Dal-chawal,1 plate,300.0,0,0,tur 30;ric 55;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,393.55,12.23,65.37,8.25,6.66,79.04,2.5,1.76,66.42,17.54,0.15,0.07,1.7,0.2,59.77,0.0,5.44
+GN-060,General Foods Also Eaten In Kashmir,Dal tadka (arhar),1 katori,150.0,0,0,tur 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,197.75,7.89,22.47,7.97,5.12,74.64,2.12,1.1,55.97,17.54,0.13,0.04,0.91,0.15,56.56,0.0,5.44
+GN-061,General Foods Also Eaten In Kashmir,Arhar dal with jeera,1 katori,150.0,0,0,tur 30;ghe 4;spc 2,141.3,6.73,17.3,4.68,3.2,53.7,1.47,0.84,40.4,23.6,0.1,0.03,0.64,0.08,45.11,0.0,0.02
+GN-062,General Foods Also Eaten In Kashmir,Moong dhuli dal,1 katori,150.0,0,0,mng 30;ghe 4;spc 2,139.8,7.42,16.4,4.59,3.32,24.9,1.47,0.81,42.5,24.08,0.09,0.04,0.59,0.08,27.56,0.0,0.02
+GN-063,General Foods Also Eaten In Kashmir,Moong sabut dal,1 katori,150.0,0,0,mng 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,196.25,8.57,21.57,7.88,5.24,45.84,2.12,1.07,58.07,18.02,0.12,0.06,0.85,0.15,39.01,0.0,5.44
+GN-064,General Foods Also Eaten In Kashmir,Moong-masoor dal,1 katori,150.0,0,0,mng 15;mas 15;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,195.65,8.57,21.57,7.81,5.33,50.64,2.58,1.23,54.32,17.78,0.12,0.06,0.85,0.15,38.03,0.0,5.44
+GN-065,General Foods Also Eaten In Kashmir,Masoor dhuli dal,1 katori,150.0,0,0,mas 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,195.05,8.57,21.57,7.73,5.42,55.44,3.05,1.4,50.57,17.54,0.13,0.07,0.85,0.15,37.06,0.0,5.44
+GN-066,General Foods Also Eaten In Kashmir,Masoor sabut (kali masoor),1 katori,150.0,0,0,mas 35;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,211.15,9.77,24.17,7.77,5.92,59.19,3.4,1.58,55.57,17.66,0.15,0.08,0.94,0.16,41.28,0.0,5.44
+GN-067,General Foods Also Eaten In Kashmir,Chana dal tadka,1 katori,150.0,0,0,chd 35;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,213.6,8.9,22.42,9.35,7.67,49.04,3.05,1.47,76.57,17.66,0.12,0.06,0.88,0.19,64.03,0.0,5.61
+GN-068,General Foods Also Eaten In Kashmir,Chana-urad dal (maa chole di dal),1 katori,160.0,0,0,urd 22;chd 12;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;ghe 3,239.95,9.01,22.83,11.5,6.79,53.86,2.7,1.37,79.37,34.26,0.11,0.07,0.85,0.17,48.24,0.0,5.5
+GN-069,General Foods Also Eaten In Kashmir,Dal makhani (home),1 katori,160.0,1,0,urd 28;raj 7;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;btr 8;crm 10,303.25,9.5,23.98,17.64,6.88,70.96,2.69,1.39,83.13,84.78,0.11,0.08,0.87,0.16,50.19,0.02,5.54
+GN-070,General Foods Also Eaten In Kashmir,Urad dhuli dal (dry),1 katori,120.0,0,0,urd 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,234.85,10.57,26.37,8.17,7.1,60.94,2.83,1.52,92.57,17.46,0.12,0.09,0.93,0.17,45.51,0.0,5.44
+GN-071,General Foods Also Eaten In Kashmir,Lauki chana dal,1 katori,160.0,0,0,chd 20;bot 70;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,171.95,6.02,16.56,8.62,6.82,53.34,2.36,1.12,60.97,17.86,0.09,0.06,0.76,0.16,44.34,0.0,6.94
+GN-072,General Foods Also Eaten In Kashmir,Palak moong dal,1 katori,160.0,0,0,mng 25;spn 50;ghe 4;spc 2;gar 3,139.22,7.45,15.46,4.83,4.21,64.35,2.8,0.96,80.0,131.88,0.09,0.08,0.72,0.15,69.22,0.0,7.71
+GN-073,General Foods Also Eaten In Kashmir,Methi dal,1 katori,150.0,0,0,tur 25;met 30;ghe 4;spc 2,134.95,6.75,15.21,4.84,4.22,128.95,2.98,0.86,53.1,76.28,0.11,0.06,0.72,0.09,55.19,0.0,8.72
+GN-074,General Foods Also Eaten In Kashmir,Ghiya moong dal,1 katori,160.0,0,0,mng 20;bot 70;ghe 4;spc 2,114.9,5.37,12.39,4.53,3.78,31.8,1.29,0.7,38.4,24.24,0.07,0.04,0.53,0.07,21.19,0.0,1.42
+GN-075,General Foods Also Eaten In Kashmir,Lobia curry,1 katori,160.0,0,0,chw 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,226.45,9.37,27.97,7.97,7.22,66.94,3.31,1.68,100.57,18.1,0.13,0.07,0.9,0.17,74.11,0.0,5.64
+GN-076,General Foods Also Eaten In Kashmir,Rajma (red),1 katori,160.0,0,0,raj 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,218.45,9.37,25.57,8.01,9.22,83.34,3.35,1.44,84.57,16.82,0.13,0.07,1.0,0.17,94.91,0.0,6.04
+GN-077,General Foods Also Eaten In Kashmir,Kala chana curry,1 katori,160.0,0,0,chk 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,213.25,8.89,21.77,9.53,12.42,92.94,3.67,1.68,84.57,20.34,0.14,0.09,1.03,0.17,71.51,0.0,5.84
+GN-078,General Foods Also Eaten In Kashmir,Kala chana sukha,1 katori,100.0,0,0,chk 40;ghe 4;spc 2;onn 15,164.0,7.96,18.04,6.27,10.88,75.45,3.1,1.48,71.85,26.4,0.12,0.07,0.8,0.11,62.89,0.0,0.95
+GN-079,General Foods Also Eaten In Kashmir,Chole (kabuli chana),1 katori,160.0,0,0,chk 45;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,227.6,9.83,23.74,9.79,13.67,100.44,4.01,1.85,92.57,20.78,0.15,0.09,1.12,0.18,78.98,0.0,5.89
+GN-080,General Foods Also Eaten In Kashmir,Sukhi matar (dried pea) curry,1 katori,150.0,0,0,pea 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,224.45,9.37,25.57,8.25,9.22,62.94,2.99,1.52,68.57,18.1,0.19,0.07,1.24,0.14,40.31,0.0,5.64
+GN-081,General Foods Also Eaten In Kashmir,Soya wadi aloo,1 katori,160.0,0,0,sch 22;pot 50;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,209.35,13.56,20.73,7.7,6.13,114.94,3.45,1.62,86.57,16.82,0.15,0.08,1.3,0.24,52.98,0.0,11.19
+GN-082,General Foods Also Eaten In Kashmir,Nutri (soya granules) bhurji,1 katori,130.0,0,0,sch 30;gpe 20;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,218.15,18.41,18.27,7.66,7.52,143.74,4.27,2.06,103.57,20.82,0.2,0.11,1.32,0.21,68.26,0.0,8.43
+GN-083,General Foods Also Eaten In Kashmir,Plain kadhi (no pakora),1 katori,160.0,0,0,crd 70;bes 10;oil 5;spc 3,134.4,4.6,9.5,8.3,1.75,121.0,1.07,0.67,28.9,20.96,0.06,0.11,0.31,0.06,17.03,0.17,0.38
+GN-084,General Foods Also Eaten In Kashmir,Palak kadhi,1 katori,160.0,0,0,crd 60;bes 10;spn 40;oil 5;spc 2,134.8,5.02,9.5,8.09,2.46,133.8,2.11,0.8,59.6,104.32,0.06,0.13,0.44,0.1,53.3,0.14,6.32
+GN-085,General Foods Also Eaten In Kashmir,Aloo kadhi,1 katori,170.0,0,0,crd 60;bes 10;pot 40;oil 5;spc 2,153.2,4.78,14.7,7.93,2.18,105.0,1.15,0.76,34.0,17.92,0.07,0.1,0.61,0.12,20.8,0.14,4.92
+GN-086,General Foods Also Eaten In Kashmir,Methi aloo,1 katori,120.0,0,0,met 60;pot 70;oil 7;spc 2,138.4,3.49,12.62,7.82,4.63,183.4,4.14,0.64,57.6,106.08,0.08,0.09,1.0,0.16,43.1,0.0,25.47
+GN-087,General Foods Also Eaten In Kashmir,Aloo palak,1 katori,140.0,0,0,spn 100;pot 60;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,164.45,4.38,16.97,8.21,5.84,120.94,4.31,1.06,119.77,232.82,0.08,0.11,1.25,0.29,110.64,0.0,27.34
+GN-088,General Foods Also Eaten In Kashmir,Palak paneer,1 katori,160.0,0,0,spn 110;pnr 45;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,244.1,11.78,9.52,17.15,5.06,334.64,4.34,1.77,126.42,319.22,0.06,0.19,0.82,0.23,122.01,0.29,21.94
+GN-089,General Foods Also Eaten In Kashmir,Methi matar malai,1 katori,150.0,1,0,met 50;gpe 50;crm 20;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,215.95,7.33,13.67,14.14,7.87,200.44,4.62,1.23,73.17,162.82,0.16,0.13,1.23,0.16,60.98,0.03,27.44
+GN-090,General Foods Also Eaten In Kashmir,Aloo gobhi,1 katori,140.0,0,0,pot 60;clf 90;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,161.15,4.26,16.77,7.97,6.77,62.34,2.21,0.92,50.87,18.26,0.09,0.08,1.21,0.32,45.25,0.0,33.48
+GN-091,General Foods Also Eaten In Kashmir,Aloo matar,1 katori,170.0,0,0,pot 70;gpe 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,179.85,5.31,21.27,7.67,6.01,51.54,2.01,1.08,51.97,24.82,0.14,0.05,1.39,0.22,35.04,0.0,19.49
+GN-092,General Foods Also Eaten In Kashmir,Aloo sukhe (jeera),1 katori,120.0,0,0,pot 130;oil 6;spc 3,154.0,2.28,20.7,6.56,2.96,31.0,1.23,0.61,36.1,0.72,0.07,0.02,1.18,0.22,14.76,0.0,14.98
+GN-093,General Foods Also Eaten In Kashmir,Aloo tamatar rassa,1 katori,170.0,0,0,pot 80;tom 50;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,164.95,3.03,19.62,7.8,4.63,45.44,1.63,0.74,44.67,32.82,0.08,0.03,1.21,0.23,28.02,0.0,20.89
+GN-094,General Foods Also Eaten In Kashmir,Dum aloo,1 katori,160.0,1,0,pot 120;crd 25;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;oil 5,242.95,3.95,24.97,13.61,4.46,79.94,1.69,0.9,49.97,23.82,0.1,0.06,1.36,0.28,26.27,0.06,19.36
+GN-095,General Foods Also Eaten In Kashmir,Aloo pyaz sabzi,1 katori,120.0,0,0,pot 100;onn 40;oil 7;spc 2,158.2,2.32,19.64,7.48,3.2,31.2,1.1,0.62,34.6,0.48,0.07,0.02,1.0,0.2,18.85,0.0,12.92
+GN-096,General Foods Also Eaten In Kashmir,Aloo shimla mirch,1 katori,130.0,0,0,pot 70;cap 60;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,157.05,3.09,17.55,7.75,4.81,47.74,1.67,0.72,44.37,25.46,0.09,0.04,1.17,0.31,31.14,0.0,50.38
+GN-097,General Foods Also Eaten In Kashmir,Aloo baingan,1 katori,150.0,0,0,pot 60;brn 90;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,162.95,3.63,18.12,7.88,7.04,55.14,1.67,0.74,47.27,19.7,0.1,0.1,1.29,0.24,38.81,0.0,13.24
+GN-098,General Foods Also Eaten In Kashmir,Aloo beans,1 katori,130.0,0,0,pot 50;frb 80;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,152.65,4.13,15.55,7.75,6.47,77.94,2.21,0.84,61.97,25.78,0.1,0.09,1.15,0.22,48.43,0.0,19.19
+GN-099,General Foods Also Eaten In Kashmir,Aloo gajar matar,1 katori,140.0,0,0,pot 40;crt 50;gpe 35;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,171.3,4.95,18.97,7.86,7.2,67.59,2.05,1.05,52.37,203.82,0.13,0.06,1.25,0.21,37.58,0.0,16.79
+GN-100,General Foods Also Eaten In Kashmir,Aloo shalgam,1 katori,140.0,0,0,pot 50;trp 90;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,152.35,2.94,16.62,7.77,5.34,64.94,1.61,0.79,42.37,16.82,0.07,0.05,1.05,0.21,28.93,0.0,20.19
+GN-101,General Foods Also Eaten In Kashmir,Gobhi sukhi,1 katori,120.0,0,0,clf 140;oil 7;spc 2;gin 3,102.85,3.36,3.87,7.79,5.83,48.94,1.76,0.63,32.8,2.74,0.05,0.09,0.66,0.23,42.33,0.0,33.0
+GN-102,General Foods Also Eaten In Kashmir,Gobhi matar,1 katori,140.0,0,0,clf 100;gpe 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,153.85,6.46,12.77,7.93,8.52,70.54,2.59,1.2,55.57,26.42,0.13,0.1,1.22,0.27,57.21,0.0,34.93
+GN-103,General Foods Also Eaten In Kashmir,Gobhi gajar matar,1 katori,140.0,0,0,clf 60;crt 40;gpe 35;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,153.8,5.58,13.61,7.97,8.34,75.09,2.35,1.1,53.17,168.78,0.12,0.09,1.13,0.23,49.54,0.0,25.98
+GN-104,General Foods Also Eaten In Kashmir,Band gobhi matar,1 katori,120.0,0,0,cab 100;gpe 30;ghe 4;spc 2;oil 4,124.3,3.78,7.7,8.33,5.1,72.7,1.18,0.62,32.0,32.88,0.08,0.05,0.66,0.11,41.86,0.0,21.02
+GN-105,General Foods Also Eaten In Kashmir,Band gobhi aloo,1 katori,130.0,0,0,cab 90;pot 50;oil 6;spc 2,114.8,2.23,11.27,6.39,3.87,63.8,0.96,0.44,29.5,4.08,0.05,0.03,0.71,0.16,32.7,0.0,20.62
+GN-106,General Foods Also Eaten In Kashmir,Baingan bharta,1 katori,150.0,0,0,brn 160;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,138.45,3.78,11.57,7.97,8.82,61.74,1.59,0.64,44.57,21.94,0.1,0.15,1.13,0.2,48.11,0.0,7.04
+GN-107,General Foods Also Eaten In Kashmir,Bharwa baingan,1 katori,130.0,0,0,brn 130;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;oil 4,166.95,3.33,10.52,11.88,7.62,56.34,1.47,0.58,40.07,20.98,0.09,0.13,0.98,0.18,41.28,0.0,6.74
+GN-108,General Foods Also Eaten In Kashmir,Baingan sabzi,1 katori,140.0,0,0,brn 130;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,130.95,3.33,10.52,7.88,7.62,56.34,1.47,0.58,40.07,20.98,0.09,0.13,0.98,0.18,41.28,0.0,6.74
+GN-109,General Foods Also Eaten In Kashmir,Bhindi masala,1 katori,110.0,0,0,okr 110;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,128.15,3.58,9.93,7.71,6.82,127.54,1.94,0.98,93.17,24.74,0.06,0.11,0.88,0.16,57.47,0.0,17.54
+GN-110,General Foods Also Eaten In Kashmir,Bhindi do pyaza,1 katori,110.0,0,0,okr 90;onn 50;oil 8;spc 3,129.3,2.88,9.24,8.58,5.6,106.9,1.51,0.83,76.4,7.2,0.05,0.09,0.66,0.12,47.25,0.0,11.68
+GN-111,General Foods Also Eaten In Kashmir,Bharwa bhindi,1 katori,100.0,0,0,okr 120;oil 9;spc 4,125.4,2.84,5.92,9.64,5.8,127.2,1.68,0.84,89.2,9.6,0.04,0.11,0.71,0.11,50.44,0.0,13.24
+GN-112,General Foods Also Eaten In Kashmir,Karela fry,1 katori,80.0,0,0,btg 120;oil 9;spc 3,111.6,1.89,3.96,9.42,3.03,46.8,1.29,0.33,31.5,2.64,0.03,0.04,0.38,0.07,12.09,0.0,19.83
+GN-113,General Foods Also Eaten In Kashmir,Karela pyaz,1 katori,100.0,0,0,btg 90;onn 50;oil 8;spc 3,121.2,2.25,8.07,8.49,3.71,51.1,1.33,0.47,35.0,2.16,0.04,0.04,0.43,0.1,18.59,0.0,16.63
+GN-114,General Foods Also Eaten In Kashmir,Bharwa karela,1 pc,80.0,0,0,btg 80;onn 25;oil 8;spc 3,107.4,1.75,5.44,8.43,2.9,42.95,1.14,0.35,28.25,2.0,0.03,0.03,0.34,0.07,12.9,0.0,14.1
+GN-115,General Foods Also Eaten In Kashmir,Karela chana dal,1 katori,130.0,0,0,btg 80;chd 18;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,172.07,6.29,16.27,8.53,6.64,60.42,2.59,1.07,65.37,18.53,0.09,0.06,0.81,0.18,46.42,0.0,18.73
+GN-116,General Foods Also Eaten In Kashmir,Ghiya (lauki) sabzi,1 katori,150.0,0,0,bot 150;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,114.95,2.12,8.52,7.64,5.42,56.94,1.4,0.62,38.57,18.02,0.05,0.04,0.57,0.11,17.56,0.0,8.43
+GN-117,General Foods Also Eaten In Kashmir,Bharwa tinde,1 katori,130.0,0,0,tnd 130;onn 20;oil 9;spc 4,126.0,2.56,6.38,9.7,4.75,67.6,1.87,0.46,42.4,13.44,0.05,0.05,0.48,0.1,38.09,0.0,9.84
+GN-118,General Foods Also Eaten In Kashmir,Kaddu khatta-meetha,1 katori,140.0,0,0,pmp 150;jag 8;oil 5;spc 2;tam 2,119.34,1.62,14.9,5.37,4.35,54.7,1.45,0.4,37.0,180.51,0.04,0.06,0.62,0.09,14.35,0.0,3.05
+GN-119,General Foods Also Eaten In Kashmir,Shimla mirch besan,1 katori,100.0,0,0,cap 90;bes 20;oil 7;spc 2,157.4,5.41,13.42,8.48,4.3,33.7,1.85,0.84,43.6,14.72,0.1,0.06,0.77,0.25,43.81,0.0,55.37
+GN-120,General Foods Also Eaten In Kashmir,Shimla mirch pyaz,1 katori,100.0,0,0,cap 80;onn 40;oil 6;spc 2,92.0,1.7,6.08,6.44,3.1,31.6,0.9,0.38,23.8,12.0,0.04,0.04,0.49,0.2,23.4,0.0,50.62
+GN-121,General Foods Also Eaten In Kashmir,Gajar matar,1 katori,130.0,0,0,crt 90;gpe 50;ghe 4;spc 2;oil 4,148.2,4.63,11.84,8.7,7.1,63.4,1.64,0.93,41.2,356.88,0.12,0.07,0.95,0.12,33.8,0.0,10.22
+GN-122,General Foods Also Eaten In Kashmir,Gajar methi,1 katori,110.0,0,0,crt 80;met 40;oil 6;spc 2,100.0,2.42,6.16,6.92,5.66,154.4,3.06,0.5,44.2,358.88,0.06,0.08,0.56,0.1,36.14,0.0,14.02
+GN-123,General Foods Also Eaten In Kashmir,Shalgam masala,1 katori,150.0,0,0,trp 160;tom 20;jag 4;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,150.37,3.07,15.63,7.88,6.44,86.74,1.85,0.85,46.97,23.22,0.07,0.06,0.96,0.2,35.63,0.0,23.94
+GN-124,General Foods Also Eaten In Kashmir,Mooli sabzi with leaves,1 katori,120.0,0,0,rad 90;dil 40;oil 6;spc 2,102.0,2.14,7.4,6.49,4.84,115.0,3.15,0.57,39.4,96.48,0.03,0.07,0.55,0.12,43.81,0.0,17.02
+GN-125,General Foods Also Eaten In Kashmir,Phaliyan (French beans) sabzi,1 katori,110.0,0,0,frb 110;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,124.85,4.13,8.83,7.71,6.82,87.94,2.27,0.76,62.37,29.14,0.08,0.11,0.88,0.16,54.61,0.0,16.44
+GN-126,General Foods Also Eaten In Kashmir,Kathal sabzi,1 katori,140.0,1,0,jfr 120;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;oil 4,194.45,4.38,16.77,11.85,9.62,80.94,1.91,0.8,62.57,19.7,0.07,0.06,0.73,0.17,27.31,0.0,12.63
+GN-127,General Foods Also Eaten In Kashmir,Kache kele ki sabzi,1 katori,120.0,0,0,ban 90;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,197.45,2.46,28.47,7.76,4.22,38.34,1.31,0.5,49.37,20.42,0.04,0.04,0.7,0.34,21.07,0.0,8.58
+GN-128,General Foods Also Eaten In Kashmir,Mushroom matar,1 katori,150.0,1,0,msh 80;gpe 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,153.25,6.74,13.17,7.85,6.82,48.54,2.23,1.36,46.17,24.82,0.15,0.32,3.24,0.17,37.71,0.0,12.23
+GN-129,General Foods Also Eaten In Kashmir,Mushroom do pyaza,1 katori,130.0,1,0,msh 100;onn 50;ghe 4;spc 2;oil 5,139.0,4.07,8.6,9.7,4.25,28.5,1.35,0.96,26.5,22.88,0.08,0.35,3.24,0.12,22.68,0.0,2.77
+GN-130,General Foods Also Eaten In Kashmir,Matar sukhe (green pea),1 katori,100.0,0,0,gpe 100;ghe 4;spc 2;onn 15,130.2,7.64,14.24,4.33,6.88,44.45,1.98,1.32,47.85,42.88,0.2,0.07,1.28,0.1,42.09,0.0,15.54
+GN-131,General Foods Also Eaten In Kashmir,Tamatar pyaz sabzi,1 katori,130.0,0,0,tom 90;onn 50;oil 6;spc 2,102.9,1.78,8.57,6.57,3.28,31.6,0.91,0.44,26.2,29.28,0.05,0.03,0.56,0.1,23.14,0.0,13.02
+GN-132,General Foods Also Eaten In Kashmir,Hari pyaz aloo,1 katori,120.0,0,0,spo 60;pot 60;oil 6;spc 2,118.8,2.2,12.2,6.44,3.32,54.0,1.44,0.48,33.2,19.68,0.06,0.03,0.82,0.15,30.29,0.0,12.32
+GN-133,General Foods Also Eaten In Kashmir,Lahsun patta aloo,1 katori,120.0,1,0,spo 40;gar 8;pot 80;oil 6;spc 2,137.12,2.62,16.16,6.45,3.5,45.6,1.38,0.56,34.6,13.28,0.06,0.03,0.93,0.23,24.86,0.0,13.34
+GN-134,General Foods Also Eaten In Kashmir,Mixed vegetable sabzi,1 katori,150.0,0,0,pot 40;clf 30;crt 25;gpe 20;frb 20;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,162.6,4.8,16.89,7.88,7.21,70.79,2.2,0.99,55.17,113.54,0.11,0.08,1.21,0.24,44.6,0.0,22.84
+GN-135,General Foods Also Eaten In Kashmir,Besan gatte sabzi,1 katori,170.0,0,0,bes 35;crd 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,246.55,9.65,26.42,10.47,5.92,92.44,2.9,1.49,69.67,27.46,0.14,0.1,0.94,0.2,58.77,0.07,5.59
+GN-136,General Foods Also Eaten In Kashmir,Sev tamatar,1 katori,150.0,0,0,tom 90;bes 18;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;oil 4,219.95,5.97,18.84,12.75,5.75,50.04,2.3,1.04,55.67,46.77,0.11,0.06,1.01,0.18,48.56,0.0,16.69
+GN-137,General Foods Also Eaten In Kashmir,Paneer bhurji,1 katori,130.0,0,0,pnr 70;onn 30;tom 25;oil 5;spc 2,256.15,13.49,6.61,19.33,1.68,350.15,0.69,1.63,31.45,109.28,0.03,0.13,0.29,0.07,23.3,0.45,4.19
+GN-138,General Foods Also Eaten In Kashmir,Matar paneer,1 katori,170.0,0,0,pnr 45;gpe 45;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,254.15,12.71,12.72,16.54,5.12,257.49,1.76,1.76,49.82,90.62,0.12,0.13,0.89,0.13,38.03,0.29,12.19
+GN-139,General Foods Also Eaten In Kashmir,Shahi paneer (home),1 katori,170.0,1,0,pnr 60;crm 15;cshw 8;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,349.01,14.05,10.22,27.74,2.74,329.66,1.56,1.99,60.77,139.22,0.06,0.14,0.45,0.13,25.1,0.41,5.44
+GN-140,General Foods Also Eaten In Kashmir,Kadai paneer,1 katori,150.0,1,0,pnr 60;cap 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;oil 4,299.85,12.61,8.49,23.57,3.22,320.14,1.27,1.6,41.17,108.98,0.05,0.13,0.54,0.18,31.21,0.38,30.04
+GN-141,General Foods Also Eaten In Kashmir,Paneer butter masala,1 katori,170.0,1,0,pnr 60;btr 8;crm 15;tom 50;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,371.27,13.04,9.87,30.77,3.27,333.04,1.28,1.67,43.43,198.74,0.05,0.14,0.6,0.13,31.27,0.41,11.69
+GN-142,General Foods Also Eaten In Kashmir,Shimla mirch paneer,1 katori,140.0,0,0,pnr 40;cap 60;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,214.05,9.23,8.25,15.61,3.62,228.74,1.33,1.24,38.97,83.06,0.06,0.11,0.61,0.21,31.21,0.26,42.33
+GN-143,General Foods Also Eaten In Kashmir,Aloo paneer,1 katori,160.0,0,0,pnr 35;pot 60;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,233.2,8.57,16.02,14.61,3.44,203.44,1.38,1.26,42.52,67.22,0.06,0.08,0.86,0.19,25.16,0.22,12.33
+GN-144,General Foods Also Eaten In Kashmir,Paneer lababdar,1 katori,170.0,1,0,pnr 65;crm 10;cshw 6;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,335.62,14.45,9.72,26.29,2.66,348.48,1.45,1.97,55.62,134.42,0.06,0.14,0.43,0.12,25.62,0.43,5.44
+GN-145,General Foods Also Eaten In Kashmir,Malai kofta,1 katori,180.0,1,0,pnr 30;pot 30;crm 20;cshw 6;oil 10;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,383.87,8.85,13.47,32.45,3.17,194.98,1.57,1.42,54.27,108.02,0.07,0.09,0.67,0.16,22.37,0.22,8.88
+GN-146,General Foods Also Eaten In Kashmir,Lauki kofta,1 katori,180.0,0,0,bot 100;bes 20;oil 10;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,273.45,6.08,18.67,18.69,6.42,58.94,2.35,1.12,58.57,18.9,0.1,0.06,0.83,0.16,41.61,0.0,7.44
+GN-147,General Foods Also Eaten In Kashmir,Aloo kofta,1 katori,180.0,1,0,pot 70;bes 15;oil 10;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,292.95,5.58,24.72,18.46,5.11,47.44,2.19,1.05,55.47,17.78,0.11,0.04,1.17,0.24,38.94,0.0,13.49
+GN-148,General Foods Also Eaten In Kashmir,Palak kofta,1 katori,180.0,1,0,spn 80;bes 20;oil 10;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,281.65,7.25,18.57,19.07,6.34,108.54,4.45,1.32,115.37,190.9,0.1,0.11,1.0,0.24,111.55,0.0,17.44
+GN-149,General Foods Also Eaten In Kashmir,Plain curd (dahi),1 katori,100.0,0,0,crd 100,62.0,3.1,4.0,3.5,0.0,140.0,0.1,0.4,12.0,35.0,0.04,0.16,0.1,0.04,8.0,0.3,1.0
+GN-150,General Foods Also Eaten In Kashmir,Boondi raita,1 katori,120.0,0,0,crd 100;bes 8;oil 4;spc 1,130.6,4.89,8.8,8.04,1.05,150.0,0.69,0.67,24.9,35.94,0.07,0.17,0.29,0.08,24.2,0.3,1.02
+GN-151,General Foods Also Eaten In Kashmir,Kheera raita,1 katori,120.0,0,0,crd 90;kkd 40;spc 1,66.4,3.18,5.4,3.29,1.05,138.4,0.44,0.47,18.9,32.6,0.05,0.15,0.2,0.06,13.0,0.27,3.32
+GN-152,General Foods Also Eaten In Kashmir,Pyaz-tamatar raita,1 katori,120.0,0,0,crd 90;onn 20;tom 20;spc 1,72.6,3.38,6.58,3.35,1.09,138.4,0.42,0.51,19.7,39.8,0.05,0.15,0.28,0.07,17.8,0.27,7.32
+GN-153,General Foods Also Eaten In Kashmir,Mint raita,1 katori,110.0,0,0,crd 100;mnt 6;spc 1,67.22,3.45,4.54,3.64,0.67,158.0,0.73,0.47,18.1,49.1,0.05,0.17,0.18,0.05,14.2,0.3,2.52
+GN-154,General Foods Also Eaten In Kashmir,Ghiya raita,1 katori,130.0,0,0,crd 90;bot 50;spc 1,64.3,3.15,4.85,3.3,1.25,140.0,0.39,0.49,19.3,25.84,0.04,0.13,0.19,0.04,6.76,0.22,1.46
+GN-155,General Foods Also Eaten In Kashmir,Aloo raita,1 katori,130.0,0,0,crd 90;pot 40;spc 1,86.8,3.5,10.0,3.33,0.93,136.0,0.48,0.55,22.1,25.44,0.05,0.13,0.44,0.1,9.23,0.22,5.06
+GN-156,General Foods Also Eaten In Kashmir,Fruit raita,1 katori,130.0,1,0,crd 90;apl 20;pom 20;sug 8,111.04,3.11,16.36,3.31,1.42,130.88,0.22,0.44,15.0,31.9,0.05,0.15,0.17,0.06,13.2,0.27,4.3
+GN-157,General Foods Also Eaten In Kashmir,Kachumber salad,1 plate,120.0,0,0,kkd 50;tom 40;onn 30;lem 5,34.1,1.19,6.1,0.27,2.56,20.0,0.58,0.3,18.4,17.1,0.04,0.03,0.4,0.08,25.4,0.0,17.1
+GN-158,General Foods Also Eaten In Kashmir,Sliced onion with lemon,1 plate,60.0,0,0,onn 55;lem 5,28.2,0.86,5.43,0.15,1.5,14.15,0.29,0.23,10.95,0.1,0.02,0.01,0.18,0.06,16.45,0.0,5.85
+GN-159,General Foods Also Eaten In Kashmir,Mooli salad,1 plate,80.0,0,0,rad 80;lem 3,26.68,0.66,4.89,0.11,2.16,24.9,0.41,0.24,13.1,0.06,0.02,0.02,0.25,0.06,24.3,0.0,17.2
+GN-160,General Foods Also Eaten In Kashmir,Gajar salad,1 plate,80.0,0,0,crt 80;lem 3,27.48,0.74,4.57,0.43,3.28,33.7,0.49,0.24,14.7,360.06,0.03,0.03,0.33,0.08,19.5,0.0,6.0
+GN-161,General Foods Also Eaten In Kashmir,Cucumber (kheera),1 medium,120.0,0,0,kkd 120,22.8,0.84,4.2,0.12,2.4,19.2,0.6,0.24,16.8,2.4,0.02,0.02,0.24,0.05,16.8,0.0,7.2
+GN-162,General Foods Also Eaten In Kashmir,Green chilli (whole),2 pc,10.0,0,0,gch 10,4.5,0.25,0.5,0.07,0.5,2.0,0.12,0.04,3.0,3.0,0.01,0.01,0.1,0.03,3.0,0.0,10.0
+GN-163,General Foods Also Eaten In Kashmir,Pudina chutney,1 tbsp,15.0,0,0,mnt 8;crl 4;gch 2;onn 4,7.02,0.57,0.76,0.11,0.95,23.16,0.9,0.1,8.72,29.8,0.01,0.02,0.13,0.03,11.76,0.0,5.24
+GN-164,General Foods Also Eaten In Kashmir,Dhania chutney,1 tbsp,15.0,0,0,crl 12;gch 2;gar 1;lem 2,6.58,0.54,0.62,0.12,0.77,18.72,0.68,0.09,8.73,33.04,0.01,0.01,0.11,0.03,6.83,0.0,5.81
+GN-165,General Foods Also Eaten In Kashmir,Imli saunth chutney,1 tbsp,20.0,0,0,tam 5;jag 10;spc 1,52.3,0.44,12.15,0.13,0.5,24.0,1.06,0.09,18.5,0.4,0.01,0.01,0.14,0.03,1.4,0.0,0.17
+GN-166,General Foods Also Eaten In Kashmir,Tamatar chutney,1 tbsp,20.0,0,0,tom 25;gar 1;oil 1;spc 1,18.49,0.4,1.44,1.18,0.73,8.45,0.26,0.09,6.0,8.24,0.01,0.01,0.14,0.02,3.89,0.0,3.2
+GN-167,General Foods Also Eaten In Kashmir,Lahsun-lal mirch chutney,1 tsp,8.0,0,0,gar 4;cli 2;oil 2,27.76,0.5,1.48,2.12,0.82,3.2,0.18,0.07,4.0,4.0,0.01,0.01,0.18,0.06,0.72,0.0,1.12
+GN-168,General Foods Also Eaten In Kashmir,Pyaz-mirch chutney,1 tbsp,20.0,0,0,onn 15;gch 3;lem 2,9.27,0.31,1.65,0.07,0.58,4.65,0.12,0.07,3.95,0.94,0.01,0.01,0.08,0.03,5.45,0.0,4.85
+GN-169,General Foods Also Eaten In Kashmir,Nimbu achar,1 tsp,10.0,0,0,lem 8;sug 1;cli 1,9.26,0.19,1.53,0.13,0.51,3.61,0.1,0.03,2.3,2.16,0.0,0.01,0.1,0.01,1.1,0.0,3.5
+GN-170,General Foods Also Eaten In Kashmir,Mixed gobhi-shalgam-gajar achar,1 tbsp,20.0,0,0,clf 6;trp 6;crt 6;jag 4;oil 2;spc 1,39.74,0.42,4.47,2.17,0.85,15.82,0.45,0.11,10.04,27.42,0.01,0.01,0.13,0.03,5.8,0.0,4.4
+GN-171,General Foods Also Eaten In Kashmir,Hari mirch achar,1 tsp,10.0,0,0,gch 7;oil 2;spc 1,24.15,0.28,0.75,2.15,0.6,7.4,0.23,0.06,4.6,2.4,0.01,0.01,0.1,0.02,2.3,0.0,7.02
+GN-172,General Foods Also Eaten In Kashmir,Gajar achar,1 tbsp,15.0,0,0,crt 11;oil 2;spc 1,24.63,0.21,1.02,2.16,0.69,10.51,0.22,0.06,4.48,49.8,0.01,0.01,0.07,0.01,2.84,0.0,0.68
+GN-173,General Foods Also Eaten In Kashmir,Apple murabba,1 pc,50.0,1,0,apl 30;sug 20,98.2,0.09,23.8,0.18,0.78,4.1,0.11,0.03,2.1,0.6,0.0,0.0,0.03,0.01,1.5,0.0,1.2
+GN-174,General Foods Also Eaten In Kashmir,Gajar murabba,1 pc,40.0,1,0,crt 25;sug 18,79.89,0.23,19.31,0.12,1.0,10.43,0.17,0.07,4.5,112.5,0.01,0.01,0.1,0.03,6.0,0.0,1.5
+GN-175,General Foods Also Eaten In Kashmir,Roasted papad,1 pc,12.0,0,0,urd 12,40.92,2.76,6.12,0.2,1.4,8.4,0.56,0.36,21.6,0.19,0.03,0.02,0.18,0.03,10.14,0.0,0.0
+GN-176,General Foods Also Eaten In Kashmir,Fried papad,1 pc,16.0,1,0,urd 12;oil 4,76.92,2.76,6.12,4.2,1.4,8.4,0.56,0.36,21.6,0.19,0.03,0.02,0.18,0.03,10.14,0.0,0.0
+GN-177,General Foods Also Eaten In Kashmir,Desi ghee,1 tsp,5.0,0,0,ghe 5,45.0,0.0,0.0,5.0,0.0,0.0,0.0,0.0,0.0,35.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+GN-178,General Foods Also Eaten In Kashmir,White butter (makhan),1 tbsp,15.0,0,0,btr 15,109.35,0.07,0.0,12.15,0.0,3.0,0.0,0.01,0.3,102.0,0.0,0.0,0.0,0.0,0.0,0.01,0.0
+GN-179,General Foods Also Eaten In Kashmir,Fresh cream (malai),1 tbsp,20.0,0,0,crm 20,60.0,0.5,0.6,6.2,0.0,16.0,0.02,0.06,1.6,60.0,0.0,0.02,0.02,0.0,0.8,0.04,0.0
+GN-180,General Foods Also Eaten In Kashmir,"Paneer, raw cubes",1 katori,60.0,0,0,pnr 60,159.0,10.8,1.8,12.0,0.0,282.0,0.12,1.2,15.0,108.0,0.01,0.12,0.06,0.03,18.0,0.48,0.0
+GN-181,General Foods Also Eaten In Kashmir,"Milk, cow",1 glass,250.0,0,0,mlk 250,182.5,8.25,12.5,10.75,0.0,295.0,0.25,1.0,30.0,125.0,0.12,0.45,0.25,0.12,20.0,1.12,2.5
+GN-182,General Foods Also Eaten In Kashmir,"Milk, buffalo",1 glass,250.0,0,0,bmk 250,267.5,9.25,12.5,20.0,0.0,375.0,0.5,1.25,35.0,175.0,0.12,0.5,0.25,0.12,20.0,1.12,2.5
+GN-183,General Foods Also Eaten In Kashmir,Haldi doodh,1 glass,250.0,0,0,mlk 240;sug 8;spc 1,210.04,8.03,20.36,10.42,0.25,289.28,0.4,0.99,31.3,96.24,0.09,0.37,0.23,0.1,12.61,0.86,1.21
+GN-184,General Foods Also Eaten In Kashmir,Badam milk,1 glass,250.0,1,0,mlk 230;alm 10;sug 12,276.56,9.43,23.74,15.69,1.3,294.32,0.7,1.27,59.4,92.0,0.1,0.4,0.37,0.1,14.56,0.83,1.15
+GN-185,General Foods Also Eaten In Kashmir,Sweet lassi,1 glass,300.0,0,0,crd 180;sug 25,211.1,5.58,32.08,6.3,0.0,252.25,0.2,0.72,21.6,63.0,0.07,0.29,0.18,0.07,14.4,0.54,1.8
+GN-186,General Foods Also Eaten In Kashmir,Salted lassi,1 glass,300.0,0,0,crd 150;spc 1,96.0,4.76,6.4,5.35,0.25,216.0,0.3,0.63,20.5,52.8,0.06,0.24,0.18,0.06,12.2,0.45,1.52
+GN-187,General Foods Also Eaten In Kashmir,Chaas (buttermilk),1 glass,250.0,0,0,but 250,72.5,3.75,5.0,3.75,0.0,150.0,0.0,0.5,15.0,37.5,0.05,0.2,0.25,0.05,10.0,0.38,0.0
+GN-188,General Foods Also Eaten In Kashmir,Jeera-pudina chaas,1 glass,250.0,0,0,but 240;mnt 5;spc 1,74.45,3.91,5.32,3.74,0.6,160.0,0.55,0.54,19.9,47.8,0.05,0.2,0.31,0.06,14.8,0.36,1.27
+GN-189,General Foods Also Eaten In Kashmir,Chai with milk and sugar,1 cup,150.0,0,0,mlk 70;sug 10,90.9,2.31,13.45,3.01,0.0,82.7,0.08,0.28,8.4,28.0,0.03,0.11,0.06,0.03,3.64,0.25,0.35
+GN-190,General Foods Also Eaten In Kashmir,Coffee with milk,1 cup,150.0,0,0,mlk 100;sug 10,112.8,3.3,14.95,4.3,0.0,118.1,0.11,0.4,12.0,40.0,0.04,0.15,0.09,0.04,5.2,0.36,0.5
+GN-191,General Foods Also Eaten In Kashmir,"Black coffee, unsweetened",1 cup,150.0,0,0,spc 1,3.0,0.11,0.4,0.1,0.25,6.0,0.15,0.03,2.5,0.24,0.0,0.0,0.03,0.0,0.13,0.0,0.01
+GN-192,General Foods Also Eaten In Kashmir,"Green tea, unsweetened",1 cup,150.0,0,0,spc 1,3.0,0.11,0.4,0.1,0.25,6.0,0.15,0.03,2.5,0.24,0.0,0.0,0.03,0.0,0.13,0.0,0.01
+GN-193,General Foods Also Eaten In Kashmir,Nimbu pani (sweet),1 glass,250.0,0,0,lem 20;sug 20,86.8,0.14,20.5,0.18,0.52,6.2,0.08,0.02,2.0,0.4,0.0,0.0,0.04,0.01,2.0,0.0,8.0
+GN-194,General Foods Also Eaten In Kashmir,Nimbu pani (salted),1 glass,250.0,0,0,lem 20;spc 1,10.2,0.25,1.0,0.28,0.77,12.0,0.21,0.05,4.5,0.7,0.01,0.01,0.07,0.01,2.2,0.0,8.02
+GN-195,General Foods Also Eaten In Kashmir,Shikanji soda,1 glass,250.0,0,0,lem 25;sug 25;spc 1,111.5,0.28,26.02,0.33,0.9,13.75,0.25,0.06,5.0,0.8,0.01,0.01,0.08,0.02,2.7,0.0,10.02
+GN-196,General Foods Also Eaten In Kashmir,Rose milk sharbat,1 glass,250.0,0,0,mlk 120;sug 25,187.1,3.96,30.88,5.16,0.0,141.85,0.14,0.48,14.4,60.0,0.06,0.22,0.12,0.06,9.6,0.54,1.2
+GN-197,General Foods Also Eaten In Kashmir,Banana shake,1 glass,300.0,0,0,mlk 200;ban 100;sug 10,295.8,7.8,44.95,8.9,2.0,242.1,0.61,1.0,56.0,105.0,0.12,0.39,0.7,0.47,32.0,0.9,9.0
+GN-198,General Foods Also Eaten In Kashmir,Mango shake,1 glass,300.0,1,0,mlk 200;man 100;sug 12,256.76,7.2,34.94,9.1,2.0,250.12,0.51,0.9,36.0,200.0,0.14,0.41,0.9,0.2,76.0,0.9,32.0
+GN-199,General Foods Also Eaten In Kashmir,Apple shake,1 glass,300.0,0,0,mlk 200;apl 100;sug 10,247.8,6.9,32.95,9.2,2.6,249.1,0.51,0.9,31.0,102.0,0.11,0.37,0.3,0.14,21.0,0.9,6.0
+GN-200,General Foods Also Eaten In Kashmir,Gajar juice,1 glass,250.0,0,0,crt 250,82.5,2.25,14.0,1.25,10.0,102.5,1.5,0.75,45.0,1125.0,0.1,0.1,1.0,0.25,60.0,0.0,15.0
+GN-201,General Foods Also Eaten In Kashmir,Mosambi juice,1 glass,200.0,0,0,mos 250,75.0,2.0,15.0,0.75,5.0,75.0,1.0,0.25,25.0,5.0,0.1,0.05,0.75,0.12,35.0,0.0,117.5
+GN-202,General Foods Also Eaten In Kashmir,Banana,1 medium,100.0,0,0,ban 100,110.0,1.2,25.0,0.3,2.0,6.0,0.4,0.2,32.0,5.0,0.02,0.03,0.5,0.37,16.0,0.0,7.0
+GN-203,General Foods Also Eaten In Kashmir,Apple,1 medium,150.0,0,0,apl 150,93.0,0.45,19.5,0.9,3.9,19.5,0.45,0.15,10.5,3.0,0.01,0.01,0.15,0.06,7.5,0.0,6.0
+GN-204,General Foods Also Eaten In Kashmir,Orange (santra),1 medium,120.0,0,0,ora 120,45.6,0.84,9.6,0.24,1.56,36.0,0.24,0.12,14.4,24.0,0.07,0.04,0.36,0.07,24.0,0.0,51.6
+GN-205,General Foods Also Eaten In Kashmir,Mosambi,1 medium,150.0,0,0,mos 150,45.0,1.2,9.0,0.45,3.0,45.0,0.6,0.15,15.0,3.0,0.06,0.03,0.45,0.07,21.0,0.0,70.5
+GN-206,General Foods Also Eaten In Kashmir,Mango,1 medium,180.0,1,0,man 180,113.4,1.08,23.4,0.9,3.6,25.2,0.54,0.18,21.6,180.0,0.07,0.09,1.26,0.18,108.0,0.0,54.0
+GN-207,General Foods Also Eaten In Kashmir,Guava (amrood),1 medium,120.0,0,0,gua 120,54.0,1.68,9.6,0.36,10.2,21.6,0.36,0.36,20.4,24.0,0.06,0.05,0.84,0.12,48.0,0.0,264.0
+GN-208,General Foods Also Eaten In Kashmir,Papaya,1 bowl,150.0,0,0,pap 150,45.0,0.9,9.0,0.15,3.75,27.0,0.45,0.15,21.0,150.0,0.03,0.03,0.45,0.06,60.0,0.0,66.0
+GN-209,General Foods Also Eaten In Kashmir,Watermelon,1 bowl,200.0,0,0,wml 200,40.0,1.2,7.0,0.4,1.4,14.0,0.6,0.2,24.0,50.0,0.04,0.06,0.4,0.08,16.0,0.0,12.0
+GN-210,General Foods Also Eaten In Kashmir,Muskmelon,1 bowl,150.0,0,0,mml 150,36.0,0.9,6.75,0.3,1.95,18.0,0.45,0.3,21.0,225.0,0.04,0.03,0.75,0.11,25.5,0.0,40.5
+GN-211,General Foods Also Eaten In Kashmir,Grapes,1 katori,100.0,0,0,grp 100,57.0,0.6,13.0,0.3,1.3,16.0,0.4,0.1,8.0,3.0,0.04,0.02,0.2,0.08,4.0,0.0,26.0
+GN-212,General Foods Also Eaten In Kashmir,Pomegranate,1 katori,100.0,0,0,pom 100,55.0,1.3,11.0,0.2,4.5,11.0,0.3,0.3,14.0,0.0,0.06,0.01,0.3,0.1,25.0,0.0,13.0
+GN-213,General Foods Also Eaten In Kashmir,Pear (nashpati),1 medium,150.0,0,0,per 150,78.0,0.9,18.0,0.3,6.0,12.0,0.45,0.3,10.5,1.5,0.03,0.04,0.3,0.03,10.5,0.0,7.5
+GN-214,General Foods Also Eaten In Kashmir,Peach (aadu),1 medium,100.0,1,0,pch 100,45.0,0.9,9.0,0.2,2.0,8.0,0.4,0.2,9.0,16.0,0.02,0.03,0.8,0.03,4.0,0.0,7.0
+GN-215,General Foods Also Eaten In Kashmir,Plum (aloo bukhara),2 pc,100.0,1,0,pch 80;jam 20,46.6,0.92,9.4,0.2,2.1,9.4,0.4,0.18,10.4,13.2,0.02,0.03,0.7,0.03,6.2,0.0,9.2
+GN-216,General Foods Also Eaten In Kashmir,Pineapple,1 bowl,120.0,0,0,pin 120,51.6,0.6,10.8,0.24,4.2,24.0,0.6,0.12,19.2,3.6,0.07,0.02,0.36,0.12,18.0,0.0,42.0
+GN-217,General Foods Also Eaten In Kashmir,Sweet lime with black salt,1 plate,150.0,0,0,mos 148;spc 1,47.4,1.29,9.28,0.54,3.21,50.4,0.74,0.18,17.3,3.26,0.06,0.03,0.47,0.08,20.92,0.0,69.58
+GN-218,General Foods Also Eaten In Kashmir,Fruit chaat,1 bowl,180.0,0,0,apl 50;ban 50;gua 30;pap 40;lem 5;spc 1,116.3,1.55,24.35,0.72,6.23,29.6,0.72,0.32,33.2,49.9,0.04,0.04,0.67,0.26,39.2,0.0,91.12
+GN-219,General Foods Also Eaten In Kashmir,Dates,2 pc,20.0,0,0,dat 20,63.4,0.5,15.0,0.08,1.6,14.0,0.8,0.08,12.0,0.4,0.01,0.02,0.3,0.04,3.0,0.0,0.0
+GN-220,General Foods Also Eaten In Kashmir,Raisins (kishmish),1 tbsp,15.0,0,0,drf 15,48.0,0.45,10.5,0.15,1.2,10.5,0.45,0.07,9.0,0.75,0.01,0.01,0.23,0.03,1.8,0.0,0.15
+GN-221,General Foods Also Eaten In Kashmir,Soaked almonds,6 pc,8.0,0,0,alm 8,48.72,1.47,0.24,4.64,1.04,18.24,0.37,0.28,25.44,0.0,0.02,0.05,0.16,0.01,3.2,0.0,0.0
+GN-222,General Foods Also Eaten In Kashmir,Walnuts (akhrot),3 pc,15.0,0,0,wal 15,100.65,2.25,1.65,9.6,0.75,15.0,0.39,0.45,27.0,0.15,0.05,0.02,0.15,0.07,14.7,0.0,0.15
+GN-223,General Foods Also Eaten In Kashmir,Cashews,8 pc,15.0,1,0,cshw 15,87.3,2.82,3.75,6.75,0.6,5.1,0.9,0.8,45.0,0.0,0.06,0.01,0.15,0.06,3.75,0.0,0.0
+GN-224,General Foods Also Eaten In Kashmir,Roasted peanuts,1 handful,30.0,0,0,gnt 30,156.0,7.11,5.1,12.0,3.12,16.2,1.02,0.96,54.0,0.0,0.1,0.03,2.8,0.07,17.55,0.0,0.0
+GN-225,General Foods Also Eaten In Kashmir,Boiled peanuts,1 katori,80.0,0,0,gnt 40,208.0,9.48,6.8,16.0,4.16,21.6,1.36,1.28,72.0,0.0,0.14,0.03,3.74,0.1,23.4,0.0,0.0
+GN-226,General Foods Also Eaten In Kashmir,Bhuna chana,1 handful,30.0,0,0,chk 30,86.1,5.64,11.85,1.53,7.5,45.0,2.04,1.02,48.0,3.3,0.11,0.06,0.63,0.09,69.0,0.0,0.6
+GN-227,General Foods Also Eaten In Kashmir,Gur-chana,1 handful,40.0,0,0,chk 25;jag 15,124.7,4.97,22.62,1.3,6.25,52.5,2.39,0.91,57.25,2.75,0.1,0.06,0.6,0.1,58.25,0.0,0.5
+GN-228,General Foods Also Eaten In Kashmir,Jaggery (gur) piece,1 pc,15.0,0,0,jag 15,52.95,0.27,12.75,0.03,0.0,15.0,0.69,0.06,17.25,0.0,0.0,0.01,0.07,0.03,0.75,0.0,0.0
+GN-229,General Foods Also Eaten In Kashmir,Honey,1 tsp,7.0,0,0,hon 7,22.4,0.02,5.6,0.0,0.0,0.42,0.05,0.01,0.14,0.0,0.0,0.0,0.01,0.0,0.14,0.0,0.0
+GN-230,General Foods Also Eaten In Kashmir,Roasted makhana,1 bowl,25.0,0,0,mkh 20;ghe 4,107.0,1.94,15.4,4.02,1.52,12.0,0.28,0.2,13.4,22.4,0.0,0.0,0.17,0.0,0.0,0.0,0.0
+GN-231,General Foods Also Eaten In Kashmir,Bhutta (roasted corn),1 pc,100.0,0,0,mcn 40;lem 3,137.88,3.54,26.49,1.55,4.88,4.5,1.01,0.92,58.3,3.25,0.1,0.03,0.92,0.11,6.96,0.0,0.6
+GN-232,General Foods Also Eaten In Kashmir,Murmura chivda,1 katori,35.0,0,0,kur 25;gnt 6;oil 4,159.7,3.42,22.27,6.6,1.37,8.24,1.2,0.44,20.8,0.0,0.04,0.01,1.09,0.03,4.81,0.0,0.0
+GN-233,General Foods Also Eaten In Kashmir,Mathri,2 pc,50.0,1,0,mda 32;oil 16;spc 1,259.64,3.44,24.08,16.36,1.15,12.4,0.73,0.32,12.1,0.24,0.04,0.01,0.35,0.02,4.29,0.0,0.01
+GN-234,General Foods Also Eaten In Kashmir,Namak pare,1 katori,40.0,1,0,mda 28;oil 11,197.56,2.91,20.72,11.22,0.78,5.6,0.5,0.25,8.4,0.0,0.03,0.01,0.29,0.01,3.64,0.0,0.0
+GN-235,General Foods Also Eaten In Kashmir,Shakkar pare,1 katori,40.0,1,0,mda 24;sug 12;oil 8,204.24,2.5,29.7,8.19,0.67,4.92,0.44,0.22,7.2,0.0,0.03,0.01,0.24,0.01,3.12,0.0,0.0
+GN-236,General Foods Also Eaten In Kashmir,Sprouted moong salad,1 katori,100.0,0,0,mng 25;onn 20;tom 20;lem 5,97.1,6.51,15.73,0.47,3.32,18.65,1.17,0.75,38.15,9.35,0.12,0.05,0.69,0.11,45.9,0.0,8.4
+GN-237,General Foods Also Eaten In Kashmir,Sprouted kala chana chaat,1 katori,110.0,0,0,chk 30;onn 20;tom 20;lem 5,101.7,6.15,14.58,1.68,8.47,52.9,2.24,1.15,54.9,11.4,0.13,0.07,0.8,0.13,79.9,0.0,9.0
+GN-238,General Foods Also Eaten In Kashmir,Boiled chana chaat,1 katori,130.0,0,0,chk 35;onn 20;tom 20;lem 5,116.05,7.09,16.55,1.93,9.72,60.4,2.58,1.31,62.9,9.56,0.11,0.07,0.77,0.11,59.41,0.0,4.55
+GN-239,General Foods Also Eaten In Kashmir,Aloo chaat,1 plate,150.0,1,0,pot 130;oil 8;tam 4;spc 2,180.2,2.29,22.9,8.47,2.91,31.4,1.44,0.6,37.2,0.54,0.07,0.02,1.2,0.22,14.99,0.0,15.03
+GN-240,General Foods Also Eaten In Kashmir,Dahi bhalla,2 pc,180.0,1,0,urd 30;oil 10;crd 100;tam 4;jag 6,286.68,10.23,27.0,14.03,3.71,173.4,2.15,1.34,76.5,28.54,0.1,0.19,0.61,0.12,31.11,0.24,0.56
+GN-241,General Foods Also Eaten In Kashmir,Paneer tikka (home tawa),1 plate,120.0,1,0,pnr 70;crd 20;cap 20;onn 20;oil 5,255.7,13.74,5.18,19.78,0.9,364.2,0.36,1.6,26.5,109.28,0.03,0.16,0.21,0.09,22.36,0.5,13.1
+GN-242,General Foods Also Eaten In Kashmir,Aloo tikki,2 pc,130.0,1,0,pot 120;oil 10;spc 2,180.0,2.02,18.8,10.44,2.54,24.0,1.02,0.54,31.4,0.48,0.07,0.01,1.07,0.2,13.52,0.0,13.82
+GN-243,General Foods Also Eaten In Kashmir,Veg cutlet,2 pc,120.0,1,0,pot 70;crt 20;gpe 20;bre 15;oil 10,199.3,3.87,21.52,10.63,3.64,27.0,1.13,0.7,31.5,76.0,0.1,0.03,1.09,0.16,21.09,0.0,11.65
+GN-244,General Foods Also Eaten In Kashmir,Aloo pakora,1 plate,100.0,1,0,pot 60;bes 30;oil 14,279.0,7.2,25.5,15.77,4.02,21.0,2.01,1.14,52.2,1.92,0.12,0.04,1.02,0.19,45.63,0.0,6.9
+GN-245,General Foods Also Eaten In Kashmir,Pyaz pakora,1 plate,100.0,1,0,onn 65;bes 35;oil 15,295.7,8.32,25.49,17.05,5.12,32.45,2.25,1.31,57.85,2.24,0.12,0.06,0.76,0.16,57.75,0.0,2.27
+GN-246,General Foods Also Eaten In Kashmir,Gobhi pakora,1 plate,100.0,1,0,clf 65;bes 30;oil 14,251.95,7.73,17.8,15.91,5.4,31.9,2.3,1.16,51.35,2.96,0.11,0.08,0.79,0.2,58.44,0.0,15.28
+GN-247,General Foods Also Eaten In Kashmir,Paneer pakora,4 pc,100.0,1,0,pnr 50;bes 25;oil 12,333.0,14.25,15.25,23.38,2.5,247.5,1.48,1.75,45.0,73.6,0.08,0.12,0.47,0.1,42.25,0.32,0.0
+GN-248,General Foods Also Eaten In Kashmir,Palak pakora,1 plate,80.0,1,0,spn 45;bes 30;oil 14,247.8,7.25,17.4,15.92,4.08,51.9,3.0,1.12,77.7,99.12,0.1,0.08,0.7,0.15,80.54,0.0,6.75
+GN-249,General Foods Also Eaten In Kashmir,Bread pakora,1 pc,130.0,1,0,bre 40;pot 60;bes 25;oil 14,360.5,9.35,42.75,16.5,4.72,34.5,2.46,1.31,57.7,1.6,0.15,0.05,1.44,0.21,45.63,0.0,6.9
+GN-250,General Foods Also Eaten In Kashmir,Mirch pakora,3 pc,80.0,1,0,gch 40;bes 30;oil 12,237.0,7.3,18.5,13.93,5.0,23.0,2.13,1.06,51.0,11.52,0.12,0.07,0.85,0.19,46.8,0.0,20.0
+GN-251,General Foods Also Eaten In Kashmir,Samosa,1 pc,100.0,1,0,mda 30;pot 50;gpe 10;oil 15,283.7,4.59,30.9,15.35,2.29,13.9,1.0,0.59,24.0,2.0,0.08,0.02,0.85,0.1,13.33,0.0,7.25
+GN-252,General Foods Also Eaten In Kashmir,Besan cheela,1 pc,90.0,0,0,bes 35;onn 20;tom 15;oil 5,187.25,7.78,21.67,7.01,4.25,23.45,2.08,1.16,51.25,7.04,0.12,0.05,0.71,0.14,51.51,0.0,2.58
+GN-253,General Foods Also Eaten In Kashmir,Moong dal cheela,1 pc,100.0,0,0,mng 35;onn 15;oil 5,166.3,8.62,19.64,5.49,3.67,18.5,1.44,0.94,46.6,1.4,0.11,0.05,0.66,0.1,34.68,0.0,0.53
+GN-254,General Foods Also Eaten In Kashmir,Paneer cheela,1 pc,110.0,0,0,bes 30;pnr 30;oil 5,235.5,11.7,17.4,12.65,3.0,156.0,1.71,1.5,46.5,45.12,0.09,0.09,0.54,0.11,44.85,0.19,0.0
+GN-255,General Foods Also Eaten In Kashmir,Atta cheela (sweet),1 pc,90.0,0,0,wht 35;jag 15;ghe 6,218.95,3.98,35.15,6.55,3.99,25.85,2.12,1.06,61.0,33.88,0.11,0.05,0.78,0.09,7.09,0.0,0.0
+GN-256,General Foods Also Eaten In Kashmir,Atta cheela (salted),1 pc,90.0,0,0,wht 35;onn 20;oil 5;spc 1,169.6,4.12,24.72,5.67,4.74,21.45,1.69,1.11,50.05,0.52,0.12,0.05,0.79,0.09,10.5,0.0,0.71
+GN-257,General Foods Also Eaten In Kashmir,Suji cheela,1 pc,90.0,0,0,rav 35;crd 25;onn 15;oil 5,184.25,4.99,26.24,6.15,3.77,48.95,1.15,0.86,33.85,7.0,0.09,0.05,0.54,0.05,9.81,0.06,0.65
+GN-258,General Foods Also Eaten In Kashmir,Poha,1 plate,180.0,0,0,poh 60;onn 30;pot 30;gnt 10;oil 8;spc 2,377.8,7.93,56.08,12.98,4.9,39.3,3.67,1.46,89.3,0.48,0.11,0.05,2.75,0.2,19.37,0.0,4.52
+GN-259,General Foods Also Eaten In Kashmir,Suji upma,1 plate,180.0,0,0,rav 50;onn 30;gpe 15;oil 7;spc 2,262.05,7.45,39.48,7.62,7.0,38.25,2.19,1.36,56.7,3.48,0.15,0.04,0.99,0.08,19.89,0.0,3.32
+GN-260,General Foods Also Eaten In Kashmir,Vermicelli (sewiyan) namkeen,1 plate,170.0,0,0,rav 45;onn 30;gpe 15;crt 15;oil 7,244.35,6.79,36.12,7.46,6.61,30.9,1.83,1.24,50.4,57.0,0.14,0.04,0.92,0.09,21.16,0.0,3.75
+GN-261,General Foods Also Eaten In Kashmir,Oats porridge with milk,1 bowl,220.0,0,0,oat 30;mlk 150;sug 8,253.54,9.03,34.36,8.73,3.0,192.08,1.39,1.5,59.4,60.0,0.19,0.26,0.38,0.08,16.57,0.54,0.75
+GN-262,General Foods Also Eaten In Kashmir,Masala oats,1 bowl,220.0,0,0,oat 35;onn 20;gpe 15;tom 20;oil 4;spc 2,198.85,6.54,27.23,6.98,5.74,40.25,2.16,1.41,65.7,9.88,0.2,0.05,0.66,0.07,23.11,0.0,5.47
+GN-263,General Foods Also Eaten In Kashmir,Cornflakes with milk,1 bowl,200.0,0,0,mcn 25;mlk 180;sug 8,248.74,8.14,33.46,8.69,3.0,214.73,0.81,1.29,57.85,74.0,0.13,0.29,0.73,0.14,13.58,0.65,0.9
+GN-264,General Foods Also Eaten In Kashmir,Suji toast,2 pc,130.0,0,0,bre 50;rav 20;crd 30;onn 20;oil 6,273.8,7.51,41.72,8.48,3.94,72.6,1.63,1.0,38.4,8.4,0.11,0.07,0.99,0.08,16.71,0.07,0.85
+GN-265,General Foods Also Eaten In Kashmir,Boiled egg,1 pc,50.0,0,1,egg 50,67.5,6.65,0.0,4.6,0.0,24.5,0.6,0.55,5.5,56.0,0.03,0.13,0.04,0.04,13.0,0.48,0.0
+GN-266,General Foods Also Eaten In Kashmir,Half-fry egg,1 pc,55.0,0,1,egg 50;oil 5,112.5,6.65,0.0,9.6,0.0,24.5,0.6,0.55,5.5,56.0,0.03,0.13,0.04,0.04,13.0,0.48,0.0
+GN-267,General Foods Also Eaten In Kashmir,Masala omelette (2 egg),1 pc,130.0,0,1,egg 100;onn 25;tom 15;gch 3;oil 8,223.5,13.88,3.04,17.32,1.03,56.7,1.42,1.24,18.6,117.52,0.07,0.26,0.24,0.12,33.54,0.96,4.25
+GN-268,General Foods Also Eaten In Kashmir,Bread omelette,1 plate,180.0,0,1,egg 100;bre 50;onn 20;btr 8,327.92,17.64,26.92,16.97,2.0,75.2,2.2,1.59,29.96,155.52,0.11,0.28,0.77,0.14,37.89,0.97,0.7
+GN-269,General Foods Also Eaten In Kashmir,Egg bhurji,1 katori,150.0,0,1,egg 100;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,233.45,14.67,5.97,16.69,2.42,81.94,2.15,1.42,31.57,128.82,0.08,0.27,0.4,0.16,37.71,0.96,5.44
+GN-270,General Foods Also Eaten In Kashmir,Egg curry,1 katori,180.0,0,1,egg 100;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,233.45,14.67,5.97,16.69,2.42,81.94,2.15,1.42,31.57,128.82,0.08,0.27,0.4,0.16,37.71,0.96,5.44
+GN-271,General Foods Also Eaten In Kashmir,Aloo egg curry,1 katori,200.0,0,1,egg 50;pot 60;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,207.95,8.92,14.97,12.21,3.44,63.44,1.91,1.11,39.27,72.82,0.08,0.15,0.87,0.21,31.34,0.48,12.33
+GN-272,General Foods Also Eaten In Kashmir,Chicken curry (home),1 katori,180.0,0,1,chn 100;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,268.45,21.37,5.97,17.49,2.42,46.94,2.15,1.82,44.57,28.82,0.08,0.1,6.27,0.4,16.91,0.24,5.44
+GN-273,General Foods Also Eaten In Kashmir,Bhuna chicken,1 katori,150.0,1,1,chn 130;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3;oil 5,364.45,27.37,5.97,25.49,2.42,51.14,2.51,2.27,51.77,32.42,0.1,0.13,8.05,0.49,18.47,0.31,5.44
+GN-274,General Foods Also Eaten In Kashmir,Kadai chicken,1 katori,160.0,1,1,chn 120;cap 30;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,307.25,25.7,6.51,19.55,3.02,53.64,2.54,2.18,53.57,35.54,0.1,0.13,7.59,0.52,23.8,0.29,23.89
+GN-275,General Foods Also Eaten In Kashmir,Butter chicken (home),1 katori,180.0,1,1,chn 100;btr 10;crm 15;tom 50;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,396.85,22.25,8.07,30.39,3.27,65.44,2.36,1.97,52.47,135.22,0.1,0.12,6.49,0.43,24.77,0.27,11.69
+GN-276,General Foods Also Eaten In Kashmir,Methi chicken,1 katori,170.0,1,1,chn 100;met 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,282.05,22.85,6.85,17.81,4.38,156.54,4.43,2.02,69.37,99.22,0.11,0.15,6.51,0.43,40.31,0.24,17.04
+GN-277,General Foods Also Eaten In Kashmir,Chicken keema,1 katori,140.0,1,1,chn 110;gpe 20;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,301.65,24.81,8.37,18.51,3.62,54.14,2.59,2.21,54.97,34.02,0.12,0.13,7.1,0.44,25.23,0.26,8.43
+GN-278,General Foods Also Eaten In Kashmir,Tandoori chicken (home),2 pc,150.0,1,1,chn 150;crd 30;oil 6;spc 3,336.6,31.26,2.4,22.35,0.75,81.0,2.28,2.46,47.1,27.12,0.09,0.17,9.03,0.5,9.75,0.43,0.18
+GN-279,General Foods Also Eaten In Kashmir,Chicken tikka,1 plate,120.0,1,1,chn 120;crd 20;oil 5;spc 3,270.4,24.95,2.0,18.0,0.75,62.8,1.91,1.97,38.7,20.72,0.07,0.13,7.23,0.4,7.67,0.34,0.13
+GN-280,General Foods Also Eaten In Kashmir,Chicken soup,1 bowl,250.0,1,1,chn 50;onn 15;gar 3;spc 1,98.92,10.51,2.5,5.13,0.79,17.05,0.85,0.86,18.1,6.24,0.03,0.05,3.05,0.2,5.62,0.12,0.73
+GN-281,General Foods Also Eaten In Kashmir,Chicken pulao,1 plate,300.0,1,1,ric 60;chn 80;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,448.05,22.11,52.77,15.79,4.1,48.94,2.33,2.24,51.17,26.42,0.09,0.11,5.95,0.39,19.38,0.19,5.44
+GN-282,General Foods Also Eaten In Kashmir,Egg fried rice,1 plate,250.0,1,1,ric 60;egg 50;onn 25;cap 15;oil 8,367.5,11.93,49.47,12.98,2.6,37.0,1.22,1.4,23.75,58.16,0.06,0.16,1.04,0.15,24.15,0.48,10.1
+GN-283,General Foods Also Eaten In Kashmir,Mutton curry,1 katori,180.0,1,1,mut 100;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,288.45,21.37,5.97,19.49,2.42,44.94,3.45,4.32,42.57,20.82,0.1,0.19,4.57,0.32,16.91,1.92,5.44
+GN-284,General Foods Also Eaten In Kashmir,Keema matar,1 katori,150.0,1,1,mut 90;gpe 40;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,301.85,22.25,10.77,18.33,4.82,55.34,3.84,4.4,56.37,28.42,0.17,0.2,4.62,0.32,31.99,1.73,11.44
+GN-285,General Foods Also Eaten In Kashmir,Mutton pulao,1 plate,300.0,1,1,ric 60;mut 70;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,445.05,20.11,52.77,16.19,4.1,46.14,3.12,3.84,47.37,19.62,0.1,0.16,4.16,0.3,18.86,1.34,5.44
+GN-286,General Foods Also Eaten In Kashmir,Kaleji (liver) masala,1 katori,130.0,1,1,liv 100;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,233.45,21.37,8.97,12.49,2.42,42.94,7.45,4.32,40.57,4816.82,0.25,2.14,10.52,0.64,174.21,48.0,12.94
+GN-287,General Foods Also Eaten In Kashmir,Fish curry (river fish),1 katori,180.0,1,1,rws 90;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,197.45,19.37,5.97,10.19,2.42,77.94,1.85,0.95,47.57,38.42,0.07,0.09,4.14,0.36,17.56,2.16,5.44
+GN-288,General Foods Also Eaten In Kashmir,Fish fry (besan),2 pc,120.0,1,1,rws 100;bes 12;oil 10;spc 3,253.4,22.85,7.8,13.96,1.95,74.0,2.11,1.15,53.1,25.49,0.09,0.11,4.53,0.37,22.49,2.4,0.03
+GN-289,General Foods Also Eaten In Kashmir,Atta halwa (kada),1 katori,100.0,1,0,wht 25;ghe 20;sug 25,359.5,2.65,40.88,20.38,2.85,8.0,1.05,0.71,31.25,112.2,0.08,0.03,0.51,0.05,4.71,0.0,0.0
+GN-290,General Foods Also Eaten In Kashmir,Suji halwa,1 katori,120.0,1,0,rav 35;ghe 15;sug 30,370.95,3.99,53.65,15.24,3.4,10.8,1.08,0.7,28.0,84.0,0.08,0.01,0.48,0.03,5.69,0.0,0.0
+GN-291,General Foods Also Eaten In Kashmir,Gajar halwa,1 katori,120.0,1,0,crt 100;mlk 80;sug 20;ghe 8;kho 10,278.0,5.14,31.5,14.24,4.0,215.6,0.75,0.92,30.6,448.8,0.06,0.18,0.43,0.12,20.41,0.33,3.4
+GN-292,General Foods Also Eaten In Kashmir,Moong dal halwa,1 katori,100.0,1,0,mng 25;ghe 20;sug 25;mlk 30,382.9,6.99,39.38,21.61,2.35,46.4,1.03,0.74,34.85,125.0,0.09,0.08,0.47,0.07,24.31,0.11,0.15
+GN-293,General Foods Also Eaten In Kashmir,Besan halwa,1 katori,100.0,1,0,bes 28;ghe 18;sug 25,365.1,5.88,40.27,19.54,2.8,14.25,1.56,0.84,36.4,102.59,0.08,0.04,0.48,0.09,36.4,0.0,0.0
+GN-294,General Foods Also Eaten In Kashmir,Lauki halwa,1 katori,120.0,1,0,bot 100;mlk 80;sug 20;ghe 8,221.0,3.14,25.6,11.54,2.0,110.6,0.4,0.52,21.6,77.6,0.04,0.14,0.24,0.06,8.06,0.29,2.4
+GN-295,General Foods Also Eaten In Kashmir,Chawal kheer,1 katori,150.0,1,0,mlk 130;ric 15;sug 18,219.94,5.47,36.11,5.67,0.42,154.78,0.25,0.7,18.45,52.0,0.05,0.21,0.33,0.07,7.64,0.47,0.65
+GN-296,General Foods Also Eaten In Kashmir,Sewiyan kheer,1 katori,150.0,1,0,mlk 130;rav 15;sug 18;ghe 3,243.49,6.0,34.61,8.7,1.46,158.08,0.6,0.82,27.6,68.8,0.08,0.2,0.31,0.07,9.2,0.47,0.65
+GN-297,General Foods Also Eaten In Kashmir,Dalia kheer,1 katori,150.0,1,0,mlk 120;wht 18;sug 16,208.88,5.87,33.44,5.43,2.05,147.34,0.87,0.99,36.9,48.14,0.1,0.21,0.47,0.08,9.63,0.43,0.6
+GN-298,General Foods Also Eaten In Kashmir,Makhana kheer,1 katori,150.0,1,0,mlk 130;mkh 10;sug 15,190.1,5.26,29.12,5.6,0.76,159.55,0.29,0.62,22.3,52.0,0.05,0.2,0.2,0.05,6.76,0.47,0.65
+GN-299,General Foods Also Eaten In Kashmir,Meethi sewiyan (dry),1 katori,100.0,1,0,rav 30;sug 20;ghe 8;mlk 20,266.1,4.08,41.3,9.07,2.91,32.8,0.94,0.68,26.4,52.8,0.07,0.04,0.42,0.03,5.92,0.07,0.1
+GN-300,General Foods Also Eaten In Kashmir,Phirni,1 katori,130.0,1,0,mlk 120;rfl 12;sug 18,201.84,4.86,33.27,5.23,0.3,142.86,0.23,0.61,17.4,48.0,0.05,0.19,0.27,0.06,6.86,0.43,0.6
+GN-301,General Foods Also Eaten In Kashmir,Sabudana kheer,1 katori,150.0,1,0,sab 15;mlk 130;sug 15,207.25,4.32,34.48,5.62,0.07,155.05,0.34,0.54,16.05,52.0,0.05,0.2,0.11,0.05,6.76,0.47,0.65
+GN-302,General Foods Also Eaten In Kashmir,Panjiri,1 katori,40.0,1,0,wht 18;ghe 9;sug 10;alm 3;drf 2,203.07,2.52,22.96,11.03,2.6,13.92,0.95,0.63,33.24,50.62,0.06,0.04,0.44,0.04,4.33,0.0,0.01
+GN-303,General Foods Also Eaten In Kashmir,Gond ladoo,1 pc,45.0,1,0,wht 15;ghe 11;jag 14;alm 4;drf 3,230.38,2.67,23.72,13.6,2.47,29.87,1.53,0.64,49.37,61.84,0.06,0.05,0.47,0.06,4.56,0.0,0.01
+GN-304,General Foods Also Eaten In Kashmir,Besan ladoo,1 pc,40.0,1,0,bes 18;ghe 9;sug 15,207.3,3.78,24.83,9.99,1.8,9.15,1.0,0.54,23.4,51.55,0.05,0.02,0.31,0.06,23.4,0.0,0.0
+GN-305,General Foods Also Eaten In Kashmir,Boondi ladoo,1 pc,45.0,1,0,bes 15;sug 22;ghe 8,215.06,3.15,30.14,8.82,1.5,7.72,0.85,0.45,19.5,45.76,0.04,0.02,0.26,0.05,19.5,0.0,0.0
+GN-306,General Foods Also Eaten In Kashmir,Motichoor ladoo,1 pc,40.0,1,0,bes 13;sug 20;ghe 8,199.7,2.73,27.05,8.71,1.3,6.7,0.73,0.39,16.9,45.63,0.04,0.02,0.22,0.04,16.9,0.0,0.0
+GN-307,General Foods Also Eaten In Kashmir,Til ladoo,1 pc,25.0,1,0,ses 11;jag 13,101.77,2.62,12.15,4.76,1.87,145.0,2.25,0.91,55.65,0.09,0.04,0.02,0.48,0.07,9.0,0.0,0.0
+GN-308,General Foods Also Eaten In Kashmir,Til bugga,1 pc,35.0,1,0,ses 10;kho 14;sug 12,147.56,4.41,15.74,7.52,1.7,232.12,1.58,1.2,41.2,16.88,0.04,0.05,0.42,0.05,8.71,0.06,0.0
+GN-309,General Foods Also Eaten In Kashmir,Gajak,1 pc,25.0,1,0,ses 10;jag 14,100.22,2.42,12.9,4.33,1.7,134.0,2.14,0.84,53.1,0.08,0.04,0.02,0.44,0.07,8.25,0.0,0.0
+GN-310,General Foods Also Eaten In Kashmir,Rewri,5 pc,20.0,1,0,ses 4;sug 16,84.0,0.87,16.32,1.72,0.68,48.16,0.62,0.31,14.8,0.03,0.01,0.01,0.15,0.02,3.12,0.0,0.0
+GN-311,General Foods Also Eaten In Kashmir,Moongfali gachak (chikki),1 pc,30.0,1,0,gnt 17;jag 13,134.29,4.26,13.94,6.83,1.77,22.18,1.18,0.6,45.55,0.0,0.06,0.02,1.64,0.06,10.37,0.0,0.0
+GN-312,General Foods Also Eaten In Kashmir,Murmura ladoo,1 pc,20.0,1,0,kur 11;jag 9,72.47,1.04,17.0,0.11,0.33,11.2,0.85,0.15,14.75,0.0,0.01,0.01,0.27,0.02,0.86,0.0,0.0
+GN-313,General Foods Also Eaten In Kashmir,Coconut barfi,1 pc,35.0,1,0,coc 18;sug 15;mlk 20,147.92,1.34,17.06,8.24,1.8,25.19,0.25,0.28,10.5,8.0,0.01,0.03,0.12,0.01,3.96,0.07,0.28
+GN-314,General Foods Also Eaten In Kashmir,Milk barfi,1 pc,35.0,1,0,kho 24;sug 12,131.76,3.84,16.74,5.52,0.0,192.12,0.13,0.72,7.2,28.8,0.01,0.06,0.06,0.01,1.56,0.1,0.0
+GN-315,General Foods Also Eaten In Kashmir,Milk cake (kalakand),1 pc,45.0,1,0,bmk 80;sug 14,141.32,2.96,17.93,6.4,0.0,120.14,0.17,0.4,11.2,44.8,0.03,0.14,0.07,0.03,4.16,0.29,0.4
+GN-316,General Foods Also Eaten In Kashmir,Pedha,1 pc,30.0,1,0,kho 20;sug 11,113.78,3.2,14.95,4.6,0.0,160.11,0.11,0.6,6.0,24.0,0.01,0.05,0.05,0.01,1.3,0.08,0.0
+GN-317,General Foods Also Eaten In Kashmir,Rasgulla,2 pc,90.0,1,0,pnr 25;sug 30,185.65,4.5,30.6,5.0,0.0,117.8,0.08,0.5,6.25,36.0,0.0,0.04,0.02,0.01,4.88,0.16,0.0
+GN-318,General Foods Also Eaten In Kashmir,Jalebi,2 pc,60.0,1,0,mda 20;sug 30;ghe 10,279.8,2.08,44.65,10.16,0.56,4.3,0.39,0.18,6.0,56.0,0.02,0.01,0.2,0.01,2.6,0.0,0.0
+GN-319,General Foods Also Eaten In Kashmir,Imarti,1 pc,50.0,1,0,urd 12;sug 25;oil 7,203.42,2.76,31.0,7.2,1.4,8.65,0.59,0.36,21.6,0.19,0.03,0.02,0.18,0.03,10.14,0.0,0.0
+GN-320,General Foods Also Eaten In Kashmir,Gurpara,1 katori,40.0,1,0,wht 24;jag 14;oil 7,189.22,2.8,27.26,7.39,2.74,21.44,1.63,0.74,46.1,0.19,0.08,0.04,0.55,0.07,4.98,0.0,0.0
+GN-321,General Foods Also Eaten In Kashmir,Meethi mathri,2 pc,50.0,1,0,wht 28;sug 12;ghe 10,227.36,2.97,29.86,10.42,3.19,8.8,1.16,0.8,35.0,56.22,0.09,0.04,0.57,0.06,5.28,0.0,0.0
+GN-322,General Foods Also Eaten In Kashmir,Meetha poora (malpua),2 pc,100.0,1,0,wht 40;jag 25;oil 10;spc 1,309.25,4.8,47.25,10.75,4.81,43.4,2.94,1.27,81.25,0.56,0.13,0.06,0.95,0.12,8.48,0.0,0.01
+GN-323,General Foods Also Eaten In Kashmir,Kulfi (home),1 pc,80.0,1,0,bmk 150;sug 14;alm 4,240.58,6.29,21.55,14.32,0.52,234.26,0.5,0.89,33.72,105.0,0.08,0.32,0.23,0.08,13.6,0.68,1.5
+GN-324,General Foods Also Eaten In Kashmir,Fruit custard,1 katori,150.0,1,0,mlk 100;mcn 7;sug 15;ban 25;apl 20,196.54,4.28,33.4,4.76,1.86,122.88,0.45,0.63,31.55,41.88,0.06,0.17,0.37,0.14,9.63,0.36,1.77
+GN-325,General Foods Also Eaten In Kashmir,Rabri,1 katori,100.0,1,0,bmk 200;sug 16,277.68,7.4,25.92,16.0,0.0,300.16,0.42,1.0,28.0,112.0,0.08,0.34,0.17,0.08,10.4,0.72,1.0
+GN-326,General Foods Also Eaten In Kashmir,Gur roti,1 pc,60.0,0,0,wht 30;jag 15;ghe 5,193.95,3.45,31.95,5.48,3.42,24.3,1.92,0.92,54.75,28.24,0.1,0.04,0.68,0.08,6.14,0.0,0.0
+GN-327,General Foods Also Eaten In Kashmir,Dahi-roti,1 bowl,200.0,0,0,wht 30;crd 100,158.0,6.28,23.2,3.95,3.42,149.3,1.33,1.25,49.5,35.3,0.17,0.21,0.82,0.11,16.7,0.3,1.0
+GN-328,General Foods Also Eaten In Kashmir,Butter roti with sugar,1 pc,55.0,0,0,wht 30;btr 10;sug 10,208.7,3.23,29.15,8.55,3.42,11.4,1.24,0.86,37.7,54.64,0.09,0.04,0.61,0.06,5.65,0.01,0.0
+GN-329,General Foods Also Eaten In Kashmir,Roti roll with sabzi,1 pc,130.0,0,0,wht 35;pot 60;onn 15;oil 6,215.2,4.83,32.84,6.67,5.38,20.3,1.87,1.3,59.8,0.28,0.15,0.05,1.26,0.18,16.06,0.0,7.43
+GN-330,General Foods Also Eaten In Kashmir,Boiled potato,1 medium,100.0,0,0,pot 100,70.0,1.5,15.0,0.2,1.7,10.0,0.6,0.4,22.0,0.0,0.07,0.01,1.0,0.2,17.0,0.0,23.0
+GN-331,General Foods Also Eaten In Kashmir,Boiled mixed vegetables,1 bowl,150.0,0,0,crt 50;frb 40;clf 40;gpe 20,51.5,3.77,7.04,0.51,6.28,56.7,1.5,0.71,39.8,189.12,0.09,0.09,0.78,0.15,43.16,0.0,17.9
+GN-332,General Foods Also Eaten In Kashmir,Kaali gajar kanji,1 glass,250.0,0,0,crt 50;spc 3,25.5,0.78,4.0,0.55,2.75,38.5,0.75,0.24,16.5,225.9,0.03,0.03,0.29,0.06,12.6,0.0,3.06
+GN-333,General Foods Also Eaten In Kashmir,Chuare wala doodh,1 glass,250.0,0,0,mlk 240;dat 15,222.75,8.29,23.25,10.38,1.2,293.7,0.84,1.02,37.8,96.24,0.1,0.38,0.4,0.12,13.94,0.86,1.2
+GN-334,General Foods Also Eaten In Kashmir,Saunf water,1 glass,200.0,0,0,spc 1,3.0,0.11,0.4,0.1,0.25,6.0,0.15,0.03,2.5,0.24,0.0,0.0,0.03,0.0,0.13,0.0,0.01
+GN-335,General Foods Also Eaten In Kashmir,Dahi with sugar,1 katori,110.0,0,0,crd 100;sug 10,101.8,3.1,13.95,3.5,0.0,140.1,0.11,0.4,12.0,35.0,0.04,0.16,0.1,0.04,8.0,0.3,1.0
+GN-336,General Foods Also Eaten In Kashmir,Dahi wale aloo,1 katori,170.0,0,0,pot 80;crd 50;oil 5;spc 3,141.0,3.08,15.2,7.21,2.11,96.0,0.98,0.61,31.1,14.72,0.06,0.08,0.8,0.15,11.83,0.12,9.48
+GN-337,General Foods Also Eaten In Kashmir,Dried figs (anjeer),2 pc,20.0,0,0,drf 20,64.0,0.6,14.0,0.2,1.6,14.0,0.6,0.1,12.0,1.0,0.01,0.02,0.3,0.04,2.4,0.0,0.2
+GN-338,General Foods Also Eaten In Kashmir,Gobhi shalgam sabzi,1 katori,140.0,0,0,clf 70;trp 80;onn 30;tom 30;gar 3;gin 2;oil 7;spc 3;crl 3,131.35,3.64,10.17,7.93,6.85,75.14,1.97,0.84,43.47,17.94,0.07,0.08,0.89,0.24,43.04,0.0,29.89
+KP-001,Kashmiri Pandit Kitchen,Dum oluv (Kashmiri dum aloo),1 katori,160.0,1,0,pot 120;crd 25;oil 14;spc 5,240.5,3.12,21.0,15.62,3.29,77.0,1.5,0.73,41.9,8.2,0.08,0.05,1.17,0.21,15.21,0.06,13.98
+KP-002,Kashmiri Pandit Kitchen,Lyodur tschaman (yellow paneer),1 katori,170.0,0,0,pnr 60;mlk 50;oil 6;spc 3,258.5,12.78,5.5,20.45,0.75,359.0,0.62,1.49,28.5,107.12,0.03,0.18,0.17,0.05,14.69,0.56,0.28
+KP-003,Kashmiri Pandit Kitchen,Veth tschaman (paneer in red gravy),1 katori,170.0,1,0,pnr 65;tom 30;oil 10;spc 4,280.55,12.41,4.54,23.49,1.51,332.2,0.85,1.48,30.15,104.16,0.02,0.12,0.28,0.05,17.68,0.42,3.79
+KP-004,Kashmiri Pandit Kitchen,Ruwangan tschaman (tomato paneer),1 katori,170.0,0,0,pnr 55;tom 80;oil 8;spc 3,243.55,10.95,5.49,19.54,2.11,283.7,0.88,1.35,31.65,105.52,0.04,0.11,0.46,0.07,23.07,0.35,10.03
+KP-005,Kashmiri Pandit Kitchen,Tschaman kaliya,1 katori,180.0,1,0,pnr 55;mlk 70;oil 8;spc 2,274.85,12.43,5.95,22.21,0.5,353.1,0.48,1.44,27.15,107.68,0.04,0.2,0.16,0.05,14.62,0.6,0.37
+KP-006,Kashmiri Pandit Kitchen,Haak-tschaman,1 bowl,220.0,0,0,hak 110;pnr 45;oil 8;spc 2,235.75,11.62,7.65,17.75,4.35,443.5,2.59,1.51,60.25,417.28,0.07,0.19,0.84,0.2,80.54,0.29,49.52
+KP-007,Kashmiri Pandit Kitchen,Palak-nadru yakhni,1 katori,180.0,0,0,spn 60;lot 60;crd 60;oil 6;spc 2,147.6,4.54,11.6,8.72,4.64,163.2,2.76,0.84,78.8,146.88,0.08,0.19,0.56,0.14,63.83,0.14,16.82
+KP-008,Kashmiri Pandit Kitchen,Tsok wangun (sour brinjal),1 katori,150.0,0,0,brn 140;tam 4;oil 10;spc 4,148.2,2.66,9.1,10.83,6.8,55.6,1.52,0.42,34.6,5.5,0.07,0.13,0.86,0.12,32.73,0.0,1.5
+KP-009,Kashmiri Pandit Kitchen,Wangun yakhni,1 katori,170.0,0,0,brn 100;crd 70;oil 8;spc 2,146.4,3.89,7.1,10.95,4.5,128.0,0.77,0.54,28.4,23.28,0.07,0.18,0.62,0.11,26.65,0.17,1.37
+KP-010,Kashmiri Pandit Kitchen,Oluv yakhni (potato in curd),1 katori,170.0,0,0,pot 100;crd 70;oil 7;spc 2,182.4,3.89,18.6,9.85,2.2,120.0,0.97,0.74,35.4,20.08,0.08,0.11,0.96,0.19,14.95,0.17,11.87
+KP-011,Kashmiri Pandit Kitchen,Monji-nadru mix,1 katori,170.0,0,0,khl 90;lot 60;oil 8;spc 3,141.3,3.06,13.8,8.45,6.69,57.6,1.41,0.42,39.6,2.16,0.08,0.07,0.59,0.16,14.82,0.0,35.43
+KP-012,Kashmiri Pandit Kitchen,Tsoek nadur (sour lotus stem),1 katori,140.0,0,0,lot 110;tam 4;oil 8;spc 3,158.2,2.65,17.0,8.42,5.9,57.4,1.91,0.55,38.6,0.78,0.09,0.1,0.49,0.1,10.05,0.0,13.84
+KP-013,Kashmiri Pandit Kitchen,Razma-gogji (Pandit style),1 katori,180.0,0,0,raj 30;trp 80;oil 8;spc 3,187.8,7.05,18.7,8.85,7.69,79.8,2.57,1.17,65.1,0.72,0.1,0.06,0.86,0.13,73.19,0.0,8.48
+KP-014,Kashmiri Pandit Kitchen,Muji gaad (radish with fish),1 katori,200.0,1,1,rws 70;rad 90;oil 11;spc 4,216.8,15.16,7.0,13.59,3.34,86.0,1.75,0.88,45.4,17.76,0.05,0.08,3.31,0.28,22.62,1.68,9.04
+KP-015,Kashmiri Pandit Kitchen,Bamchoonth-wangun (quince-brinjal),1 katori,150.0,1,0,qnc 60;brn 80;oil 9;spc 3,144.2,1.77,11.8,9.6,5.09,39.0,1.19,0.27,24.3,4.24,0.05,0.09,0.59,0.09,19.76,0.0,5.33
+KP-016,Kashmiri Pandit Kitchen,Tsoonth-wangun (sour apple-brinjal),1 katori,150.0,0,0,apl 60;brn 80;oil 9;spc 3,147.2,1.71,11.8,9.9,5.51,40.2,0.95,0.31,23.7,4.24,0.04,0.08,0.54,0.09,20.54,0.0,2.03
+KP-017,Kashmiri Pandit Kitchen,Gand wangun (onion-brinjal),1 katori,140.0,0,0,brn 100;onn 50;oil 8;spc 3,130.0,2.58,9.5,8.7,6.0,47.5,1.1,0.49,32.0,3.92,0.06,0.1,0.71,0.13,32.57,0.0,2.78
+KP-018,Kashmiri Pandit Kitchen,Vangan-pallak,1 katori,160.0,0,0,brn 70;spn 90;oil 8;spc 3,120.1,3.27,5.45,9.05,5.71,104.4,3.43,0.68,95.4,197.36,0.06,0.14,0.82,0.17,99.39,0.0,14.23
+KP-019,Kashmiri Pandit Kitchen,Nadru pakora with gram flour,1 plate,90.0,1,0,lot 55;bes 20;oil 12,215.0,5.3,17.6,13.15,4.47,26.5,1.65,0.82,39.75,1.28,0.1,0.07,0.53,0.11,30.65,0.0,6.88
+KP-020,Kashmiri Pandit Kitchen,Kanguch (morel) pulao,1 plate,230.0,1,0,ric 55;msh 40;ghe 9;drf 5;spc 2,310.0,5.96,48.4,9.69,3.44,21.9,1.16,1.03,23.25,51.08,0.05,0.17,2.13,0.1,9.07,0.0,0.45
+KP-021,Kashmiri Pandit Kitchen,Tehar (turmeric rice with oil),1 plate,200.0,1,0,ric 60;oil 9;spc 3,303.6,5.07,48.0,9.6,2.43,22.8,0.87,0.81,18.9,0.72,0.03,0.03,0.94,0.06,3.9,0.0,0.03
+KP-022,Kashmiri Pandit Kitchen,Modur pulao (sweet saffron rice),1 plate,180.0,1,0,ric 45;sug 22;ghe 10;drf 8;alm 4;mlk 30,409.62,5.52,64.21,13.91,2.42,53.94,0.79,0.84,29.67,68.32,0.04,0.09,0.85,0.07,5.86,0.11,0.19
+KP-023,Kashmiri Pandit Kitchen,Sheera (Pandit sweet semolina),1 katori,120.0,1,0,rav 30;ghe 15;sug 25;drf 4,347.2,3.54,48.07,15.25,3.23,12.05,1.04,0.62,26.4,84.16,0.07,0.01,0.46,0.03,5.19,0.0,0.02
+KP-024,Kashmiri Pandit Kitchen,Shufta (dry fruit and paneer sweet),1 katori,60.0,1,0,alm 8;wal 6;drf 15;coc 5;pnr 15;sug 12,244.94,5.71,24.1,13.68,3.04,105.76,1.08,0.89,51.24,22.25,0.04,0.09,0.42,0.06,10.81,0.1,0.15
+KP-025,Kashmiri Pandit Kitchen,Walnut in curd (doon-dahi),1 katori,100.0,0,0,crd 85;wal 10,119.8,4.13,4.5,9.38,0.5,129.0,0.35,0.64,28.2,29.85,0.07,0.15,0.18,0.08,16.6,0.26,0.95
+KP-026,Kashmiri Pandit Kitchen,Kral monje (lotus and flour snack),1 plate,80.0,1,0,rfl 30;oil 12;spc 2,220.5,2.47,24.2,12.38,1.25,14.7,0.54,0.39,12.5,0.48,0.02,0.01,0.46,0.03,1.82,0.0,0.02
+KS-001,Everyday Kashmiri Home Food,"Kashmiri rice (batta), 1 plate",1 plate,300.0,0,0,ric 100,356.0,7.9,78.0,0.5,2.8,8.0,0.7,1.2,19.0,0.0,0.04,0.04,1.44,0.1,5.85,0.0,0.0
+KS-002,Everyday Kashmiri Home Food,"Kashmiri rice, small bowl",1 bowl,150.0,0,0,ric 50,178.0,3.95,39.0,0.25,1.4,4.0,0.35,0.6,9.5,0.0,0.02,0.02,0.72,0.05,2.93,0.0,0.0
+KS-003,Everyday Kashmiri Home Food,Red rice (zag batta),1 plate,300.0,0,0,brc 100,354.0,9.2,74.8,1.2,4.4,11.0,1.0,1.3,90.0,0.0,0.2,0.05,2.89,0.3,7.8,0.0,0.0
+KS-004,Everyday Kashmiri Home Food,Vyoth (soft rice gruel),1 bowl,300.0,0,0,ric 35,124.6,2.77,27.3,0.17,0.98,2.8,0.24,0.42,6.65,0.0,0.01,0.01,0.51,0.03,2.05,0.0,0.0
+KS-005,Everyday Kashmiri Home Food,"Haak (collard greens, plain)",1 bowl,200.0,0,0,hak 160;oil 8;spc 2,134.0,5.02,8.8,9.0,6.1,332.0,3.5,0.86,69.0,512.48,0.09,0.17,1.14,0.26,104.26,0.0,72.02
+KS-006,Everyday Kashmiri Home Food,Haak with nadru,1 bowl,220.0,0,0,hak 110;lot 50;oil 8;spc 2,146.5,4.52,12.3,8.8,6.6,247.0,3.0,0.81,61.5,352.48,0.1,0.16,0.97,0.22,75.98,0.0,55.77
+KS-007,Everyday Kashmiri Home Food,Haak with mutton,1 bowl,230.0,1,1,hak 100;mut 60;oil 8;spc 2,227.0,15.22,5.8,15.9,4.0,219.2,3.8,2.96,58.2,322.88,0.1,0.21,3.28,0.31,68.38,1.15,45.02
+KS-008,Everyday Kashmiri Home Food,Haak with chicken,1 bowl,230.0,1,1,hak 100;chn 70;oil 8;spc 2,232.0,17.22,5.8,15.7,4.0,221.8,3.14,1.61,61.8,328.88,0.09,0.16,4.9,0.39,68.9,0.17,45.02
+KS-009,Everyday Kashmiri Home Food,Haak with paneer,1 bowl,220.0,0,0,hak 120;pnr 40;oil 7;spc 2,217.0,11.02,8.0,15.8,4.7,440.0,2.78,1.46,63.0,442.08,0.07,0.19,0.9,0.21,86.06,0.26,54.02
+KS-010,Everyday Kashmiri Home Food,Haak with potato,1 bowl,220.0,0,0,hak 110;pot 60;oil 7;spc 2,149.5,4.42,15.3,7.87,5.37,238.0,2.86,0.85,62.2,352.48,0.09,0.12,1.31,0.28,78.39,0.0,56.42
+KS-011,Everyday Kashmiri Home Food,Monji haak (kohlrabi with leaves),1 bowl,220.0,0,0,khl 90;hak 70;oil 8;spc 2,126.8,3.85,9.7,8.64,6.19,173.6,2.06,0.5,50.1,225.92,0.07,0.09,0.83,0.22,55.12,0.0,59.42
+KS-012,Everyday Kashmiri Home Food,Monji with mutton,1 katori,200.0,1,1,khl 90;mut 60;oil 8;spc 3,219.3,13.86,6.6,15.59,3.99,46.8,2.31,2.58,37.8,4.56,0.08,0.12,2.93,0.26,12.87,1.15,27.93
+KS-013,Everyday Kashmiri Home Food,Gogji (turnip) with rajma,1 katori,180.0,0,0,trp 90;raj 25;oil 7;spc 3,165.9,6.14,16.6,7.8,7.07,76.5,2.31,1.06,58.3,0.72,0.09,0.06,0.81,0.12,64.09,0.0,9.4
+KS-014,Everyday Kashmiri Home Food,"Gogji (turnip), plain",1 katori,150.0,0,0,trp 150;oil 6;spc 2,91.5,1.57,6.05,6.5,3.95,57.0,0.9,0.51,23.0,0.48,0.04,0.04,0.56,0.1,19.76,0.0,15.02
+KS-015,Everyday Kashmiri Home Food,Gogji with mutton,1 katori,190.0,1,1,trp 90;mut 60;oil 8;spc 3,213.9,13.14,4.35,15.68,2.82,52.2,2.31,2.76,31.5,3.12,0.07,0.13,2.93,0.21,15.21,1.15,9.03
+KS-016,Everyday Kashmiri Home Food,Muji (radish) with rajma,1 katori,180.0,0,0,rad 90;raj 25;oil 7;spc 3,175.8,6.05,18.85,7.71,7.34,76.5,2.4,1.06,61.9,0.72,0.08,0.05,0.73,0.12,69.94,0.0,9.4
+KS-017,Everyday Kashmiri Home Food,Muji chetin (radish-walnut chutney),1 katori,50.0,0,0,rad 30;wal 6;crd 15;gch 2,60.06,1.66,3.16,4.41,1.18,36.4,0.35,0.34,18.0,5.91,0.03,0.04,0.18,0.06,16.68,0.04,8.21
+KS-018,Everyday Kashmiri Home Food,Doon chetin (walnut chutney),1 tbsp,25.0,0,0,wal 10;crd 12;onn 3;gch 2,76.88,1.97,1.97,6.84,0.67,27.89,0.31,0.37,20.61,4.9,0.04,0.04,0.14,0.06,12.23,0.04,2.43
+KS-019,Everyday Kashmiri Home Food,Muji-curd salad,1 katori,80.0,0,0,rad 50;crd 35;gch 2,38.6,1.53,4.5,1.29,1.4,64.4,0.31,0.3,12.8,12.85,0.03,0.07,0.2,0.06,18.4,0.1,12.35
+KS-020,Everyday Kashmiri Home Food,Onion-curd salad,1 katori,80.0,0,0,onn 40;crd 40;gch 2,44.9,1.89,5.54,1.49,1.1,65.6,0.26,0.33,13.0,14.6,0.03,0.07,0.18,0.06,15.4,0.12,5.2
+KS-021,Everyday Kashmiri Home Food,Pudina-anardana chutney,1 tbsp,20.0,0,0,mnt 8;pom 8;gch 2;onn 4,10.18,0.53,1.56,0.09,1.12,18.2,0.71,0.1,7.28,19.0,0.01,0.02,0.13,0.03,11.76,0.0,5.32
+KS-022,Everyday Kashmiri Home Food,Gande chetin (onion chutney),1 tbsp,25.0,0,0,onn 20;cli 1;mnt 3,13.11,0.55,2.29,0.12,1.01,11.8,0.41,0.12,7.1,8.9,0.01,0.01,0.17,0.03,9.1,0.0,2.45
+KS-023,Everyday Kashmiri Home Food,Alle chetin (pumpkin chutney),1 tbsp,30.0,0,0,pmp 25;sug 3;spc 1,20.69,0.31,4.38,0.12,0.88,11.28,0.25,0.08,6.0,37.8,0.01,0.01,0.13,0.02,3.7,0.0,1.02
+KS-024,Everyday Kashmiri Home Food,Aelchi (mulberry) chutney,1 tbsp,20.0,0,0,mul 16;gch 2;mnt 2,8.52,0.35,1.43,0.09,0.51,10.64,0.47,0.04,4.68,5.36,0.01,0.02,0.13,0.02,3.56,0.0,8.26
+KS-025,Everyday Kashmiri Home Food,Kashmiri rajma,1 katori,170.0,0,0,raj 40;onn 20;oil 7;spc 3,201.6,8.63,22.72,7.86,8.05,73.0,2.95,1.29,75.3,0.72,0.12,0.06,0.81,0.12,87.36,0.0,1.33
+KS-026,Everyday Kashmiri Home Food,Warimuth (dried red beans),1 katori,170.0,0,0,raj 40;oil 6;spc 3,183.0,8.33,20.8,6.82,7.55,68.4,2.85,1.21,71.5,0.72,0.11,0.06,0.76,0.1,83.59,0.0,0.63
+KS-027,Everyday Kashmiri Home Food,Moong dal (Kashmiri),1 katori,160.0,0,0,mng 30;oil 5;spc 2,148.8,7.42,16.4,5.59,3.32,24.9,1.47,0.81,42.5,1.68,0.09,0.04,0.59,0.08,27.56,0.0,0.02
+KS-028,Everyday Kashmiri Home Food,Moong dal with nadru,1 katori,180.0,0,0,mng 25;lot 60;oil 6;spc 2,177.5,7.42,21.0,6.58,5.55,40.75,1.88,0.93,51.25,1.48,0.12,0.09,0.7,0.11,28.08,0.0,7.52
+KS-029,Everyday Kashmiri Home Food,Moong dal with muji,1 katori,180.0,0,0,mng 25;rad 60;oil 6;spc 2,160.7,6.7,17.4,6.58,4.41,40.75,1.57,0.86,45.85,1.48,0.09,0.05,0.65,0.1,34.71,0.0,6.02
+KS-030,Everyday Kashmiri Home Food,Moong dal with haak,1 katori,180.0,0,0,mng 20;hak 70;oil 6;spc 2,149.7,7.12,14.7,6.81,4.83,160.6,2.48,0.91,58.0,225.28,0.1,0.1,0.88,0.16,63.96,0.0,31.52
+KS-031,Everyday Kashmiri Home Food,Nadru yakhni,1 katori,180.0,0,0,lot 90;crd 70;oil 7;spc 2,166.4,4.19,14.4,9.74,4.55,137.0,1.27,0.7,35.9,20.08,0.09,0.18,0.42,0.1,11.5,0.17,11.62
+KS-032,Everyday Kashmiri Home Food,Nadru fry,1 katori,100.0,0,0,lot 110;oil 9;spc 3,156.0,2.53,14.4,9.41,5.7,51.0,1.55,0.53,35.0,0.72,0.09,0.1,0.45,0.1,9.69,0.0,13.78
+KS-033,Everyday Kashmiri Home Food,Nadru palak,1 katori,170.0,0,0,lot 60;spn 90;oil 8;spc 3,138.6,3.42,10.2,8.9,5.61,109.8,3.75,0.78,99.9,195.12,0.07,0.13,0.66,0.16,88.53,0.0,21.03
+KS-034,Everyday Kashmiri Home Food,Nadru churma,1 plate,90.0,0,0,lot 90;rfl 12;oil 10;spc 2,192.6,2.92,20.96,10.36,4.85,40.08,1.3,0.55,30.5,0.48,0.08,0.08,0.52,0.09,8.49,0.0,11.27
+KS-035,Everyday Kashmiri Home Food,Nadru monje (lotus stem fritters),4 pc,100.0,1,0,lot 60;rfl 25;oil 12;spc 2,238.75,3.3,27.5,12.41,3.83,32.25,1.1,0.57,26.25,0.48,0.06,0.06,0.59,0.08,6.63,0.0,7.52
+KS-036,Everyday Kashmiri Home Food,Monje (gram flour fritters),1 plate,100.0,1,0,bes 30;onn 50;oil 13,252.0,7.05,21.3,14.75,4.25,26.5,1.9,1.1,48.5,1.92,0.1,0.05,0.64,0.14,48.43,0.0,1.75
+KS-037,Everyday Kashmiri Home Food,Al yakhni (bottle gourd in curd),1 katori,180.0,0,0,bot 110;crd 70;oil 6;spc 2,115.5,2.94,5.47,8.76,2.7,127.6,0.7,0.56,26.6,20.96,0.04,0.12,0.3,0.05,8.19,0.17,2.57
+KS-038,Everyday Kashmiri Home Food,Al hachi-tomato (bottle gourd curry),1 katori,170.0,0,0,bot 130;tom 40;oil 7;spc 2,91.7,1.23,4.33,7.45,3.78,36.4,0.85,0.4,25.8,14.32,0.03,0.03,0.44,0.06,11.31,0.0,7.62
+KS-039,Everyday Kashmiri Home Food,Wangun (brinjal) hachi,1 katori,140.0,0,0,brn 130;oil 9;spc 3,122.5,2.28,5.75,9.69,5.95,41.4,0.97,0.35,27.0,4.88,0.06,0.12,0.74,0.11,29.97,0.0,1.33
+KS-040,Everyday Kashmiri Home Food,Tamatar-wangun,1 katori,160.0,0,0,brn 100;tom 60;oil 8;spc 3,118.6,2.37,6.68,8.78,5.77,41.4,1.09,0.41,30.3,23.12,0.07,0.1,0.84,0.12,32.11,0.0,8.53
+KS-041,Everyday Kashmiri Home Food,Aloo-wangun (Kashmiri),1 katori,160.0,0,0,brn 70;pot 70;oil 8;spc 3,147.5,2.43,14.15,8.65,4.74,37.6,1.15,0.51,33.4,2.96,0.07,0.07,1.03,0.18,24.05,0.0,8.78
+KS-042,Everyday Kashmiri Home Food,Bam (okra) Kashmiri style,1 katori,110.0,0,0,okr 110;tom 20;oil 7;spc 2,102.9,2.6,5.42,7.48,5.24,108.4,1.37,0.76,80.2,14.8,0.04,0.1,0.7,0.1,49.01,0.0,14.62
+KS-043,Everyday Kashmiri Home Food,Karela Kashmiri fry,1 katori,90.0,0,0,btg 110;oil 10;spc 3,118.8,1.76,3.73,10.41,2.84,44.4,1.22,0.31,29.5,2.48,0.03,0.03,0.36,0.07,11.12,0.0,18.18
+KS-044,Everyday Kashmiri Home Food,Parimoo (summer squash) sabzi,1 katori,150.0,0,0,rdg 150;oil 6;spc 2,81.0,1.57,3.35,6.5,3.2,36.0,0.9,0.36,35.0,4.08,0.04,0.03,0.43,0.06,14.88,0.0,3.77
+KS-045,Everyday Kashmiri Home Food,Pumpkin (al) sweet-sour,1 katori,140.0,0,0,pmp 150;sug 5;oil 6;spc 2,114.4,1.42,11.78,6.35,4.25,43.55,0.91,0.36,26.0,180.48,0.04,0.05,0.56,0.08,13.91,0.0,3.02
+KS-046,Everyday Kashmiri Home Food,Hedar (mushroom) curry,1 katori,140.0,1,0,msh 110;tom 30;onn 20;oil 8;spc 3,127.7,4.31,7.41,8.87,4.51,30.8,1.55,1.0,28.4,10.32,0.09,0.39,3.62,0.13,22.95,0.0,5.58
+KS-047,Everyday Kashmiri Home Food,Lissa (amaranth) greens,1 bowl,170.0,0,0,amr 150;oil 7;spc 2,114.0,5.17,3.8,8.1,7.1,507.0,7.2,1.26,296.0,600.48,0.05,0.26,0.82,0.18,68.51,0.0,60.02
+KS-048,Everyday Kashmiri Home Food,Sochal (mallow) greens,1 bowl,170.0,0,0,hak 140;oil 7;spc 2,118.0,4.42,7.8,7.9,5.4,292.0,3.1,0.76,61.0,448.48,0.08,0.15,1.0,0.23,91.26,0.0,63.02
+KS-049,Everyday Kashmiri Home Food,Hand (dandelion) greens,1 bowl,160.0,1,0,hak 120;oil 7;spc 2,111.0,3.82,6.8,7.8,4.7,252.0,2.7,0.66,53.0,384.48,0.07,0.13,0.87,0.2,78.26,0.0,54.02
+KS-050,Everyday Kashmiri Home Food,Obuj (sorrel) greens,1 bowl,160.0,1,0,amb 140;oil 7;spc 2,111.0,3.02,5.0,7.9,4.7,250.0,7.3,0.76,75.0,280.48,0.07,0.12,0.76,0.12,73.06,0.0,14.02
+KS-051,Everyday Kashmiri Home Food,Vopal haak (wild greens),1 bowl,170.0,1,0,amr 140;oil 7;spc 2,111.0,4.84,3.6,8.04,6.66,474.0,6.74,1.18,276.6,560.48,0.05,0.24,0.76,0.17,63.96,0.0,56.02
+KS-052,Everyday Kashmiri Home Food,Palak Kashmiri style,1 bowl,170.0,0,0,spn 160;oil 7;spc 2,107.4,3.58,4.0,8.16,4.34,143.2,5.1,0.86,142.6,346.08,0.04,0.14,0.73,0.2,147.94,0.0,24.02
+KS-053,Everyday Kashmiri Home Food,Kohlrabi leaves (monji pan),1 bowl,180.0,0,0,hak 140;oil 7;spc 2,118.0,4.42,7.8,7.9,5.4,292.0,3.1,0.76,61.0,448.48,0.08,0.15,1.0,0.23,91.26,0.0,63.02
+KS-054,Everyday Kashmiri Home Food,Phool gobhi Kashmiri,1 katori,150.0,0,0,clf 140;tom 20;oil 8;spc 3,117.4,3.59,4.66,8.92,6.27,56.2,1.93,0.69,36.7,9.36,0.05,0.09,0.76,0.24,45.24,0.0,35.43
+KS-055,Everyday Kashmiri Home Food,Band gobhi Kashmiri,1 katori,130.0,0,0,cab 140;oil 7;spc 2,99.8,2.18,5.42,7.34,4.42,84.8,0.86,0.34,26.0,6.08,0.03,0.04,0.41,0.12,42.12,0.0,23.12
+KS-056,Everyday Kashmiri Home Food,Aloo Kashmiri rassa,1 katori,170.0,0,0,pot 100;tom 30;oil 7;spc 3,148.3,2.1,17.19,7.59,2.96,30.7,1.17,0.55,33.4,10.32,0.07,0.02,1.05,0.18,15.93,0.0,15.28
+KS-057,Everyday Kashmiri Home Food,Egg with haak,1 bowl,220.0,0,1,egg 50;hak 110;oil 8;spc 2,184.0,10.17,6.3,13.35,4.35,256.5,3.1,1.16,54.5,408.48,0.09,0.24,0.84,0.22,84.76,0.48,49.52
+KS-058,Everyday Kashmiri Home Food,Kashmiri egg curry,1 katori,180.0,0,1,egg 100;onn 30;tom 30;oil 8;spc 3,236.7,14.35,5.07,17.65,2.01,76.6,1.92,1.37,28.1,122.32,0.08,0.27,0.37,0.13,36.53,0.96,4.83
+KS-059,Everyday Kashmiri Home Food,Kashmiri omelette,1 pc,130.0,0,1,egg 100;onn 30;gch 4;oil 8,223.2,13.85,3.08,17.29,0.95,56.7,1.4,1.24,17.9,112.96,0.06,0.26,0.2,0.11,32.44,0.96,3.05
+KS-060,Everyday Kashmiri Home Food,Kashmiri chicken curry (home),1 katori,180.0,1,1,chn 100;onn 30;tom 25;oil 9;spc 4,282.65,21.12,5.3,19.53,2.17,47.15,2.05,1.79,42.95,20.96,0.08,0.1,6.23,0.37,15.11,0.24,4.21
+KS-061,Everyday Kashmiri Home Food,Chicken yakhni,1 katori,200.0,1,1,chn 100;crd 70;oil 7;spc 2,282.4,22.39,3.6,19.65,0.5,124.0,1.57,1.84,37.4,32.08,0.08,0.18,6.06,0.35,9.1,0.41,0.37
+KS-062,Everyday Kashmiri Home Food,Mutton with nadru,1 katori,200.0,1,1,mut 70;lot 60;oil 9;spc 3,259.0,15.53,8.4,17.76,3.45,44.4,2.8,3.13,37.9,3.52,0.1,0.18,3.26,0.22,9.1,1.34,7.53
+KS-063,Everyday Kashmiri Home Food,Gaad (fish) with nadru,1 katori,200.0,1,1,rws 80;lot 60;oil 10;spc 4,226.0,17.64,8.8,12.86,3.7,82.0,2.0,0.92,49.0,20.16,0.09,0.13,3.71,0.31,10.79,1.92,7.54
+KS-064,Everyday Kashmiri Home Food,Gaad with muji,1 katori,200.0,1,1,rws 80;rad 70;oil 10;spc 4,212.4,17.0,5.8,12.87,2.82,85.0,1.75,0.89,45.2,20.16,0.05,0.09,3.68,0.3,19.37,1.92,7.04
+KS-065,Everyday Kashmiri Home Food,Gaad with haak,1 katori,220.0,1,1,rws 70;hak 100;oil 9;spc 3,202.0,17.33,6.2,11.9,4.25,253.0,3.15,1.08,68.5,337.52,0.09,0.17,3.73,0.39,69.94,1.68,45.03
+KS-066,Everyday Kashmiri Home Food,Fried fish (Kashmiri),2 pc,110.0,1,1,rws 100;rfl 8;oil 12;spc 3,255.4,20.93,7.44,15.35,0.95,68.72,1.51,0.88,39.5,24.72,0.05,0.09,4.44,0.33,7.31,2.4,0.03
+KS-067,Everyday Kashmiri Home Food,Noon chai (salt tea with milk),1 cup,200.0,0,0,mlk 70;spc 1,54.1,2.42,3.9,3.11,0.25,88.6,0.22,0.31,10.9,28.24,0.03,0.11,0.09,0.03,3.77,0.25,0.36
+KS-068,Everyday Kashmiri Home Food,Kahwa with almonds,1 cup,150.0,0,0,alm 4;sug 8;spc 1,59.2,0.85,8.48,2.42,0.77,15.2,0.34,0.17,15.22,0.24,0.01,0.02,0.09,0.01,1.17,0.0,0.01
+KS-069,Everyday Kashmiri Home Food,Plain kahwa (unsweetened),1 cup,150.0,0,0,spc 1,3.0,0.11,0.4,0.1,0.25,6.0,0.15,0.03,2.5,0.24,0.0,0.0,0.03,0.0,0.13,0.0,0.01
+KS-070,Everyday Kashmiri Home Food,Dudh kahwa,1 cup,150.0,1,0,mlk 120;sug 8;alm 4;spc 1,146.8,4.81,14.48,7.58,0.77,156.8,0.46,0.65,29.62,48.24,0.05,0.21,0.2,0.05,7.41,0.43,0.61
+KS-071,Everyday Kashmiri Home Food,Girda (tandoor bread),1 pc,90.0,0,0,wht 60;mda 5,209.6,6.88,42.1,0.94,6.98,19.6,2.55,1.75,76.5,0.48,0.19,0.08,1.27,0.12,11.96,0.0,0.0
+KS-072,Everyday Kashmiri Home Food,Lavasa,1 pc,70.0,0,0,mda 50,176.0,5.2,37.0,0.4,1.4,10.0,0.9,0.45,15.0,0.0,0.06,0.01,0.51,0.02,6.5,0.0,0.0
+KS-073,Everyday Kashmiri Home Food,Czochworu (ring bread with sesame),1 pc,70.0,0,0,mda 45;ses 3;ghe 3,200.64,5.33,33.6,4.65,1.77,45.0,1.26,0.64,24.6,16.82,0.06,0.02,0.57,0.03,8.19,0.0,0.0
+KS-074,Everyday Kashmiri Home Food,Kashmiri kulcha (crisp),1 pc,40.0,1,0,mda 22;ghe 9;ses 2;sug 2,176.56,2.72,18.47,10.04,0.96,28.42,0.7,0.35,14.0,50.42,0.03,0.01,0.3,0.02,4.42,0.0,0.0
+KS-075,Everyday Kashmiri Home Food,Bakarkhani,1 pc,80.0,1,0,mda 50;ghe 15;ses 2,321.16,5.63,37.2,16.26,1.74,34.0,1.2,0.61,22.4,84.02,0.06,0.02,0.59,0.03,8.06,0.0,0.0
+KS-076,Everyday Kashmiri Home Food,Sheermal,1 pc,90.0,1,0,mda 50;mlk 30;sug 10;ghe 10,327.7,6.19,48.45,11.69,1.4,45.5,0.94,0.57,18.6,68.0,0.07,0.06,0.54,0.03,8.06,0.11,0.15
+KS-077,Everyday Kashmiri Home Food,Katlam (flaky fried bread),1 pc,70.0,1,0,mda 35;oil 15,258.2,3.64,25.9,15.28,0.98,7.0,0.63,0.32,10.5,0.0,0.04,0.01,0.36,0.01,4.55,0.0,0.0
+KS-078,Everyday Kashmiri Home Food,Sweet roth,1 pc,100.0,1,0,wht 55;sug 20;ghe 18;drf 8,443.2,6.07,60.7,18.9,6.91,22.85,2.51,1.61,73.55,101.56,0.18,0.08,1.22,0.12,10.99,0.0,0.04
+KS-079,Everyday Kashmiri Home Food,Girda with butter,1 pc,100.0,0,0,wht 60;mda 5;btr 10,282.5,6.93,42.1,9.04,6.98,21.6,2.55,1.76,76.7,54.88,0.19,0.08,1.27,0.12,11.96,0.01,0.0
+KS-080,Everyday Kashmiri Home Food,Tomul tsot (rice flour roti),1 pc,80.0,0,0,rfl 45;oil 3,186.75,3.38,35.1,3.27,1.12,4.05,0.36,0.5,11.25,0.0,0.02,0.01,0.61,0.04,2.34,0.0,0.0
+KS-081,Everyday Kashmiri Home Food,Makai tsot (maize roti),1 pc,90.0,0,0,mcn 50;ghe 3,198.0,4.4,33.0,4.9,6.0,4.5,1.25,1.15,72.5,20.8,0.12,0.04,1.15,0.14,8.45,0.0,0.0
+KS-082,Everyday Kashmiri Home Food,Satu (roasted maize or barley flour),1 katori,40.0,0,0,brl 35;sug 5,137.5,3.85,29.48,0.46,3.85,10.55,0.88,0.73,28.0,0.0,0.11,0.06,1.19,0.08,4.55,0.0,0.0
+RH-001,"Rural, Highland And Winter Foods",Hokh wangun (dried brinjal),1 katori,120.0,0,0,dve 18;oil 9;spc 4,139.8,3.68,8.8,9.94,4.6,96.0,2.4,0.48,37.0,29.76,0.03,0.08,0.56,0.08,9.88,0.0,1.39
+RH-002,"Rural, Highland And Winter Foods",Hokh al (dried bottle gourd),1 katori,120.0,0,0,dve 18;oil 9;spc 3,136.8,3.57,8.4,9.84,4.35,90.0,2.25,0.45,34.5,29.52,0.03,0.08,0.54,0.08,9.75,0.0,1.38
+RH-003,"Rural, Highland And Winter Foods",Hokh gogji aar (dried turnip rings),1 katori,130.0,0,0,dve 20;raj 10;oil 8;spc 3,163.0,5.93,14.1,9.03,6.45,110.6,3.05,0.77,53.5,32.72,0.06,0.1,0.76,0.11,31.59,0.0,1.68
+RH-004,"Rural, Highland And Winter Foods",Ruwangan hachi (dried tomato curry),1 katori,120.0,0,0,dve 15;oil 8;spc 3,120.0,3.03,7.2,8.75,3.75,78.0,1.95,0.39,30.0,24.72,0.03,0.07,0.46,0.07,8.19,0.0,1.16
+RH-005,"Rural, Highland And Winter Foods",Hokh haak (dried collard greens),1 katori,130.0,0,0,dve 20;oil 8;spc 2,130.0,3.82,8.8,8.8,4.5,92.0,2.3,0.46,35.0,32.48,0.03,0.09,0.56,0.08,10.66,0.0,1.52
+RH-006,"Rural, Highland And Winter Foods",Hokh hand (dried dandelion),1 katori,120.0,1,0,dve 18;oil 8;spc 2,124.8,3.46,8.0,8.74,4.1,84.0,2.1,0.42,32.0,29.28,0.03,0.08,0.51,0.08,9.62,0.0,1.37
+RH-007,"Rural, Highland And Winter Foods",Dried quince curry (bamchoonth hachi),1 katori,120.0,1,0,qnc 30;dve 8;oil 8;spc 3,118.9,1.89,8.3,8.57,2.92,53.3,1.46,0.26,21.9,14.0,0.02,0.05,0.33,0.05,5.14,0.0,2.88
+RH-008,"Rural, Highland And Winter Foods",Hogaad (dried fish) curry,1 katori,140.0,1,1,dbm 18;oil 10;spc 4;tom 20,158.4,11.78,2.26,11.18,1.34,277.8,2.84,0.7,39.6,8.8,0.02,0.04,0.8,0.05,4.68,0.86,2.54
+RH-009,"Rural, Highland And Winter Foods",Pharri (smoked fish) with haak,1 bowl,220.0,1,1,dbm 15;hak 120;oil 8;spc 3,166.5,13.23,7.2,9.5,4.95,468.0,4.65,1.14,78.0,385.92,0.07,0.15,1.4,0.22,79.36,0.72,54.03
+RH-010,"Rural, Highland And Winter Foods","Phari (smoked fish), fried",2 pc,40.0,1,1,dbm 25;oil 7;spc 2,141.5,15.72,0.8,8.2,0.5,362.0,3.3,0.81,42.5,2.48,0.01,0.05,0.9,0.04,1.89,1.2,0.02
+RH-011,"Rural, Highland And Winter Foods","Gaer (water chestnut), boiled",1 katori,100.0,0,0,wch 100,115.0,1.4,26.0,0.3,3.0,20.0,0.8,0.6,25.0,0.0,0.04,0.03,0.51,0.24,10.4,0.0,2.0
+RH-012,"Rural, Highland And Winter Foods",Gaer flour halwa,1 katori,100.0,1,0,wch 50;sug 20;ghe 10,227.1,0.7,32.9,10.15,1.5,10.2,0.42,0.3,12.5,56.0,0.02,0.02,0.26,0.12,5.2,0.0,1.0
+RH-013,"Rural, Highland And Winter Foods",Barley gruel (highland),1 bowl,250.0,0,0,brl 35,117.6,3.85,24.5,0.46,3.85,10.5,0.88,0.73,28.0,0.0,0.11,0.06,1.19,0.08,4.55,0.0,0.0
+RH-014,"Rural, Highland And Winter Foods",Buckwheat (trumba) roti,1 pc,80.0,0,0,buk 45;ghe 3,181.35,5.85,31.95,4.53,4.5,8.1,0.99,1.08,103.5,16.8,0.03,0.15,2.68,0.07,8.78,0.0,0.0
+RH-015,"Rural, Highland And Winter Foods",Buckwheat pancake (highland),1 pc,90.0,0,0,buk 45;oil 5,199.35,5.85,31.95,6.53,4.5,8.1,0.99,1.08,103.5,0.0,0.03,0.15,2.68,0.07,8.78,0.0,0.0
+RH-016,"Rural, Highland And Winter Foods",Butter tea with tsampa,1 bowl,250.0,0,0,brl 30;btr 10,173.7,3.35,21.0,8.49,3.3,11.0,0.75,0.64,24.2,54.4,0.09,0.05,1.02,0.07,3.9,0.01,0.0
+RH-017,"Rural, Highland And Winter Foods",Gurus (salted buttermilk),1 glass,250.0,0,0,but 250,72.5,3.75,5.0,3.75,0.0,150.0,0.0,0.5,15.0,37.5,0.05,0.2,0.25,0.05,10.0,0.38,0.0
+RH-018,"Rural, Highland And Winter Foods",Fresh curd cheese,1 katori,60.0,0,0,pnr 60,159.0,10.8,1.8,12.0,0.0,282.0,0.12,1.2,15.0,108.0,0.01,0.12,0.06,0.03,18.0,0.48,0.0
+RH-019,"Rural, Highland And Winter Foods","Kalari cheese, fried",1 pc,80.0,1,0,pnr 70;oil 5,230.5,12.6,2.1,19.0,0.0,329.0,0.14,1.4,17.5,100.8,0.01,0.12,0.06,0.03,13.65,0.45,0.0
+RH-020,"Rural, Highland And Winter Foods",Makai vaer (maize porridge),1 bowl,250.0,0,0,mcn 40;mlk 60,180.6,5.5,29.4,4.1,4.8,74.4,1.06,1.16,65.2,27.2,0.12,0.12,0.97,0.13,9.88,0.22,0.3
+WZ-001,Wazwan And Festive Meat Dishes,Rista (meatballs in red gravy),2 pc,180.0,1,1,mut 90;ghe 9;oil 4;spc 5,303.0,18.55,2.0,24.3,1.25,40.8,3.0,3.75,32.3,55.2,0.07,0.16,3.95,0.23,5.33,1.73,0.05
+WZ-002,Wazwan And Festive Meat Dishes,Gushtaba (meatballs in curd),1 pc,200.0,1,1,mut 100;crd 60;ghe 12;spc 2,341.2,22.08,3.2,26.3,0.5,108.0,2.86,4.3,34.2,88.48,0.1,0.26,4.35,0.26,8.58,2.06,0.32
+WZ-003,Wazwan And Festive Meat Dishes,Rogan josh,1 katori,180.0,1,1,mut 100;crd 30;oil 14;spc 5,349.6,21.48,3.2,27.55,1.25,84.0,3.28,4.27,38.1,13.6,0.09,0.22,4.4,0.26,7.41,1.99,0.2
+WZ-004,Wazwan And Festive Meat Dishes,Tabak maaz (fried ribs),2 pc,100.0,1,1,mut 90;mlk 20;ghe 10;spc 2,281.6,18.88,1.8,21.86,0.5,46.4,2.57,3.74,27.2,68.08,0.08,0.19,3.89,0.23,5.98,1.8,0.12
+WZ-005,Wazwan And Festive Meat Dishes,Mutton yakhni,1 katori,200.0,1,1,mut 90;crd 80;ghe 8;spc 2,298.6,20.7,4.0,21.8,0.5,134.8,2.63,3.98,34.4,71.28,0.09,0.27,3.94,0.25,9.1,1.92,0.42
+WZ-006,Wazwan And Festive Meat Dishes,Aab gosht (milk mutton),1 katori,200.0,1,1,mut 90;mlk 90;ghe 6;spc 2,296.7,21.19,5.3,20.87,0.5,129.0,2.64,4.02,35.6,73.68,0.1,0.29,3.95,0.26,9.62,2.05,0.47
+WZ-007,Wazwan And Festive Meat Dishes,Daniwal korma (coriander mutton),1 katori,170.0,1,1,mut 90;crd 30;crl 20;ghe 10;spc 3,294.8,19.96,2.8,22.29,1.69,100.0,3.79,3.93,43.7,111.92,0.09,0.21,4.05,0.25,13.13,1.8,2.58
+WZ-008,Wazwan And Festive Meat Dishes,Marchwangan korma (red chilli mutton),1 katori,170.0,1,1,mut 90;cli 6;oil 12;spc 4,305.4,19.22,3.4,23.56,2.8,42.0,3.27,3.84,38.8,14.16,0.08,0.18,4.33,0.27,6.37,1.73,0.94
+WZ-009,Wazwan And Festive Meat Dishes,Methi maaz (mutton with fenugreek),1 katori,140.0,1,1,mut 50;liv 30;met 30;ghe 8;spc 3,226.7,17.44,2.76,16.04,2.22,109.2,5.36,3.44,43.1,1540.32,0.13,0.77,5.44,0.32,69.29,15.36,10.98
+WZ-010,Wazwan And Festive Meat Dishes,Waza kokur (wazwan chicken),1 pc,180.0,1,1,chn 130;oil 10;spc 5,326.0,26.55,2.0,23.5,1.25,48.2,2.31,2.1,43.7,16.8,0.08,0.12,7.86,0.43,7.41,0.31,0.05
+WZ-011,Wazwan And Festive Meat Dishes,Waza palak with meatballs,1 katori,170.0,1,1,spn 100;mut 40;oil 8;spc 3,181.0,10.43,3.2,13.7,3.15,104.8,4.45,2.19,102.3,218.32,0.06,0.16,2.2,0.22,94.77,0.77,15.03
+WZ-012,Wazwan And Festive Meat Dishes,Seekh kabab (mutton),1 pc,70.0,1,1,mut 70;ghe 4;spc 3,178.0,14.33,1.2,12.7,0.75,26.4,2.2,2.89,22.9,25.92,0.06,0.12,3.05,0.18,4.03,1.34,0.03
+WZ-013,Wazwan And Festive Meat Dishes,Kashmiri harissa (slow-cooked mutton and rice),1 bowl,250.0,1,1,mut 90;ric 20;ghe 15;spc 3,386.2,19.91,16.8,26.2,1.31,30.4,2.84,3.93,31.1,88.32,0.08,0.17,4.19,0.24,6.24,1.73,0.03
+WZ-014,Wazwan And Festive Meat Dishes,Matschgand (minced meat kofta),2 pc,160.0,1,1,mut 90;crd 20;oil 10;spc 5,288.4,19.17,2.8,22.0,1.25,68.8,3.02,3.83,34.7,10.4,0.08,0.19,3.97,0.23,6.37,1.78,0.15
+WZ-015,Wazwan And Festive Meat Dishes,Ruwangan korma (tomato mutton),1 katori,170.0,1,1,mut 90;tom 50;oil 10;spc 4,283.5,18.89,3.25,21.35,1.85,39.3,3.05,3.82,36.3,20.56,0.09,0.17,4.14,0.25,12.68,1.73,6.29
+WZ-016,Wazwan And Festive Meat Dishes,Safed kokur (white chicken),1 katori,180.0,1,1,chn 100;crd 40;mlk 30;ghe 8;spc 2,294.7,22.45,3.9,20.89,0.5,117.4,1.57,1.84,37.4,80.48,0.08,0.19,6.06,0.35,9.1,0.44,0.37
+WZ-017,Wazwan And Festive Meat Dishes,Kokur yakhni with mint,1 katori,190.0,1,1,chn 100;crd 70;mnt 4;oil 8;spc 2,292.88,22.55,3.7,20.68,0.78,132.0,1.89,1.86,39.8,39.44,0.08,0.19,6.09,0.35,11.7,0.41,0.87
+WZ-018,Wazwan And Festive Meat Dishes,Wazwan phirni,1 katori,120.0,1,0,mlk 120;rav 14;sug 18;alm 3;drf 3,233.73,6.2,35.62,7.03,1.99,154.92,0.79,0.88,36.94,48.12,0.08,0.21,0.38,0.07,9.53,0.43,0.61
+WZ-019,Wazwan And Festive Meat Dishes,"Phirni (saffron, home)",1 katori,120.0,1,0,mlk 120;rfl 14;sug 16,200.98,5.01,32.84,5.24,0.35,143.02,0.25,0.63,17.9,48.0,0.05,0.19,0.29,0.06,6.97,0.43,0.6

@@ -2,17 +2,59 @@
 {% block title %}Recipes - NutritionHeal{% endblock %}
 {% block content %}
 <h1>&#128104;&#8205;&#127859; {{ t('recipes') }}</h1>
-<p class="mut">Dishes matching your dietary preference and allergies. Tap "Log" to add one to today.</p>
-<div class="field"><input id="q" placeholder="Search dishes or cuisines"></div>
-<div class="cards4" id="cards">{% for f in foods %}
-  <div class="card meal" data-s="{{ (f.name ~ ' ' ~ f.cuisines|join(' '))|lower }}"><div class="ph"><img src="{{ food_img(f.id) }}" alt="{{ f.name }}"></div>
-    <div class="in"><b>{{ f.name }}</b><br><small class="mut">{{ f.cuisines|join(', ') }} &bull; {{ f.cook }} min &bull; {{ f.kcal }} kcal &bull; {{ f.protein }} g protein</small>
+<p class="mut">State-wise Indian &amp; regional food database matched to your diet ({{ user.diet or 'All' }}) and allergies. Tap "+ Log" to add any dish to today.</p>
+
+<div class="row wrapf" style="gap:.45rem;margin-bottom:1rem">
+  {% for s in sections %}
+  <a href="/recipes?section={{ s.name|urlencode }}" class="pill-nav" style="{% if s.name == active_section %}background:var(--g1);color:#fff;border-color:var(--g1){% endif %}">
+    {{ s.name }} <small style="opacity:.8">({{ s.count }})</small>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="row wrapf between" style="gap:.6rem;margin-bottom:.9rem">
+  <div>
+    <h2 style="margin:0;font-size:1.25rem">{{ active_section }} Section</h2>
+    <small class="mut">{{ foods|length }} dishes matching your dietary profile &amp; allergies</small>
+  </div>
+  <div class="field grow" style="max-width:340px;margin:0">
+    <input id="q" placeholder="Filter in {{ active_section }} or search all states...">
+  </div>
+</div>
+
+<div class="cards4" id="cards">{% for f in foods[:60] %}
+  <div class="card meal" data-s="{{ (f.name ~ ' ' ~ f.sub_region ~ ' ' ~ f.cuisines|join(' '))|lower }}"><div class="ph"><img src="{{ food_img(f.id) }}" alt="{{ f.name }}"></div>
+    <div class="in"><b>{{ f.name }}</b><br><small class="mut">{{ f.sub_region }} &bull; {{ f.unit }}</small><br><small class="mut">{{ f.kcal|round(0)|int }} kcal &bull; {{ f.protein }}g P &bull; {{ f.carbs }}g C</small>
     <div class="row between mt"><span class="pill">&#8377;{{ f.price }}</span><button class="btn btn-sm" data-id="{{ f.id }}">+ Log</button></div></div></div>{% endfor %}</div>
+{% if foods|length > 60 %}
+<p class="mut center mt" id="moreNote">Showing first 60 of {{ foods|length }} dishes in {{ active_section }}. Use the search box above to find any dish.</p>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 {{ super() }}
 <script>
-$('#q').oninput = e=>{ const v=e.target.value.toLowerCase(); $$('#cards .card').forEach(c=>c.classList.toggle('hidden', !c.dataset.s.includes(v))); };
-$$('[data-id]').forEach(b=>b.onclick=()=>busy(b,async()=>{ await api('/api/meals',{meal_time:'o', items:[{id:b.dataset.id, qty:1}]}); toast('Added to today\'s log'); }));
+const SEC = {{ active_section|tojson }};
+let timer = null;
+function bindLog(){
+  $$('[data-id]').forEach(b=>b.onclick=()=>busy(b,async()=>{
+    await api('/api/meals',{meal_time:'o', items:[{id:b.dataset.id, qty:1}]});
+    toast('Added to today\'s log — dashboard updated');
+  }));
+}
+$('#q').oninput = e=>{
+  const v = e.target.value.trim();
+  clearTimeout(timer);
+  timer = setTimeout(async()=>{
+    try{
+      const url = v ? `/api/foods?q=${encodeURIComponent(v)}&diet_only=1` : `/api/foods?section=${encodeURIComponent(SEC)}&diet_only=1&all=1`;
+      const items = await api(url);
+      $('#cards').innerHTML = items.map(f=>`<div class="card meal"><div class="ph"><img src="${f.img}" alt="${esc(f.name)}"></div>
+        <div class="in"><b>${esc(f.name)}</b><br><small class="mut">${esc(f.state_section)} &bull; ${esc(f.sub_region || '')} &bull; ${esc(f.unit || '1 serving')}</small><br><small class="mut">${Math.round(f.kcal)} kcal &bull; ${f.protein}g P &bull; ${f.carbs}g C</small>
+        <div class="row between mt"><span class="pill">${esc(f.diet || '')}</span><button class="btn btn-sm" data-id="${esc(f.id)}">+ Log</button></div></div></div>`).join('') || '<p class="mut">No matching dishes found.</p>';
+      bindLog();
+    }catch(err){ toast(err.message); }
+  }, 180);
+};
+bindLog();
 </script>
 {% endblock %}

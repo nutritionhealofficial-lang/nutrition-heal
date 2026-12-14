@@ -7,14 +7,14 @@
 <div class="flowbody">
   <div class="center">
     <h1 style="font-size:2.1rem">{{ t('log_meal') }}</h1>
-    <p class="mut">Upload a photo of your meal or search for the food dish.</p>
+    <p class="mut">Upload a photo of your meal or search &amp; select multiple state/regional dishes.</p>
   </div>
 
   <div class="log-split mt">
     <div class="drop">
       <div class="em">&#128444;</div>
       <h3 style="margin-top:.5rem">Upload Food Photo</h3>
-      <p class="mut" style="font-size:.88rem">Take a photo or choose from your gallery</p>
+      <p class="mut" style="font-size:.88rem">Optional — skip this and search dishes on the right</p>
       <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
       <button class="btn mt" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">&#11014; Choose Photo</button>
       <p class="mt" style="margin-bottom:0"><a href="/analysis/camera" style="color:var(--g1);font-weight:700">&#128247; Open Food Camera</a></p>
@@ -23,19 +23,40 @@
     <div class="or-badge"><span class="iconbtn" style="font-size:.78rem;font-weight:800;width:38px;height:38px">OR</span></div>
 
     <div>
-      <div class="field row" style="margin-bottom:.7rem">
+      <div class="row wrapf" style="gap:.5rem;margin-bottom:.55rem">
+        <select id="stateSec" aria-label="State or Cuisine Section" style="flex:1;min-width:170px;padding:.52rem .75rem;border-radius:12px;border:1.5px solid #d4ebd4;background:#fff;font:inherit;font-size:.86rem;font-weight:600">
+          {% if selected_cuisine %}
+          <option value="__cuisine__" selected>{{ selected_cuisine }} (Selected Cuisine)</option>
+          {% endif %}
+          <option value="__all__" {% if not selected_cuisine %}selected{% endif %}>All States &amp; Regions (4,500+)</option>
+          {% for s in sections %}
+          <option value="{{ s.name }}">{{ s.name }} ({{ s.count }})</option>
+          {% endfor %}
+        </select>
+        <select id="subReg" aria-label="Sub-region" class="hidden" style="min-width:140px;padding:.52rem .7rem;border-radius:12px;border:1.5px solid #d4ebd4;background:#fff;font:inherit;font-size:.84rem">
+          <option value="">All Sub-Regions</option>
+        </select>
+      </div>
+
+      <div class="field row" style="margin-bottom:.5rem">
         <div class="inp-wrap grow">
           <span class="inp-ico">&#128269;</span>
-          <input id="q" placeholder="Search the Food Dish" autocomplete="off">
+          <input id="q" placeholder="Type dish name (e.g. Bhakri, Idli, Phirni, Dabeli)..." autocomplete="off">
         </div>
         <button class="btn btn-p btn-sm" id="go" aria-label="Search" style="border-radius:14px;padding:.72rem 1rem">&rarr;</button>
       </div>
+
+      <label class="row" style="gap:.4rem;font-size:.82rem;margin-bottom:.6rem;cursor:pointer">
+        <input type="checkbox" id="dietOnly">
+        <span class="mut">Only show dishes matching my diet ({{ user.diet or 'All' }}) &amp; allergies</span>
+      </label>
+
       <div class="card" style="padding:1rem 1.1rem">
         <div class="row between" style="margin-bottom:.4rem">
-          <b>Closest Matches</b>
-          <small class="mut">Select the food items you had.</small>
+          <b id="matchTitle">Closest Matches</b>
+          <small class="mut" id="matchSub">Tap checkboxes to select multiple dishes</small>
         </div>
-        <ul class="list" id="list"></ul>
+        <ul class="list" id="list" style="max-height:330px;overflow-y:auto"></ul>
         <div class="center mt" id="moreWrap">
           <button type="button" class="pill-nav" id="moreBtn">View More Options &#8964;</button>
         </div>
@@ -43,37 +64,116 @@
     </div>
   </div>
 
-  <button class="btn btn-p btn-block mt" id="cont" style="max-width:460px;margin:1.3rem auto 0;display:flex">{{ t('continue') }} &rarr;</button>
+  <div class="card mt hidden" id="basketWrap" style="max-width:740px;margin:1rem auto 0;padding:.9rem 1.1rem;background:#f4fbf3;border:1.5px solid #c7e6c4">
+    <div class="row between" style="margin-bottom:.45rem">
+      <b>&#127860; Selected Dishes (<span id="selCount">0</span>)</b>
+      <small class="mut"><b id="selKcal">0</b> kcal total &bull; <button type="button" id="clearSel" style="background:none;border:none;color:#b91c1c;font-weight:700;cursor:pointer;padding:0">Clear all</button></small>
+    </div>
+    <div class="row wrapf" id="selChips" style="gap:.4rem"></div>
+  </div>
+
+  <button class="btn btn-p btn-block mt" id="cont" style="max-width:460px;margin:1.1rem auto 0;display:flex">{{ t('continue') }} &rarr;</button>
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
-const chosen = new Set(); let shown = [], showAll = false;
-function draw(){
-  $('#list').innerHTML = shown.map(f=>`<li>
-    <div class="dish-thumb">${foodPhoto(f.id, f.emoji, f.img)}</div>
-    <div class="grow"><b>${esc(f.name)}</b><br><small class="mut">&asymp; ${f.kcal} kcal</small></div>
-    <input type="checkbox" data-id="${f.id}" ${chosen.has(f.id)?'checked':''}>
-  </li>`).join('') || '<li class="mut">No matches found</li>';
-  $$('#list input').forEach(c=>c.onchange=()=>c.checked?chosen.add(c.dataset.id):chosen.delete(c.dataset.id));
+const SECTIONS = {{ sections|tojson }};
+const SEL_CUISINE = {{ selected_cuisine|tojson }};
+const SUB_MAP = Object.fromEntries(SECTIONS.map(s=>[s.name, s.sub_regions || []]));
+const chosen = new Map();
+let shown = [], showAll = false, searchTimer = null;
+
+function renderBasket(){
+  const wrap = $('#basketWrap'), chips = $('#selChips');
+  const items = [...chosen.values()];
+  wrap.classList.toggle('hidden', !items.length);
+  if(!items.length) return;
+  let tk = 0;
+  chips.innerHTML = items.map(f=>{
+    tk += Number(f.kcal || 0);
+    return `<span class="pill" style="background:#fff;border:1px solid #bce2b8;display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .65rem;font-size:.82rem">
+      <span>${esc(f.name)} <small class="mut">(${Math.round(f.kcal)} kcal)</small></span>
+      <button type="button" data-rm="${esc(f.id)}" aria-label="Remove ${esc(f.name)}" style="background:none;border:none;cursor:pointer;font-weight:800;color:#666;padding:0">&times;</button>
+    </span>`;
+  }).join('');
+  $('#selCount').textContent = items.length;
+  $('#selKcal').textContent = Math.round(tk);
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{
+    chosen.delete(b.dataset.rm);
+    draw();
+    renderBasket();
+  });
 }
+
+function updateSubRegions(){
+  const sec = $('#stateSec').value;
+  const subs = SUB_MAP[sec] || [];
+  const el = $('#subReg');
+  if(subs.length > 1){
+    el.innerHTML = '<option value="">All Sub-Regions</option>' + subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    el.classList.remove('hidden');
+  }else{
+    el.innerHTML = '<option value="">All Sub-Regions</option>';
+    el.value = '';
+    el.classList.add('hidden');
+  }
+}
+
+function draw(){
+  $('#list').innerHTML = shown.map(f=>{
+    const warn = f.allergy_ok === false ? ' <small style="color:#b91c1c;font-weight:700">(Allergy!)</small>' : '';
+    const sub = f.sub_region && f.sub_region !== f.state_section ? `${f.state_section} &bull; ${f.sub_region}` : f.state_section;
+    return `<li>
+      <div class="dish-thumb">${foodPhoto(f.id, f.emoji, f.img)}</div>
+      <div class="grow">
+        <b>${esc(f.name)}</b>${warn}<br>
+        <small class="mut">${Math.round(f.kcal)} kcal &bull; P ${f.protein}g &bull; ${esc(f.unit || '1 serving')}<br>${esc(sub)}</small>
+      </div>
+      <input type="checkbox" data-id="${esc(f.id)}" ${chosen.has(f.id)?'checked':''}>
+    </li>`;
+  }).join('') || '<li class="mut">No matches found — try typing another dish or switching State Section</li>';
+  $$('#list input').forEach(c=>c.onchange=()=>{
+    const f = shown.find(x=>x.id === c.dataset.id);
+    if(c.checked && f) chosen.set(f.id, f);
+    else chosen.delete(c.dataset.id);
+    renderBasket();
+  });
+}
+
 async function load(){
   try{
     const qs = $('#q').value.trim();
-    const u = '/api/foods?q='+encodeURIComponent(qs)+(showAll && !qs ? '&all=1' : '');
-    shown = await api(u);
+    const secVal = $('#stateSec').value;
+    const subVal = $('#subReg').value;
+    const params = new URLSearchParams();
+    if(qs) params.set('q', qs);
+    if(secVal === '__cuisine__' && SEL_CUISINE) params.set('cuisine', SEL_CUISINE);
+    else if(secVal) params.set('section', secVal);
+    if(subVal) params.set('sub_region', subVal);
+    if($('#dietOnly').checked) params.set('diet_only', '1');
+    if(showAll && !qs) params.set('all', '1');
+    shown = await api('/api/foods?' + params.toString());
+    $('#matchTitle').textContent = qs ? `Search Results (${shown.length})` : (secVal === '__cuisine__' ? `${SEL_CUISINE} Dishes` : (secVal === '__all__' ? 'Popular Dishes' : `${secVal} Dishes`));
     draw();
   }catch(e){ toast(e.message); }
 }
+
 $('#choosePhotoBtn').onclick = ()=>{
   if (window.innerWidth <= 800) location = '/analysis/camera';
   else $('#file').click();
 };
+$('#stateSec').onchange = ()=>{ showAll = false; $('#moreBtn').innerHTML = 'View More Options &#8964;'; updateSubRegions(); load(); };
+$('#subReg').onchange = ()=>{ showAll = false; load(); };
+$('#dietOnly').onchange = load;
+$('#clearSel').onclick = ()=>{ chosen.clear(); draw(); renderBasket(); };
 $('#moreBtn').onclick = ()=>{ showAll = !showAll; $('#moreBtn').innerHTML = showAll ? 'Show Fewer &#8963;' : 'View More Options &#8964;'; load(); };
-$('#go').onclick = load; $('#q').oninput = ()=>{ showAll = false; load(); }; $('#q').onkeydown = e=>{ if(e.key==='Enter') load(); };
+$('#go').onclick = load;
+$('#q').oninput = ()=>{ showAll = false; clearTimeout(searchTimer); searchTimer = setTimeout(load, 180); };
+$('#q').onkeydown = e=>{ if(e.key==='Enter'){ clearTimeout(searchTimer); load(); } };
 $('#cont').onclick = ()=>busy($('#cont'), async()=>{
   if(!chosen.size){ toast('Select at least one dish, or upload a photo'); return; }
-  const r = await api('/api/flow/items', {items:[...chosen].map(id=>({id, qty:1}))}); location=r.next;
+  const r = await api('/api/flow/items', {items:[...chosen.values()].map(f=>({id:f.id, qty:1}))});
+  location = r.next;
 });
 $('#file').onchange = async e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -83,6 +183,7 @@ $('#file').onchange = async e=>{
   try{ const r = await api('/api/scan', fd);
     if (r.status==='retry') toast(r.message); else location = r.next; }catch(err){ toast(err.message); }
 };
+updateSubRegions();
 load();
 </script>
 {% endblock %}

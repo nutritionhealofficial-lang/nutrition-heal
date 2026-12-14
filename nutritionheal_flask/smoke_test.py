@@ -57,6 +57,23 @@ assert post("/api/flow", {"cuisine": "Maharashtrian", "meal_time": "l",
                           "prefs": {"meal_type": "Vegetarian", "food_pref": "Homemade Food",
                                     "cooking_time": "Under 15 Minutes"}}).status_code == 200
 assert len(c.get("/api/foods?q=dal").get_json()) >= 2
+secs = c.get("/api/foods/sections").get_json()
+assert len(secs) >= 15 and any(s["name"] == "Maharashtra" for s in secs), secs
+mh_res = c.get("/api/foods?q=bhakri&section=Maharashtra").get_json()
+assert mh_res and mh_res[0]["state_section"] == "Maharashtra", mh_res
+assert c.get(mh_res[0]["img"]).status_code == 200, mh_res[0]["img"]
+si_res = c.get("/api/foods?cuisine=South+Indian&q=idli").get_json()
+assert si_res and c.get(si_res[0]["img"]).status_code == 200, si_res
+pb_res = c.get("/api/foods?section=Punjab&q=kheer").get_json()
+assert pb_res and pb_res[0]["state_section"] == "Punjab", pb_res
+# Multi-dish selection without uploading photo
+multi_items = [{"id": mh_res[0]["id"], "qty": 2}, {"id": pb_res[0]["id"], "qty": 1}, {"id": "roti", "qty": 2}]
+assert post("/api/flow/items", {"items": multi_items}).status_code == 200
+assert c.get("/analysis/detected").status_code == 200
+assert post("/api/meals", {"meal_time": "l", "items": multi_items}).status_code == 200
+sm_multi = c.get("/api/summary").get_json()
+assert sm_multi["consumed"]["kcal"] > 300 and sm_multi["left"]["kcal"] < sm_multi["targets"]["kcal"], sm_multi
+assert post(f"/api/meals/{sm_multi['today_meals'][0]['id']}/delete", {}).status_code == 200
 assert post("/api/flow/items", {"items": [{"id": "roti", "qty": 2}, {"id": "sabji", "qty": 1}]}).status_code == 200
 get("/analysis/detected")
 # scan: named file -> confident detection

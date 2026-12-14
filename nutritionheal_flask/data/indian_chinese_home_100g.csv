@@ -1,0 +1,501 @@
+﻿region,food_item,energy_kcal,protein_g,carbs_g,fat_g,fibre_g,iron_mg,calcium_mg,vitamin_a_ug_rae,vitamin_c_mg,folate_ug,vitamin_b12_ug
+Pan-India Everyday Staples and Basics,"Plain white rice, boiled",130,2.7,28.2,0.3,0.4,0.2,10,0,0,3,0
+Pan-India Everyday Staples and Basics,"Brown rice, boiled",112,2.6,23.5,0.9,1.8,0.4,10,0,0,4,0
+Pan-India Everyday Staples and Basics,"Poha (flattened rice), cooked",130,2.5,27,1.5,1,1.5,20,0,0,10,0
+Pan-India Everyday Staples and Basics,"Upma (semolina), home style",150,3.5,25,4,1.5,1.2,15,10,0,25,0
+Pan-India Everyday Staples and Basics,Idli (steamed rice-lentil cake),130,3.9,27,0.4,1,0.9,14,0,0,10,0
+Pan-India Everyday Staples and Basics,Plain dosa,168,3.9,25,5.5,1,1.2,15,0,0,20,0
+Pan-India Everyday Staples and Basics,Whole wheat roti (chapati/phulka),264,8.7,50,3.5,6.5,3.5,20,0,0,40,0
+Pan-India Everyday Staples and Basics,Plain paratha (with oil or ghee),320,7,40,14,4,2.5,25,10,0,30,0
+Pan-India Everyday Staples and Basics,Puri (deep fried),395,7,50,18,3,2.5,25,5,0,30,0
+Pan-India Everyday Staples and Basics,Bajra (pearl millet) roti,300,8,50,7,6,5,40,5,0,45,0
+Pan-India Everyday Staples and Basics,Jowar (sorghum) roti,290,8.5,50,2.5,6,4,30,0,0,40,0
+Pan-India Everyday Staples and Basics,Ragi (finger millet) mudde,160,3.5,32,0.8,2.5,3.5,160,0,0,20,0
+Pan-India Everyday Staples and Basics,Daliya (broken wheat porridge),90,3.5,17,1,2.5,1.5,15,0,0,15,0
+Pan-India Everyday Staples and Basics,"Toor dal (arhar), cooked plain",116,7.2,18.6,0.5,3,1.5,30,0,0,150,0
+Pan-India Everyday Staples and Basics,"Moong dal (yellow), cooked plain",105,7,15.6,0.4,2.5,1.4,27,0,0,160,0
+Pan-India Everyday Staples and Basics,"Masoor dal (red lentil), cooked",116,9,20,0.4,2,3.3,19,0,0,180,0
+Pan-India Everyday Staples and Basics,"Chana dal (split chickpea), cooked",164,8.9,27,2.6,5,2.5,45,0,0,120,0
+Pan-India Everyday Staples and Basics,"Urad dal (whole black gram), cooked",120,8.5,17,1,5,2.8,40,0,0,130,0
+Pan-India Everyday Staples and Basics,"Rajma (kidney beans), cooked",127,8.7,22.8,0.5,6.4,2.9,35,0,0,130,0
+Pan-India Everyday Staples and Basics,"Kabuli chana (chickpeas), boiled",164,8.9,27.4,2.6,7.6,2.9,49,1,1.3,172,0
+Pan-India Everyday Staples and Basics,"Sprouted moong, boiled",100,7.5,17,0.5,4,1.8,35,10,10,110,0
+Pan-India Everyday Staples and Basics,Paneer (cottage cheese),265,18.3,1.2,20.8,0,0.2,208,46,0,17,0.6
+Pan-India Everyday Staples and Basics,"Curd (dahi), whole milk",61,3.5,4.7,3.3,0,0.1,121,27,0.5,7,0.4
+Pan-India Everyday Staples and Basics,"Milk, whole cow's",61,3.2,4.8,3.3,0,0,120,46,0,5,0.4
+Pan-India Everyday Staples and Basics,"Buttermilk (chaas), spiced",40,3.3,4.8,0.9,0,0.1,116,7,0,5,0.4
+Pan-India Everyday Staples and Basics,Sweet lassi,110,3.5,18,2.5,0,0.1,120,30,0,6,0.4
+Pan-India Everyday Staples and Basics,Ghee (clarified butter),900,0,0,100,0,0,0,840,0,0,0.1
+Pan-India Everyday Staples and Basics,"Boiled egg (whole, hen)",155,12.6,1.1,10.6,0,1.2,50,160,0,44,1.1
+Pan-India Everyday Staples and Basics,Egg bhurji (scrambled with onion and oil),180,11,3,13,0.8,1.5,55,150,3,40,1
+Pan-India Everyday Staples and Basics,"Boiled potato (aloo), skin on",87,1.9,20.1,0.1,1.8,0.8,10,0,10,16,0
+Pan-India Everyday Staples and Basics,"Sweet potato (shakarkand), boiled",90,2,21,0.2,3.3,0.6,30,961,2.4,11,0
+Pan-India Everyday Staples and Basics,"Banana, ripe",89,1.1,23,0.3,2.6,0.3,5,64,8.7,20,0
+Pan-India Everyday Staples and Basics,"Mango, ripe (Alphonso/Totapuri)",60,0.8,15,0.4,1.6,0.2,11,54,36.4,43,0
+Pan-India Everyday Staples and Basics,"Guava, ripe",68,2.6,14.3,1,5.4,0.3,18,31,228,49,0
+Pan-India Everyday Staples and Basics,"Papaya, ripe",43,0.5,10.8,0.3,1.7,0.3,20,47,61.8,37,0
+Pan-India Everyday Staples and Basics,"Orange, sweet",47,0.9,11.8,0.1,2.4,0.1,40,11,53.2,30,0
+Pan-India Everyday Staples and Basics,Apple,52,0.3,13.8,0.2,2.4,0.1,6,3,4.6,3,0
+Pan-India Everyday Staples and Basics,"Coconut, fresh flesh",354,3.3,15.2,33.5,9,2.4,14,0,3.3,26,0
+Pan-India Everyday Staples and Basics,Jaggery (gur),383,0.4,98,0.1,0,11.4,80,0,0,3,0
+Pan-India Everyday Staples and Basics,"Sugar, white",387,0,100,0,0,0.1,1,0,0,0,0
+Pan-India Everyday Staples and Basics,Peanut chikki (jaggery and peanut brittle),500,14,60,24,4,2.5,60,0,0,60,0
+Pan-India Everyday Staples and Basics,Roasted peanuts,567,25.8,16.1,49.2,8.5,4.6,92,0,0,240,0
+Pan-India Everyday Staples and Basics,Besan (gram flour),387,22.4,57.8,6.7,10.8,4.6,54,0,0,394,0
+Pan-India Everyday Staples and Basics,Pav (soft white bread roll),280,9,50,4,2,2.5,100,0,0,60,0
+Pan-India Everyday Staples and Basics,"Makhana (fox nuts), roasted",347,9.7,76.9,0.1,14.5,1.4,60,0,0,40,0
+Pan-India Everyday Staples and Basics,Almonds,579,21.2,21.6,49.9,12.5,3.7,269,0,0,44,0
+Pan-India Everyday Staples and Basics,Walnuts,654,15.2,13.7,65.2,6.7,2.9,98,1,1.3,98,0
+Pan-India Everyday Staples and Basics,Tea with milk and sugar (chai),40,1.2,6.5,1.2,0,0.1,40,10,0,2,0.1
+Pan-India Everyday Staples and Basics,Marie biscuit (tea biscuit),440,7.5,72,13,1.5,1.5,40,0,0,20,0
+Pan-India Everyday Staples and Basics,"Cucumber, raw",15,0.7,3.6,0.1,0.5,0.3,16,5,2.8,7,0
+North India,Rajma masala (kidney bean curry),125,6.5,16,4.5,5,2.5,60,40,10,130,0
+North India,Chole (chickpea curry),150,7,20,5,5,2.5,60,10,8,150,0
+North India,Dal makhani,145,6.5,14,7.5,3,2,60,60,1,90,0.2
+North India,Sarson ka saag (mustard greens),105,3.2,7,7,3.5,2.6,200,250,50,130,0
+North India,Makki ki roti (maize flour roti),310,7,60,5,5,2,20,20,0,20,0
+North India,Aloo paratha,260,5,36,10,3,2,20,10,8,30,0
+North India,Gobi paratha,230,5,33,9,3.5,1.5,25,10,10,30,0
+North India,Aloo gobi sabzi (dry),90,2.5,11,4,2.5,1,30,30,25,40,0
+North India,Mixed vegetable sabzi,80,2.5,10,3.5,3,1.2,30,250,15,50,0
+North India,Palak paneer,180,9,8,13,3,3,230,200,20,120,0.4
+North India,Shahi paneer,230,9,10,18,2,1.3,180,100,5,40,0.3
+North India,Matar paneer,170,8,11,11,3.5,1.5,160,60,8,60,0.3
+North India,Kadhi (besan and curd curry),95,3.5,8,5,1,1.2,90,10,1,30,0.1
+North India,Chole bhature (fried bread),380,8,50,16,2,1.5,20,0,0,30,0
+North India,"Naan (plain maida, tandoor)",290,9,50,6,2,2,40,0,0,25,0
+North India,Tandoori roti (whole wheat),250,8,48,2,6,3,20,0,0,40,0
+North India,Butter chicken,180,14,6,12,1,1.5,40,120,3,15,0.6
+North India,Chicken curry (home style),150,17,4,7,1,1.5,20,60,2,10,0.4
+North India,Mutton curry (rogan josh style),190,18,3,11,0.8,2.5,25,25,1,10,1.8
+North India,Mutton keema (minced mutton),200,17,3,13,0.5,2.4,18,10,1,15,2.3
+North India,Chicken tikka (home style),165,25,3,5,0.4,1,15,10,1,5,0.4
+North India,Tandoori chicken,165,27,4,5,0,1.2,20,20,1,5,0.5
+North India,Egg curry (anda curry),125,8,5,8,1,1.6,55,130,4,40,1
+North India,Lauki (bottle gourd) sabzi,60,1.5,7,3,1.5,0.5,20,5,8,15,0
+North India,Tinda (apple gourd) sabzi,55,1.5,6,3,1.2,0.6,20,20,5,10,0
+North India,Bhindi (okra) masala,70,2,6.5,4.5,2.5,0.8,80,20,13,50,0
+North India,Baingan bharta (smoked brinjal),90,1.8,8,6,3,0.7,20,10,4,20,0
+North India,Arbi (colocasia) sabzi,95,2.5,12,4,2.5,0.8,25,15,4,25,0
+North India,Karela (bitter gourd) sabzi,80,2,7,5,2.5,1,25,40,40,70,0
+North India,Methi aloo (fenugreek potato),95,2.5,12,4,3,2.5,50,50,20,60,0
+North India,Aloo matar,95,3,14,3.5,3,1.2,25,10,12,30,0
+North India,Kadhi pakora,130,4,12,7,1.5,1.5,70,10,2,30,0.1
+North India,Baati (baked wheat ball),380,8,50,16,3,2,20,0,0,25,0
+North India,Churma (sweet crushed baati),450,7,60,20,2,2.5,40,200,0,20,0
+North India,Ker sangri sabzi (Rajasthani desert beans),180,6,27,6,5,3,100,10,0,40,0
+North India,Gatte ki sabzi (gram flour dumplings in curd),160,6,15,9,2.5,2.2,55,5,2,25,0.2
+North India,Onion pakora (besan fritter),280,7,30,15,3,2.2,30,10,5,35,0
+North India,Aloo tikki,210,4,28,10,3,1.5,20,10,6,30,0
+North India,"Samosa (potato, fried)",262,5,32,13,3,1.6,20,10,6,25,0
+North India,Urad dal kachori (fried),400,8,45,22,3,2,25,0,0,30,0
+North India,Dahi bhalla (lentil dumpling in curd),150,5,18,7,1.5,1.5,90,5,1,20,0.3
+North India,Kheer (rice pudding),150,3.5,25,4.5,0.2,0.3,110,40,0.5,8,0.3
+North India,Gajar ka halwa (carrot halwa),260,4,35,12,2.5,1,60,800,5,30,0.2
+North India,Suji halwa (semolina halwa),330,4,45,14,1,1.8,25,20,0,20,0
+North India,Besan ladoo,450,10,55,22,4,3.5,50,0,0,80,0
+North India,Malpua (fried pancake in syrup),350,5,50,12,1,1,30,0,0,15,0.1
+North India,"Gulab jamun (fried, in syrup)",330,5,55,10,0.5,1,40,0,0,5,0.2
+North India,Jalebi,450,3,80,13,0.5,0.6,10,0,0,5,0
+North India,Paneer tikka (home style),230,14,5,17,0.5,1,200,60,1,25,0.5
+North India,Moong dal khichdi,120,4,20,3,1.5,1.2,20,5,1,40,0
+North India,Dal tadka (Punjabi style),130,6,14,6,2.5,2,35,10,3,100,0
+North India,Dal palak (spinach dal),105,6,13,4,3,2.5,60,100,10,140,0
+North India,Malai kulfi,230,5,20,15,0,0.2,150,160,0.5,10,0.3
+North India,Chicken biryani (Lucknowi style),200,8,25,7,1,1.5,25,10,2,15,0.3
+North India,Veg pulao,160,3.5,27,4.5,1,1,20,30,3,15,0
+North India,Chicken korma,200,14,6,13,1,1.4,40,40,2,15,0.4
+North India,Veg biryani,175,4,27,6,1.5,1.2,25,40,5,15,0
+North India,Mutton biryani,200,10,24,7,1,1.7,25,20,2,15,0.8
+North India,Cucumber raita,55,2.5,5,2.5,0.5,0.3,90,8,4,15,0.3
+North India,Boondi raita,90,3,10,4.5,0.5,0.4,90,10,2,15,0.3
+North India,Mint chutney (pudina),40,2,6,1,1.5,1.5,40,20,5,25,0
+North India,Amritsari kulcha (stuffed flatbread),290,8,45,9,3,2,40,10,3,30,0
+North India,Stuffed paneer paratha,280,9,35,12,3,2,100,10,1,30,0.2
+North India,Sooji (semolina) cheela,170,5,27,4,1.5,1.5,25,10,0,25,0
+North India,Besan cheela (gram flour pancake),170,7,20,7,3,2.5,40,5,2,60,0
+North India,Moong dal cheela,130,6,18,3.5,2.5,1.7,25,5,1,60,0
+North India,Pumpkin (kaddu) sabzi,70,1.2,10,3,1.5,0.5,20,200,8,15,0
+North India,Gobi matar (cauliflower and peas),90,3.5,10,4,3,1.2,30,25,30,50,0
+North India,Palak aloo,90,3,11,4,2.5,2.5,80,150,15,90,0
+North India,Paneer bhurji,230,14,5,17,0.8,1.6,180,50,3,30,0.4
+North India,Mushroom masala,100,4,7,6,1.5,1,5,0,2,25,0.1
+North India,Soya chunk curry,150,13,11,6,3,3.5,60,0,1,40,0
+North India,Kashmiri dum aloo,150,3,18,7,2.5,1.2,35,40,8,25,0
+North India,Yakhni (mutton yakhni),120,14,2,6,0.5,1.4,15,10,1,10,1.5
+North India,Kashmiri rista (meatballs in gravy),210,14,4,15,0.5,2,20,10,1,10,1.5
+North India,"Trout, cooked (Kashmir)",160,22,0,8,0,0.8,30,45,0,12,3.5
+North India,Thandai (spiced milk drink),120,3,18,4,0.3,0.6,150,40,1,10,0.3
+North India,Badam milk (almond milk),95,3.5,11,4,0.5,0.3,120,60,0.5,5,0.4
+North India,Pakora (mixed vegetable fritter),220,6,22,12,3,2,35,40,8,30,0
+North India,"Papad, roasted",340,22,55,4,10,4,40,0,0,20,0
+North India,"Pickle (mixed, oil based)",130,1,8,11,2,2,20,10,3,10,0
+North India,Lobia (black-eyed peas) curry,115,7,17,2.5,5,2.3,40,25,5,200,0
+North India,Jeera aloo (cumin potato),100,2.5,14,4,2.5,0.9,20,10,10,25,0
+North India,Chicken do pyaza,175,16,6,10,1.2,1.6,40,40,5,15,0.5
+North India,Chicken saag,150,14,5,8,2.5,2.1,90,150,10,40,0.4
+North India,Bathua paratha (wild spinach),250,6,35,9,3,2.4,120,200,25,40,0
+North India,Methi paratha (fenugreek),270,6.5,36,11,3.5,2.8,40,40,10,50,0
+North India,Lachha paratha,340,7,42,16,3,2.5,25,10,0,30,0
+North India,Moong dal halwa,330,7,41,16,2,2,40,40,0,60,0
+North India,Phirni (ground rice pudding),120,3,20,3.5,0.2,0.3,90,20,0,10,0.3
+South India,Sambar (toor dal and vegetable stew),70,3,10,2,2.5,1.5,30,30,10,40,0
+South India,Tomato rasam,35,1,6,0.8,0.8,0.6,15,20,5,15,0
+South India,Avial (mixed vegetables in coconut),110,2.5,8,8,3,1.2,50,60,8,40,0
+South India,Cabbage thoran (coconut stir fry),90,2.5,9,5,3,1,40,40,15,50,0
+South India,Kootu (lentil and vegetable),110,5,14,4,4,2,40,40,8,80,0
+South India,Beans poriyal (stir fry),80,2.5,10,3.5,3.5,1.2,40,50,12,50,0
+South India,Kerala vegetable stew,100,2.5,10,6,2,0.9,40,60,8,30,0
+South India,Appam (rice hopper),130,2.5,26,1.5,1,0.6,10,0,0,12,0
+South India,Idiyappam (string hoppers),140,2.5,30,0.5,0.5,0.8,10,0,0,10,0
+South India,Puttu (steamed rice flour),160,3.5,33,1.5,1.5,1,15,0,0,15,0
+South India,Pesarattu (moong dosa),130,6,18,4,2,1.5,30,10,2,60,0
+South India,Medu vada (urad dal fritter),330,8,30,20,3,2.5,35,0,0,30,0
+South India,Masala dosa (potato filling),200,4.5,28,7,2.5,1.5,20,25,5,25,0
+South India,Rava dosa (semolina),185,4,28,6,1.5,1.2,15,5,0,15,0
+South India,Uttapam (onion),160,4,25,5,2,1.2,20,10,4,25,0
+South India,Ragi dosa,150,4,25,4,3,2.5,60,0,0,30,0
+South India,Adai (multi-dal dosa),170,7,25,5,3,2.2,40,20,3,60,0
+South India,Ven pongal (rice and moong),150,3.5,25,4.5,1.2,1,25,10,0,15,0
+South India,Lemon rice,160,3,28,4,1,0.9,10,5,5,15,0
+South India,Tamarind rice (puliyogare),175,3,30,5,1.5,1,15,5,1,15,0
+South India,Curd rice,120,3,20,3,0.5,0.3,70,10,1,10,0.3
+South India,Coconut chutney,150,2,8,13,3,1.2,40,10,5,20,0
+South India,Tomato chutney,60,1.5,8,3,1.5,0.8,20,40,15,20,0
+South India,Chettinad chicken curry,180,17,5,11,1.2,1.8,30,40,3,10,0.5
+South India,Kerala chicken roast,200,18,6,12,1,1.6,25,40,4,10,0.5
+South India,Hyderabadi chicken dum biryani,185,9,25,6,1,1.5,25,15,2,15,0.4
+South India,Kerala mutton curry,200,16,4,13,1,2.3,25,10,2,10,1.8
+South India,Kerala fish curry (coconut),130,14,4,6,1,1,35,10,2,10,2.5
+South India,Kerala fish fry (karimeen),220,20,6,12,0.5,1.2,40,20,1,12,3
+South India,Kerala prawn masala,120,15,4,5,0.5,1.5,60,20,2,20,1.5
+South India,Kerala egg roast,185,11,5,13,1,1.6,50,150,3,40,1
+South India,Chicken 65,260,22,10,14,0.5,1.5,25,10,1,10,0.5
+South India,Kerala parotta (maida flatbread),360,8,50,15,2,2,20,0,0,25,0
+South India,Kerala fish moilee (coconut fish stew),150,15,5,8,1,1.2,40,40,5,10,1.8
+South India,Kerala chicken stew,120,10,6,6,1,1,25,30,3,10,0.4
+South India,Kothu parotta (vegetable),280,8,35,12,2,2.5,40,50,8,25,0
+South India,Kozhukattai (steamed rice dumpling),200,3.5,40,3,1.5,1.4,15,0,0,15,0
+South India,Semiya payasam (vermicelli kheer),170,3.5,27,5,0.3,0.6,80,40,0,10,0.3
+South India,Ada pradhaman (Kerala rice and jaggery),180,3,32,4,1.5,1,40,40,0,12,0.2
+South India,Ghee rice (Chettinad),220,3,30,9,0.5,0.6,10,50,0,10,0.1
+South India,Vegetable dum biryani (Hyderabadi),160,4,25,5,1.5,1.2,25,30,5,15,0
+South India,Haleem (wheat and chicken),130,11,14,3.5,2,3,40,20,1,30,1.2
+South India,Majjiga pulusu (spiced buttermilk curry),40,2,5,1.2,0.5,0.6,70,20,5,10,0.2
+South India,Pappu (Andhra dal),120,6,16,4,2.5,1.8,35,20,3,130,0
+South India,Bisibelebath (rice and dal),160,4,25,5,2,1.5,25,25,3,30,0
+South India,Akki roti (rice flour roti),230,4,40,6,1.5,0.8,20,0,0,15,0
+South India,Neer dosa,120,2,22,2.5,0.5,0.7,10,0,0,10,0
+South India,Ragi roti (Karnataka),200,3,34,5,3,3,60,0,0,25,0
+South India,Mysore pak (ghee sweet),520,6,55,30,0.5,1,45,200,0,10,0.1
+South India,"Obbattu (holige, sweet dal flatbread)",330,7,55,10,2,2,25,0,0,40,0
+South India,Kesari bath (semolina sweet),250,3,40,9,1,1,20,50,0,15,0
+South India,Sundal (chickpea stir fry),150,7,22,4,6,2.5,40,10,2,160,0
+South India,Murukku (rice snack),500,8,60,25,3,1.5,25,0,0,20,0
+South India,Banana chips (fried),520,2,60,30,5,1.2,20,0,0,30,0
+South India,Horse gram (kollu) rasam,45,2.5,7,1,1,1.5,50,10,2,20,0
+South India,Idli podi (lentil spice powder),330,12,45,12,6,5,60,10,2,60,0
+South India,Kanji (rice gruel),60,1.5,12,0.5,0.2,0.3,10,0,0,3,0
+South India,Pazham pori (banana fritter),210,2,30,9,2.5,0.6,10,20,6,10,0
+South India,Gongura mutton (Andhra),210,16,3,14,1,2.4,25,20,5,12,1.8
+South India,Mamidikaya pappu (raw mango dal),120,6,16,4,3,1.8,35,20,8,120,0
+South India,Chakkara pongali (sweet pongal),210,3.5,35,7,1,1,30,20,0,15,0
+South India,Adhirasam (rice and jaggery sweet),380,4,60,14,1,1.5,20,0,0,10,0
+South India,Filter coffee (with milk and sugar),45,1.5,6,1.7,0,0.2,50,15,0,5,0.2
+South India,Tender coconut water,19,0.7,3.7,0.2,1.1,0.3,24,0,2.4,0,0
+South India,Boiled raw plantain,110,1.3,27,0.4,2.3,0.6,5,20,10,20,0
+South India,Gongura pachadi (sorrel chutney),70,2,8,3,2,2,70,50,20,20,0
+South India,Ragi sangati (Andhra),160,3,33,1.5,3,3,60,0,0,25,0
+South India,Vegetable kurma (South style),110,3,12,6,3,1.5,40,50,8,30,0
+South India,Andhra egg curry,130,9,5,8,1,1.6,55,150,3,40,1
+South India,Andhra chicken curry (gongura chicken),175,17,5,10,1,1.8,30,40,5,12,0.5
+South India,Rava idli,140,3.5,25,3,1,1.2,15,0,0,15,0
+South India,Jeera rice,150,3,28,3,0.6,0.8,15,0,0,12,0
+South India,Mysore bonda (fried),300,6,40,14,2,1.2,20,0,0,25,0
+South India,Mirchi bajji (chilli fritter),200,4,22,11,2.5,1.5,30,60,30,25,0
+South India,Punugulu (Andhra fritter),250,6,35,10,2.5,2,25,10,10,30,0
+South India,Thattai (rice and dal crisp),480,8,55,25,3,1.5,25,0,0,20,0
+South India,Ribbon pakoda,500,8,58,26,3,1.5,25,0,0,20,0
+South India,Kuzhi paniyaram (appam paniyaram),200,4,32,6,1.5,1.2,15,10,2,25,0
+South India,"Pulissery (sour curd curry, Kerala)",95,3,11,5,1.2,0.8,90,20,3,15,0.2
+South India,Erissery (pumpkin and coconut),115,2.5,12,6,2.5,1,40,200,5,30,0
+South India,Olan (ash gourd and cowpea),80,3,10,3,2.5,1,40,50,8,50,0
+South India,Jackfruit curry (chakka),100,2,20,2,2.5,0.5,30,40,10,20,0
+South India,Raw banana fry (vazhakka),200,1.5,25,10,2.5,0.6,10,40,6,15,0
+South India,Kerala beef fry,280,25,3,18,0.5,3,30,5,1,15,2.5
+South India,Vellayappam (rice pancake),150,3,28,3,1,0.9,10,0,0,10,0
+South India,Ragi ambali (fermented ragi drink),80,2,15,1.5,1.2,1.8,60,0,0,10,0
+South India,Thatte idli,135,4,28,0.5,1,1,14,0,0,10,0
+South India,Puli inji (ginger tamarind),100,0.5,25,0.4,0.5,0.8,15,0,2,5,0
+South India,Drumstick sambar,75,3,11,2.2,3,1.5,35,30,12,40,0
+South India,"Moru kachiyathu (spiced buttermilk, Kerala)",45,2,5,1.8,0.4,0.3,80,20,2,10,0.2
+West and Central India,Pav bhaji,180,5,28,6,3.5,3,40,300,30,60,0.2
+West and Central India,Vada pav,290,7,42,10,3,2,25,10,10,40,0
+West and Central India,Misal pav,180,8,25,6,5,3,50,40,15,80,0
+West and Central India,Sabudana khichdi (tapioca pearls),210,2.5,30,9,1.5,0.8,15,5,5,10,0
+West and Central India,Sabudana vada,300,3.5,40,14,2,1.2,30,5,3,15,0
+West and Central India,Pithla bhakri (gram flour curry with jowar bread),200,7,30,6,5,3,60,20,5,70,0
+West and Central India,Thalipeeth (multigrain flatbread),250,7,36,8,4,2.5,40,15,5,40,0
+West and Central India,Puran poli (sweet lentil stuffed flatbread),340,7,55,10,2.5,2.5,40,5,0,30,0
+West and Central India,"Modak (steamed rice flour, coconut jaggery)",200,3,40,4,2,1.5,20,10,0,15,0
+West and Central India,Varan bhaat (dal and rice),130,4,22,3,2,1.3,25,10,3,55,0
+West and Central India,Bharli vangi (stuffed brinjal),120,2.5,10,8,3,1,40,40,5,25,0
+West and Central India,Zunka bhakar (gram flour and onion with bread),230,7,35,7,4,3,50,20,8,40,0
+West and Central India,Kolhapuri mutton,200,17,3,13,1.2,2.3,25,20,3,10,1.8
+West and Central India,Kolhapuri chicken,180,17,4,11,1.2,1.8,30,30,4,10,0.5
+West and Central India,Bombil fry (Bombay duck),200,18,6,11,0.5,1.5,60,10,1,15,3
+West and Central India,Surmai (kingfish) curry,120,17,2,5,0.5,0.9,25,10,2,12,2.8
+West and Central India,Malvani prawn curry,140,16,5,7,0.8,1.8,70,20,3,25,1.5
+West and Central India,Goan pork vindaloo,230,18,4,16,0.8,2,25,10,3,10,0.8
+West and Central India,Chicken cafreal (Goan),210,20,4,13,1,2,25,20,4,15,0.5
+West and Central India,Goan fish curry (red),130,15,4,6,1,1.2,40,15,2,12,2.5
+West and Central India,Dhokla (steamed besan cake),160,6,25,4,2.5,2,25,5,5,40,0
+West and Central India,Khaman dhokla,150,7,25,3,2,1.8,20,5,3,30,0
+West and Central India,Thepla (methi flatbread),280,7,40,11,4,2.5,40,40,5,50,0
+West and Central India,"Undhiyu (mixed vegetable, Gujarati)",130,3,14,7,3,1.5,60,120,15,60,0
+West and Central India,Gujarati kadhi (sweet and sour),110,3.5,9,6,1,1,100,20,2,30,0.2
+West and Central India,Dal dhokli,150,6,22,5,3,2,40,20,3,60,0
+West and Central India,Gujarati toor dal (sweet),120,5,18,3.5,2.5,1.7,30,10,3,120,0
+West and Central India,Khandvi,180,6,20,8,1.5,1.5,30,20,2,30,0.1
+West and Central India,Fafda (crisp gram flour snack),450,10,50,23,4,2.5,30,10,2,25,0
+West and Central India,Handvo (rice and lentil savoury cake),180,5,26,6,2.5,1.8,30,30,3,50,0
+West and Central India,Gujarati khichdi with kadhi,130,4,22,3,2,1.2,40,10,2,40,0
+West and Central India,Sev tameta (tomato and sev curry),190,5,18,11,3,2,40,40,15,25,0
+West and Central India,Shrikhand (strained yogurt sweet),250,7,35,10,0,0.2,120,40,0,10,0.3
+West and Central India,Basundi (sweet condensed milk),240,6,30,10,0,0.2,130,40,0,8,0.4
+West and Central India,Ragda pattice,200,6,25,8,5,2.5,40,20,10,60,0
+West and Central India,Kothimbir vadi (coriander fritter),280,9,30,14,3,3.5,40,60,6,60,0
+West and Central India,Chakli (rice and dal spiral),480,8,55,26,3,1.5,25,0,0,20,0
+West and Central India,Chivda (flattened rice snack mix),480,9,55,24,4,3.5,30,0,0,20,0
+West and Central India,Mirchi vada (stuffed chilli fritter),250,5,25,14,3,1.5,30,40,20,25,0
+West and Central India,Kanda bhaji (onion fritter),290,6,28,17,3,1.8,30,10,8,40,0
+West and Central India,Gavar bhaji (cluster beans),70,2.5,9,3,3.5,1.5,60,40,15,50,0
+West and Central India,Methi dhebra (fenugreek flatbread),250,6,35,10,3,2.5,30,40,3,30,0
+West and Central India,Bhel puri,280,6,45,8,3,1.5,25,10,10,35,0
+West and Central India,Sev puri,330,6,42,14,2.5,1.5,25,5,8,30,0
+West and Central India,Pani puri (puchka),160,3,25,5,2,1.2,20,5,5,25,0
+West and Central India,Dabeli,280,7,40,10,3,2,40,15,10,40,0
+West and Central India,Keema pav,230,14,25,9,2,2.5,30,15,6,30,1.5
+West and Central India,Malvani chicken curry,180,17,4,11,1.2,1.8,30,30,4,12,0.5
+West and Central India,Sol kadhi (kokum and coconut drink),60,0.5,8,3,0.5,0.6,30,10,2,5,0
+West and Central India,Kokum sherbet,60,0.2,15,0.1,0.3,0.3,10,5,5,5,0
+West and Central India,Aamras (mango pulp),125,1,30,0.5,2,0.4,20,40,20,40,0
+West and Central India,Aamti (Maharashtrian dal),115,5,17,3,2.5,1.8,35,10,3,110,0
+West and Central India,"Masale bhaat (spiced rice, Maharashtrian)",170,3.5,30,4,2,1.5,25,10,5,20,0
+West and Central India,Koshimbir (cucumber and peanut salad),40,2,6,1,1.5,0.8,35,8,5,15,0
+West and Central India,"Ghavan (rice pancake, Konkan)",180,4,30,5,1.5,1,20,5,0,15,0
+West and Central India,Gujiya (khoya stuffed sweet),420,7,55,20,3,2,40,30,0,25,0.2
+West and Central India,Kaju katli (cashew fudge),480,10,55,25,1.5,2.5,40,5,0,15,0
+West and Central India,Mohanthal (besan fudge),460,8,50,25,2,3,35,10,0,30,0
+West and Central India,"Bhutte ka kees (sweet corn, Madhya Pradesh)",140,4,25,3,2.5,1,10,40,8,40,0
+West and Central India,Matki usal (moth bean curry),110,7,17,2.5,5,2.2,40,10,5,120,0
+East India,Bengali macher jhol (light fish curry),110,14,3,5,0.8,1.2,40,40,5,15,3
+East India,Shorshe ilish (hilsa in mustard),250,18,2,19,0.5,1.5,60,40,3,15,5
+East India,Rui maach (rohu curry),120,15,2,6,0.6,1.2,45,15,2,12,2.5
+East India,Bhaja (shallow fried fish),230,18,5,15,0.5,1.2,30,20,1,12,2.5
+East India,Chingri malai curry (prawn in coconut),190,14,6,12,0.8,1.8,70,20,2,20,1.5
+East India,Mutton kosha (Bengali),230,16,3,17,1,2.5,25,20,2,10,1.8
+East India,Chicken kosha (Bengali),180,18,3,11,0.8,1.3,25,25,2,10,0.5
+East India,Aloo posto (potato and poppy seed),150,3,17,8,2.8,1.2,40,10,8,25,0
+East India,Shukto (mixed bitter vegetables),90,2.5,11,4,3,1.2,40,100,15,50,0
+East India,Dalna (lentil with vegetables),140,6,18,5,3,2,40,20,5,110,0
+East India,Begun bhaja (fried brinjal),160,2,12,11,2,0.8,15,10,3,20,0
+East India,Luchi (fried maida bread),400,8,50,19,1.5,2,20,0,0,25,0
+East India,Kochuri (dal-stuffed fried bread),410,8,47,21,3,2.5,30,0,0,40,0
+East India,Ghugni (yellow pea curry),150,7,22,4,5,2.5,40,20,5,100,0
+East India,Mishti doi (sweet set curd),160,4,27,4,0,0.2,130,30,0,8,0.4
+East India,Rasgulla (cheese balls in syrup),186,5,34,3,0,0.4,100,0,0,5,0.2
+East India,Sandesh (milk sweet),330,10,40,15,0,0.4,200,40,0,10,0.6
+East India,Rasmalai,230,8,30,9,0,0.5,150,60,0,10,0.4
+East India,"Payesh (rice kheer, Bengali)",170,3.5,27,5,0.2,0.3,90,40,0,8,0.3
+East India,Patishapta (rice crepe with milk filling),250,4,40,8,1,1,40,10,0,10,0.1
+East India,Litti (sattu-stuffed wheat ball),290,9,50,7,5,3.5,35,5,0,35,0
+East India,Chokha (mashed potato with mustard oil),110,2,13,6,2,0.9,25,5,10,25,0
+East India,Sattu sharbat (roasted gram drink),80,5,14,1,2,2,80,0,0,20,0
+East India,Sattu (roasted gram flour),350,20,60,6,8,6,200,0,0,300,0
+East India,Khichuri (Bengali rice and dal),150,4,25,4,1.5,1.3,25,10,3,40,0
+East India,Panch phoron dal (five spice lentils),115,6,16,3,2,1.8,30,10,3,120,0
+East India,Bhapa ilish (steamed hilsa),200,18,1,14,0,1.5,60,30,2,12,5
+East India,Dhokar dalna (lentil cake curry),210,10,18,10,3,2.5,60,20,4,60,0.1
+East India,Jhal muri (spiced puffed rice),300,6,55,7,4,1.8,30,10,15,25,0
+East India,Beguni (brinjal fritter),250,3,25,15,2.5,0.8,20,5,2,25,0
+East India,Aloo bhaja (potato fry),180,2.5,22,9,2,0.8,15,5,8,20,0
+East India,Odia dalma (lentil and vegetable),110,6,15,4,3,2,35,40,8,110,0
+East India,Pakhala (fermented rice),100,2,20,1,0.5,0.8,25,0,1,8,0
+East India,Chhena poda (baked cottage cheese dessert),230,7,35,7,0.5,0.4,150,10,0,10,0.4
+East India,Rasabali (cheese in sweet milk),200,5,35,5,0,0.5,110,20,0,8,0.4
+East India,Santula (Odia mixed vegetables),90,2.5,11,4,3,1.2,40,80,10,40,0
+East India,Chakuli pitha (rice and dal crepe),150,4,27,3,2,1.5,15,0,0,30,0
+East India,"Thekua (wheat sweet, Bihar)",460,7,60,22,2,2.5,25,0,0,20,0
+East India,Khaja (flaky sweet),480,6,62,23,1,1.5,25,0,0,10,0
+East India,"Chuda dahi gud (flattened rice, curd and jaggery)",130,3.5,25,2,1,1.2,90,0,0,10,0.2
+East India,Bihari mutton curry,210,15,4,15,0.8,2.3,25,15,2,10,1.8
+East India,Sattu paratha (wheat),300,10,42,11,6,4.5,120,5,0,35,0
+East India,Macher chop (fish cutlet),220,12,20,10,1,1.2,40,10,2,20,1.5
+East India,Narkel naru (coconut laddoo),450,5,55,25,7,2,30,0,1,20,0
+East India,Bhetki paturi (fish steamed in banana leaf),180,18,3,11,0.5,1.2,40,10,2,12,2.5
+North-East India,Assamese fish tenga (sour fish curry),100,13,3,4,0.5,1.1,40,20,5,12,2.5
+North-East India,Masor tenga (sour rohu curry),95,13,3,4,0.6,1,40,20,6,12,2.5
+North-East India,Assamese khar (alkaline vegetable stew),60,2,10,2,2,1,40,30,10,30,0
+North-East India,Pork with bamboo shoot curry,240,18,4,16,2,2,20,5,3,10,0.8
+North-East India,Bamboo shoot curry (Mizo style),60,3,8,2.5,2.5,1.5,20,5,5,25,0
+North-East India,Chicken with bamboo shoot,140,16,4,7,1.5,1.6,25,10,5,12,0.4
+North-East India,Smoked pork (Naga style),290,19,1,23,0,2,15,0,0,5,0.8
+North-East India,"Axone (fermented soybean, Naga)",200,17,10,11,5,6,200,0,0,50,0
+North-East India,Akhuni (fermented soybean paste),180,16,9,10,4,5,150,0,0,40,0
+North-East India,"Black rice (chakhao), cooked",125,3,27,1,1.5,2,10,0,0,10,0
+North-East India,Eromba (Manipuri vegetable mash),90,4,10,5,4,2.5,60,30,15,50,0
+North-East India,Singju (Manipuri vegetable salad),45,2,7,2,3,2,40,30,10,40,0
+North-East India,"Chamthong (vegetable stew, Manipur)",80,3,10,3,3,1.2,40,40,10,50,0
+North-East India,Pork momos (steamed),200,11,25,7,2,1.5,25,5,3,25,0.8
+North-East India,Chicken momos (steamed),180,11,24,5,1.5,1.2,20,5,2,20,0.4
+North-East India,Thukpa (noodle soup),110,6,15,3,1.5,1.1,25,20,5,15,0.4
+North-East India,Pickled bamboo shoot (Naga),25,2,4,0.5,2,1,10,5,2,10,0
+North-East India,Jadoh (red rice with pork),220,9,35,6,2,2,25,5,1,12,0.5
+North-East India,Dohneiong (pork with black sesame),230,17,3,16,1,2,40,0,1,10,0.8
+North-East India,"Gahat (horse gram soup, Sikkim)",50,3,8,1,3,2,40,0,0,20,0
+North-East India,"Sel roti (rice doughnut, Nepali)",380,4,55,16,1,1.2,15,0,0,10,0
+North-East India,Gundruk (fermented leafy greens),40,2.5,5,1,3,2.5,180,130,40,80,0
+North-East India,"Kinema (fermented soybean, Sikkim)",200,18,14,10,4,5,150,0,0,50,0
+North-East India,Phagshapa (pork with radish),200,17,5,12,1.5,1.8,40,10,8,15,0.8
+North-East India,Aloo tama (potato and bamboo shoot soup),95,3,14,3,3,1.5,25,5,8,30,0
+North-East India,"Mui borok (fermented fish chutney, Tripura)",120,10,8,6,2,2.5,100,20,5,20,1.5
+North-East India,"Pitha (rice cake, Assam)",200,4,40,3,1.5,1,20,0,0,15,0
+North-East India,"Til laru (sesame laddoo, Assam)",500,10,50,28,6,10,600,0,0,40,0
+North-East India,Assamese duck curry,210,18,3,14,0.5,3,25,10,2,15,1.5
+North-East India,Chicken sekuwa (grilled chicken),190,25,2,9,0,1.3,20,10,1,10,0.5
+Chinese Home Cooking,Steamed bun (mantou),225,7,47,1.2,1.5,1.8,30,0,0,40,0
+Chinese Home Cooking,Pork baozi (steamed bun),230,8,35,7,1.5,1.6,35,0,1,25,0.6
+Chinese Home Cooking,Pork jiaozi (dumplings),230,10,28,8,2,1.5,25,10,2,30,0.8
+Chinese Home Cooking,Vegetable jiaozi (dumplings),180,6,28,5,2.5,1.7,40,40,8,40,0
+Chinese Home Cooking,Plain hand-pulled noodles (la mian),140,4.5,28,0.8,1,1.2,10,0,0,15,0
+Chinese Home Cooking,Zhajiangmian (noodles with pork bean sauce),195,8,27,6,2,1.6,25,10,2,20,0.6
+Chinese Home Cooking,Lanzhou beef noodle soup,125,7,13,5,1,1.4,15,20,2,10,1.3
+Chinese Home Cooking,Chicken noodle soup,100,6,14,2.5,0.8,0.9,15,20,2,10,0.4
+Chinese Home Cooking,Sweet and sour pork,260,12,32,9,0.8,1.4,20,10,8,10,0.6
+Chinese Home Cooking,Stir-fried cabbage,45,1.5,5,2,2,0.5,40,30,25,40,0
+Chinese Home Cooking,Tomato and egg stir fry,110,6,6,7,1,1.3,40,90,10,25,1
+Chinese Home Cooking,Egg drop soup,60,4,4,3,0,0.9,20,40,2,20,0.5
+Chinese Home Cooking,Smashed cucumber salad,25,1,4,0.5,0.6,0.4,15,5,5,20,0
+Chinese Home Cooking,Pork with garlic sprouts,150,12,6,9,2,1.5,25,20,5,40,0.5
+Chinese Home Cooking,Braised pork rice (lu rou fan),210,10,25,8,0.5,1.2,15,5,0,10,0.5
+Chinese Home Cooking,Braised tofu with vegetables,100,8,6,6,2,2,250,5,5,30,0
+Chinese Home Cooking,Lamb hot pot,160,14,5,9,1,2.5,30,10,2,10,1.5
+Chinese Home Cooking,Scallion pancake (cong you bing),320,7,40,15,2,1.5,25,10,2,30,0
+Chinese Home Cooking,Egg fried rice (plain Chinese style),165,5,25,5,1,0.9,15,25,1,20,0.3
+Chinese Home Cooking,Sesame flatbread (shaobing),300,8,50,8,2,2,30,0,0,30,0
+Chinese Home Cooking,"Soy milk (doujiang), unsweetened",45,3.3,3,1.8,0.4,0.6,15,0,0,10,0
+Chinese Home Cooking,Fried dough sticks (youtiao),390,7,50,18,2,1.9,40,0,0,30,0
+Chinese Home Cooking,Egg crepe (jianbing),185,8,30,4,2.5,2,30,20,2,40,0.5
+Chinese Home Cooking,Plain rice congee,60,1.3,12,0.5,0.2,0.3,5,0,0,3,0
+Chinese Home Cooking,Pork congee (zhou),80,4,10,2.5,0.3,0.8,10,0,0,5,0.4
+Chinese Home Cooking,Har gow (shrimp dumplings),180,10,25,5,0.5,1.5,40,5,2,15,1.2
+Chinese Home Cooking,Siu mai (pork and shrimp dumplings),210,11,18,11,0.5,1.2,30,10,1,10,0.8
+Chinese Home Cooking,Char siu bao (BBQ pork bun),280,9,40,10,1.5,1.7,40,0,0,25,0.5
+Chinese Home Cooking,Steamed chicken with ginger,160,25,0,6,0,1,20,10,1,10,0.5
+Chinese Home Cooking,Cantonese steamed fish (sliced),110,18,2,4,0,1,25,10,2,15,3
+Chinese Home Cooking,Lap cheong (Chinese sausage),450,17,5,40,0,1,10,0,0,10,0.6
+Chinese Home Cooking,Wonton noodle soup,150,7,22,4,1,1.5,25,25,2,25,0.5
+Chinese Home Cooking,Cantonese roast duck,340,22,0,28,0,1.9,15,15,0,10,0.6
+Chinese Home Cooking,Char siu (roast pork),250,20,8,16,0,1.5,20,10,1,10,0.8
+Chinese Home Cooking,Egg tart (Cantonese),260,5,30,14,0.5,0.6,35,40,0,15,0.3
+Chinese Home Cooking,Lo mai gai (sticky rice with chicken),180,9,25,5,1,1.2,15,5,1,15,0.3
+Chinese Home Cooking,Vegetable chow mein,170,5,25,6,2,1.5,20,15,5,25,0
+Chinese Home Cooking,Chicken chow mein,180,8,24,6,1.8,1.4,20,15,3,20,0.3
+Chinese Home Cooking,Beef chow fun,175,9,22,6,1,1.8,15,10,2,10,1.3
+Chinese Home Cooking,Steamed egg custard,90,7,2,6,0,1.1,45,60,0,25,0.5
+Chinese Home Cooking,Honey walnut prawns,230,14,18,12,1,1.4,40,10,3,20,1
+Chinese Home Cooking,Fish congee (yu pian zhou),80,5,10,2,0.3,0.6,10,5,1,5,1
+Chinese Home Cooking,Yangzhou fried rice,190,6,27,6,1.2,1.2,20,35,5,25,0.4
+Chinese Home Cooking,Chinese broccoli with oyster sauce (kai lan),50,3,5,2,2.5,1.5,120,60,40,90,0
+Chinese Home Cooking,Stir-fried choy sum,35,2.5,4,1,1.5,1,100,200,40,80,0
+Chinese Home Cooking,Steamed tofu with soy sauce,85,8,3,5,1,1.6,200,0,0,25,0
+Chinese Home Cooking,Lotus root and pork soup,60,5,6,2,1,0.8,10,5,5,15,0.5
+Chinese Home Cooking,Red bean sweet soup (tong sui),110,3,22,1.5,2,1.3,40,0,0,10,0
+Chinese Home Cooking,Mango pudding,120,2,23,3,0.5,0.2,50,30,10,8,0.2
+Chinese Home Cooking,Steamed fish head with chilli (Cantonese),140,14,3,8,0.5,1.2,30,15,5,12,2.5
+Chinese Home Cooking,Kung pao chicken,200,17,10,10,1,1.5,25,25,8,15,0.4
+Chinese Home Cooking,Mapo tofu,130,9,5,8,1,2,150,10,2,20,0.5
+Chinese Home Cooking,Dan dan noodles,240,9,30,10,2,1.9,25,10,4,25,0.5
+Chinese Home Cooking,Twice-cooked pork,220,14,6,15,1,1.5,20,15,8,15,0.6
+Chinese Home Cooking,Sichuan boiled fish (shui zhu yu),160,16,4,9,1,1.5,25,25,5,15,2.5
+Chinese Home Cooking,Fish-fragrant eggplant,110,2,10,7,2.5,0.8,20,15,6,20,0
+Chinese Home Cooking,Sichuan chicken (la zi ji),230,18,8,14,1.5,1.8,25,25,10,18,0.4
+Chinese Home Cooking,Dry-fried green beans,100,2.5,9,6,3,1,40,35,15,35,0
+Chinese Home Cooking,Hot and sour soup,55,3.5,6,2,0.5,1.2,25,40,3,10,0.3
+Chinese Home Cooking,Sichuan cold noodles (liang mian),180,5,30,4,2,1.3,15,5,3,20,0
+Chinese Home Cooking,Chongqing beef hot pot,200,14,5,14,1,2,30,15,6,15,1.5
+Chinese Home Cooking,Sichuan pepper pork ribs,280,16,6,22,0.5,1.5,20,5,5,10,0.5
+Chinese Home Cooking,Hunan steamed pork with rice flour,230,14,14,13,1,1.5,20,5,0,15,0.6
+Chinese Home Cooking,Hunan chilli fish head,130,13,5,7,1,1.2,35,20,10,15,2.5
+Chinese Home Cooking,Mung bean jelly noodles (liangpi),110,0.5,27,0.1,0.2,0.3,10,0,0,5,0
+Chinese Home Cooking,Spicy cumin lamb (Xinjiang style),230,20,5,15,1,2.5,30,15,2,15,2
+Chinese Home Cooking,Cold cucumber with vinegar,25,1,4,0.5,0.6,0.4,15,5,5,15,0
+Chinese Home Cooking,Pickled Sichuan vegetables (paocai),25,1.5,4,0.5,1.5,1.5,40,10,5,15,0
+Chinese Home Cooking,Sichuan spicy beef noodles,200,10,28,6,1.5,2.3,25,15,4,20,1.2
+Chinese Home Cooking,Sichuan pork wontons (chao shou),210,8,27,8,1.5,1.6,25,15,3,25,0.6
+Chinese Home Cooking,"Xiaolongbao (soup dumplings, pork)",210,9,24,8,1,1.6,25,5,1,25,0.6
+Chinese Home Cooking,Shanghai fried noodles (cong you ban mian),180,6,28,5,2,1.5,25,15,3,25,0.2
+Chinese Home Cooking,Braised pork belly (hong shao rou),330,12,5,29,0,1.5,20,5,1,10,0.9
+Chinese Home Cooking,Lion's head meatballs (shizi tou),200,12,8,13,0.5,1.5,25,5,2,10,0.9
+Chinese Home Cooking,Sweet and sour spare ribs (Shanghai style),270,18,14,16,0.5,1.5,25,10,5,10,0.7
+Chinese Home Cooking,Braised carp (hong shao yu),130,15,4,6,0.5,1.2,40,10,2,15,2.5
+Chinese Home Cooking,Longjing shrimp (tea-flavoured),120,16,3,5,0.5,1.5,60,15,2,20,1.5
+Chinese Home Cooking,Sweet rice balls (tangyuan),140,3,30,1,0.5,1.2,15,0,0,10,0
+Chinese Home Cooking,Stir-fried nian gao (rice cake),150,2.5,33,0.8,0.5,0.6,5,0,0,5,0
+Chinese Home Cooking,Dongpo pork,330,12,6,29,0,1.5,20,5,1,10,0.9
+Chinese Home Cooking,Vegetable buns (cai bao),190,6,32,4,2.5,1.8,30,10,5,35,0
+Chinese Home Cooking,Lotus seed soup (lian zi tang),90,3,18,1.5,1.8,1.2,25,5,3,15,0
+Chinese Home Cooking,Braised eel,250,18,0,20,0,1,25,40,0,10,6
+Chinese Home Cooking,Fried stinky tofu,160,9,5,12,1.5,1.8,80,5,2,30,0.1
+Chinese Home Cooking,Zongzi (sticky rice dumpling),200,4,36,5,1.5,1.2,15,0,0,20,0
+Chinese Home Cooking,Pan-fried pork buns (sheng jian bao),260,9,33,10,1.5,1.8,35,5,1,30,0.6
+Chinese Home Cooking,Chinese tea egg,155,13,1,11,0,1.2,30,150,0,40,1.2
+Chinese Home Cooking,Stir-fried tofu with mushrooms,110,8,6,7,2,2,150,5,3,25,0
+Chinese Home Cooking,Stir-fried shiitake mushrooms,45,3,5,1.5,2,1,5,0,1,15,0
+Chinese Home Cooking,Stir-fried water spinach (kong xin cai),30,2.5,4,0.5,2,2.5,90,150,25,80,0
+Chinese Home Cooking,Stir-fried garlic spinach,25,2.5,3.5,0.5,2,2.7,100,470,28,190,0
+Chinese Home Cooking,Stir-fried shredded potato,90,2,18,1.5,1.8,0.7,10,0,10,20,0
+Chinese Home Cooking,Stir-fried lotus root,80,2,17,0.8,3,1,30,0,40,25,0
+Chinese Home Cooking,Stir-fried bitter melon,60,1.5,8,2.5,2,0.8,20,40,40,60,0
+Chinese Home Cooking,Vegetable fried rice (Chinese style),160,4,27,4,1,1,15,30,5,20,0
+Chinese Home Cooking,Steamed sticky rice (nuomi),120,2.5,27,0.2,0.6,0.4,10,0,0,5,0
+Chinese Home Cooking,Stir-fried dried tofu skin,200,20,10,10,2,5,200,5,2,40,0
+Chinese Home Cooking,Stir-fried Chinese mustard greens (gai cai),40,3,5,1,2,2.5,120,80,40,100,0
+Chinese Home Cooking,Stir-fried Chinese yam (shan yao),80,2,17,0.2,1,0.6,15,0,5,10,0
+Chinese Home Cooking,Egg and chive stir fry,150,8,4,11,2,1.8,35,80,8,40,0.6
+Indo-Chinese Home Favourites,Veg fried rice (Indo-Chinese),170,4,26,6,1.2,1.2,15,25,5,20,0
+Indo-Chinese Home Favourites,Chicken fried rice (Indo-Chinese),185,8,25,6,1,1.3,15,25,4,20,0.4
+Indo-Chinese Home Favourites,Veg Hakka noodles,180,4.5,28,6,2,1.4,20,25,6,25,0
+Indo-Chinese Home Favourites,Chilli paneer,240,12,12,16,1.5,1.5,150,30,25,30,0.3
+Indo-Chinese Home Favourites,Gobi Manchurian (dry),210,4,20,12,2.5,1.6,30,10,20,25,0
+Indo-Chinese Home Favourites,Veg Manchurian (gravy),160,3.5,18,8,2,1.5,25,25,10,25,0
+Indo-Chinese Home Favourites,Chicken Manchurian,200,13,14,11,1,1.6,25,25,8,15,0.4
+Indo-Chinese Home Favourites,Chilli chicken (dry),230,17,12,13,1,1.6,30,25,10,15,0.4
+Indo-Chinese Home Favourites,Chicken lollipop,260,18,10,16,0.5,1.5,25,10,5,15,0.5
+Indo-Chinese Home Favourites,Veg spring roll,230,4.5,25,12,2.5,1.2,30,40,8,25,0
+Indo-Chinese Home Favourites,Chicken spring roll,250,9,24,13,2,1.3,25,20,5,20,0.4
+Indo-Chinese Home Favourites,Veg momos (steamed),160,5,26,4,2,1.2,25,40,8,25,0
+Indo-Chinese Home Favourites,Egg chowmein,180,7,25,6,1.8,1.5,25,35,4,25,0.5
+Indo-Chinese Home Favourites,Schezwan noodles (veg),190,5,28,7,2,1.5,20,25,8,25,0
+Indo-Chinese Home Favourites,Chilli gobi (dry),200,4,18,12,2.5,1.4,30,15,20,25,0
+Indo-Chinese Home Favourites,Veg hot and sour soup (Indo-Chinese),45,2,6,1.5,1,1,20,30,3,15,0
+Indo-Chinese Home Favourites,Sweet corn soup (veg),60,2,11,1.5,0.8,0.8,15,20,2,20,0
+Indo-Chinese Home Favourites,Chicken clear soup,40,4,2,1.5,0.3,0.5,10,20,2,10,0.3
+Indo-Chinese Home Favourites,Chicken hot and sour soup,55,4,5,2,0.6,0.9,20,30,3,10,0.3
+Indo-Chinese Home Favourites,Veg manchow soup,55,2,7,2,1,1.2,20,30,3,15,0
+Indo-Chinese Home Favourites,Chicken manchow soup,65,5,6,2.5,0.6,1,20,25,3,10,0.4
+Indo-Chinese Home Favourites,Paneer Manchurian,250,10,20,14,2,1.6,120,25,8,30,0.2
+Indo-Chinese Home Favourites,Honey chilli potato,220,3,35,8,2,1,15,5,10,20,0
+Indo-Chinese Home Favourites,Chilli baby corn,150,4,18,7,2.5,1.2,25,10,8,30,0
+Indo-Chinese Home Favourites,Mushroom Manchurian,190,5,20,10,2,1.4,25,5,5,30,0
+Indo-Chinese Home Favourites,Egg fried rice (Indo-Chinese),175,6,25,6,1,1.1,18,30,2,20,0.4
+Indo-Chinese Home Favourites,Chicken noodles (Indo-Chinese),185,8,25,6,1.5,1.5,20,25,4,20,0.4
+Indo-Chinese Home Favourites,Chilli egg,180,10,8,12,0.8,1.5,40,90,5,30,0.8
+Indo-Chinese Home Favourites,Egg Manchurian,190,11,12,11,0.7,1.5,40,90,5,30,0.9
+Indo-Chinese Home Favourites,Chicken salt and pepper,230,18,6,15,0.5,1.5,25,10,5,15,0.5
+Indo-Chinese Home Favourites,Fish Manchurian,190,14,14,9,1,1.4,35,10,5,20,1.5
+Indo-Chinese Home Favourites,Chicken Schezwan rice,190,8,25,7,1.2,1.5,20,20,8,15,0.4
+Indo-Chinese Home Favourites,Veg Schezwan rice,175,4,27,6,1.5,1.3,20,20,8,20,0
+Indo-Chinese Home Favourites,Chilli mushroom,170,5,14,10,2,1.5,25,5,5,25,0
+Indo-Chinese Home Favourites,Crispy corn (veg),220,4,28,10,2.5,1.2,15,5,5,25,0
