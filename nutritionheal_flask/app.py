@@ -261,8 +261,17 @@ def _post_json(url, payload, headers=None):
     if headers:
         hdrs.update(headers)
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=hdrs, method="POST")
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return resp.status, resp.read().decode("utf-8", errors="replace")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body_txt = resp.read().decode("utf-8", errors="replace")
+            if "<html" in body_txt.lower() and "accounts.google.com" in body_txt.lower():
+                raise RuntimeError("Webhook requires Google login: redeploy Apps Script with 'Who has access: Anyone'.")
+            return resp.status, body_txt
+    except urllib.error.HTTPError as exc:
+        err_txt = exc.read().decode("utf-8", errors="replace")[:160]
+        raise RuntimeError(f"HTTPS Email API HTTP {exc.code}: {err_txt}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"HTTPS Email API network error: {exc.reason}") from exc
 
 
 def send_otp_email(email, code, title="Verify your email"):
@@ -333,8 +342,10 @@ def send_otp_email(email, code, title="Verify your email"):
                 s.ehlo()
                 s.login(user, pw)
                 s.send_message(msg)
-    except OSError as exc:
-        raise RuntimeError("SMTP port blocked or unreachable (Render Free Tier blocks ports 587/465). Use EMAIL_WEBHOOK_URL or BREVO_API_KEY over HTTPS.") from exc
+    except (OSError, smtplib.SMTPException) as exc:
+        raise RuntimeError(
+            f"SMTP unavailable ({type(exc).__name__}). Render Free Tier blocks ports 587/465: set EMAIL_WEBHOOK_URL, BREVO_API_KEY, or DEV_SHOW_OTP=1 in Render Environment."
+        ) from exc
 
 
 def hash_code(email, code):
@@ -426,7 +437,7 @@ def send_otp():
         app.logger.error("OTP email failed: %s", exc)
         if SHOW_OTP:
             return jsonify(ok=True, success=True, message=f"Verification code generated for {email}.", dev_otp=code)
-        msg = str(exc) if "Render Free Tier" in str(exc) or "not configured" in str(exc) else "Could not send the email. Try again later."
+        msg = str(exc) if isinstance(exc, RuntimeError) else "Could not send the email. Try again later."
         return jsonify(success=False, error=msg, message=msg), 502
     resp = {"ok": True, "success": True, "message": f"OTP sent to {email}. It is valid for 10 minutes."}
     if SHOW_OTP:
@@ -505,7 +516,7 @@ def forgot_password():
         except Exception as exc:  # noqa: BLE001
             app.logger.error("Reset email failed: %s", exc)
             if not SHOW_OTP:
-                msg = str(exc) if "Render Free Tier" in str(exc) or "not configured" in str(exc) else "Could not send reset email."
+                msg = str(exc) if isinstance(exc, RuntimeError) else "Could not send reset email."
                 return jsonify(success=False, error=msg, message=msg), 502
         if SHOW_OTP:
             dev_otp = code
