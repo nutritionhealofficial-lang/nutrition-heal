@@ -267,8 +267,9 @@ def _post_json(url, payload, headers=None):
             if "<html" in body_txt.lower():
                 if "accounts.google.com" in body_txt.lower():
                     raise RuntimeError("Webhook requires Google login: redeploy Apps Script with 'Who has access: Anyone'.")
-                clean_html = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body_txt)).strip()[:180]
-                raise RuntimeError(f"Webhook returned HTML error instead of JSON: {clean_html}")
+                stripped = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", body_txt)
+                clean_html = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", stripped)).strip()[:220]
+                raise RuntimeError(f"Webhook returned HTML error: {clean_html}")
             return resp.status, body_txt
     except urllib.error.HTTPError as exc:
         err_txt = exc.read().decode("utf-8", errors="replace")[:200]
