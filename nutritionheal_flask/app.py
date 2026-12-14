@@ -268,8 +268,13 @@ def _post_json(url, payload, headers=None):
                 raise RuntimeError("Webhook requires Google login: redeploy Apps Script with 'Who has access: Anyone'.")
             return resp.status, body_txt
     except urllib.error.HTTPError as exc:
-        err_txt = exc.read().decode("utf-8", errors="replace")[:160]
-        raise RuntimeError(f"HTTPS Email API HTTP {exc.code}: {err_txt}") from exc
+        err_txt = exc.read().decode("utf-8", errors="replace")[:200]
+        if exc.code == 403 and "<html" in err_txt.lower():
+            raise RuntimeError(
+                "Email webhook returned HTTP 403: set Apps Script Web App 'Who has access' to 'Anyone' and use the '/exec' URL."
+            ) from exc
+        clean_err = re.sub(r"<[^>]+>", " ", err_txt).strip()[:140]
+        raise RuntimeError(f"HTTPS Email API HTTP {exc.code}: {clean_err}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError(f"HTTPS Email API network error: {exc.reason}") from exc
 
