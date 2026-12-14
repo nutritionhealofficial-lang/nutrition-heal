@@ -264,8 +264,11 @@ def _post_json(url, payload, headers=None):
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             body_txt = resp.read().decode("utf-8", errors="replace")
-            if "<html" in body_txt.lower() and "accounts.google.com" in body_txt.lower():
-                raise RuntimeError("Webhook requires Google login: redeploy Apps Script with 'Who has access: Anyone'.")
+            if "<html" in body_txt.lower():
+                if "accounts.google.com" in body_txt.lower():
+                    raise RuntimeError("Webhook requires Google login: redeploy Apps Script with 'Who has access: Anyone'.")
+                clean_html = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body_txt)).strip()[:180]
+                raise RuntimeError(f"Webhook returned HTML error instead of JSON: {clean_html}")
             return resp.status, body_txt
     except urllib.error.HTTPError as exc:
         err_txt = exc.read().decode("utf-8", errors="replace")[:200]
@@ -295,7 +298,15 @@ def send_otp_email(email, code, title="Verify your email"):
     # 1. HTTPS Webhook (e.g. Google Apps Script Web App) - works over port 443 on Render Free Tier
     webhook = os.environ.get("EMAIL_WEBHOOK_URL", "").strip()
     if webhook:
-        _post_json(webhook, {"to": email, "subject": subject, "text": text, "html": html})
+        _, body_txt = _post_json(webhook, {"to": email, "subject": subject, "text": text, "html": html})
+        try:
+            res = json.loads(body_txt)
+        except Exception:
+            res = {}
+        if isinstance(res, dict) and res.get("error"):
+            raise RuntimeError(f"Email webhook error: {res['error']}")
+        if not (isinstance(res, dict) and res.get("ok") is True):
+            raise RuntimeError(f"Email webhook unexpected reply: {body_txt.strip()[:140]}")
         return
 
     # 2. Brevo HTTPS API (300 free/day over port 443)
