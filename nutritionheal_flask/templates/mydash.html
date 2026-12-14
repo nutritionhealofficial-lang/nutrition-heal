@@ -12,7 +12,7 @@
 <div class="flowbody">
   <div class="center">
     <h1>&#128202; {{ t('my_dashboard') }} <span class="pill upd">&#10003; Updated</span></h1>
-    <p class="mut">Your nutrition status is now updated with your latest meal.</p>
+    <p class="mut">Consumed &amp; pending nutrition based on your body profile and today's meals ({{ s.meals_today }} logged).</p>
   </div>
 
   <div class="card row wrapf mt" style="gap:1.5rem;align-items:center">
@@ -20,14 +20,20 @@
       <div style="font-size:1.55rem">{{ s.covered }}%<br><small class="mut" style="font-size:.66rem">Daily Goal<br>Covered</small></div>
     </div>
     <div class="grow" style="min-width:260px">
-      <h3 style="margin-top:0">Today's Nutrition Progress</h3>
+      <div class="row between">
+        <h3 style="margin-top:0">Today's Nutrition Progress</h3>
+        <small class="mut"><b>{{ s.left.kcal|int }} kcal</b> pending</small>
+      </div>
       <div class="mydash-macros4">
         {% for k, ico, col in [('kcal','&#128293;','#188a1c'),('protein','&#128170;','#188a1c'),('carbs','&#127807;','#188a1c'),('fats','&#128167;','#188a1c')] %}
         <div class="mydash-macro-box">
           <div>{{ ico|safe }} <b>{{ 'Carbs' if k == 'carbs' else nd.LABEL[k] }}</b></div>
-          <div class="mut" style="margin:.2rem 0">{{ s.consumed[k]|int }} / {{ s.targets[k]|int }} {{ nd.UNIT[k] }}</div>
+          <div class="mut" style="margin:.2rem 0">{{ s.consumed[k]|round(0)|int if k == 'kcal' else s.consumed[k]|round(1) }} / {{ s.targets[k]|round(0)|int }} {{ nd.UNIT[k] }}</div>
           <div class="bar" style="--c:{{ col }}"><i style="width:{{ s.pct[k] }}%"></i></div>
-          <div style="text-align:right;font-weight:800;margin-top:.2rem">{{ s.pct[k] }}%</div>
+          <div class="row between" style="margin-top:.2rem">
+            <small class="mut">{{ s.left[k]|round(0)|int if k == 'kcal' else s.left[k]|round(1) }} {{ nd.UNIT[k] }} left</small>
+            <b>{{ s.pct[k] }}%</b>
+          </div>
         </div>
         {% endfor %}
       </div>
@@ -51,20 +57,40 @@
     <div class="card">
       <h3 style="margin-top:0">What's Pending?</h3>
       <div class="gapgrid">
-        <div>&#127807; Fiber<b>{{ s.left['fiber']|round(0)|int }} g left</b></div>
+        <div>&#127807; Fiber<b>{{ s.left['fiber']|round(1) }} g left</b></div>
         <div>&#128138; Vitamin C<b>{{ s.left['vitc']|round(0)|int }} mg left</b></div>
         <div><span class="gap-badge-ca">Ca</span>Calcium<b>{{ s.left['calcium']|round(0)|int }} mg left</b></div>
-        <div><span class="gap-badge-ca">Fe</span>Iron<b>{{ s.left['iron']|round(0)|int }} mg left</b></div>
+        <div><span class="gap-badge-ca">Fe</span>Iron<b>{{ s.left['iron']|round(1) }} mg left</b></div>
       </div>
     </div>
   </div>
+
+  {% if s.today_meals %}
+  <details class="card mt" open>
+    <summary class="row between" style="cursor:pointer;font-weight:800">
+      <span>&#127860; Today's Logged Meals ({{ s.meals_today }})</span>
+      <a href="/analysis/log" style="color:var(--g1);font-size:.88rem">+ Log Meal</a>
+    </summary>
+    <ul class="list mt" id="todayMeals">
+      {% for m in s.today_meals %}
+      <li>
+        <div class="grow">
+          <b>{{ m.name }}</b> <small class="pill" style="font-size:.72rem;padding:.12rem .5rem">{{ m.meal_time }}</small><br>
+          <small class="mut">{{ m.kcal }} kcal &bull; P {{ m.protein }}g &bull; C {{ m.carbs }}g &bull; F {{ m.fats }}g</small>
+        </div>
+        <button type="button" class="iconbtn" style="width:32px;height:32px;font-size:.85rem" onclick="delMeal({{ m.id }})" aria-label="Remove meal">&times;</button>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
 
   <div class="card mt row between mydash-banner">
     <div class="row">
       <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%">&#10003;</span>
       <div>
         <b style="font-size:1.08rem">{{ 'Great Progress!' if s.covered >= 50 else 'Good start!' }}</b><br>
-        <span class="mut">You've covered {{ s.covered }}% of your daily nutrition goal. Keep going to complete the remaining {{ 100 - s.covered }}%!</span>
+        <span class="mut">You've covered {{ s.covered }}% of your daily nutrition goal ({{ s.consumed.kcal|int }} / {{ s.targets.kcal|int }} kcal). Keep going to complete the remaining {{ 100 - s.covered }}%!</span>
       </div>
     </div>
     <svg viewBox="0 0 110 80" width="94" height="68" aria-hidden="true" style="flex-shrink:0">
@@ -76,4 +102,12 @@
 
   <a class="btn btn-p btn-block mt" href="/dashboard" style="margin-top:1.2rem;max-width:540px;margin-left:auto;margin-right:auto;display:flex">&#127968; {{ t('nav_home') }} &rarr;</a>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function delMeal(id){
+  try{ await api(`/api/meals/${id}/delete`, {}); location.reload(); }
+  catch(e){ toast(e.message); }
+}
+</script>
 {% endblock %}

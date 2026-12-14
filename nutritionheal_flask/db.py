@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS users(
 CREATE TABLE IF NOT EXISTS otps(
     email TEXT PRIMARY KEY, code_hash TEXT, expires_at REAL, sent_at REAL, attempts INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS profiles(
-    user_id INTEGER PRIMARY KEY, name TEXT, goal TEXT, diet TEXT, activity TEXT, water TEXT,
+    user_id INTEGER PRIMARY KEY, name TEXT, age INTEGER, gender TEXT, height REAL, weight REAL,
+    target_weight REAL, goal TEXT, diet TEXT, activity TEXT, water TEXT,
     allergies TEXT, notes TEXT, onboarded INTEGER DEFAULT 0, lang TEXT DEFAULT 'en');
 CREATE TABLE IF NOT EXISTS meals(
     id INTEGER PRIMARY KEY, user_id INTEGER, day TEXT, meal_time TEXT, name TEXT, items TEXT,
@@ -20,6 +21,14 @@ CREATE TABLE IF NOT EXISTS favorites(user_id INTEGER, food_id TEXT, PRIMARY KEY(
 CREATE TABLE IF NOT EXISTS fasts(
     id INTEGER PRIMARY KEY, user_id INTEGER, plan TEXT, started_at REAL, ended_at REAL);
 """
+
+_PROFILE_MIGRATIONS = (
+    ("age", "INTEGER"),
+    ("gender", "TEXT"),
+    ("height", "REAL"),
+    ("weight", "REAL"),
+    ("target_weight", "REAL"),
+)
 
 
 def connect(path):
@@ -33,5 +42,9 @@ def init(path):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     conn = connect(path)
     conn.executescript(SCHEMA)
+    existing = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+    for col, typ in _PROFILE_MIGRATIONS:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE profiles ADD COLUMN {col} {typ}")
     conn.commit()
     conn.close()

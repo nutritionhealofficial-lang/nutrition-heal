@@ -17,7 +17,7 @@
 
       <div data-step="1">
         <h1 class="center">Let's Get to Know You</h1>
-        <p class="center mut" style="margin-bottom:1.2rem">A few details will help us personalize your wellness journey.</p>
+        <p class="center mut" style="margin-bottom:1.1rem">Your basic body metrics help us compute accurate daily nutrition goals.</p>
         <div class="field">
           <label>Full Name or Preferred Name</label>
           <div class="inp-wrap">
@@ -25,21 +25,44 @@
             <input id="name" maxlength="60" placeholder="Enter your name" value="{{ p.name or '' }}">
           </div>
         </div>
-        <div class="field">
-          <label>Primary Health Goal</label>
-          <select id="goal"><option value="">Choose your primary goal</option>{% for g in nd.GOALS %}<option {{ 'selected' if p.goal == g }}>{{ g }}</option>{% endfor %}</select>
+        <div class="row wrapf" style="align-items:flex-start">
+          <div class="field grow" style="min-width:130px">
+            <label>Age (years)</label>
+            <input id="age" type="number" min="10" max="120" step="1" placeholder="e.g., 25" value="{{ p.age or '' }}">
+          </div>
+          <div class="field grow" style="min-width:130px">
+            <label>Gender</label>
+            <select id="gender">
+              <option value="">Select gender</option>
+              {% for g in nd.GENDERS %}<option {{ 'selected' if p.gender == g }}>{{ g }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row wrapf" style="align-items:flex-start">
+          <div class="field grow" style="min-width:130px">
+            <label>Height (cm)</label>
+            <input id="height" type="number" min="80" max="250" step="0.5" placeholder="e.g., 170" value="{{ p.height or '' }}">
+          </div>
+          <div class="field grow" style="min-width:130px">
+            <label>Current Weight (kg)</label>
+            <input id="weight" type="number" min="20" max="300" step="0.5" placeholder="e.g., 68" value="{{ p.weight or '' }}">
+          </div>
         </div>
       </div>
 
       <div data-step="2" class="hidden">
-        <h1 class="center">Food &amp; Lifestyle</h1>
-        <p class="center mut" style="margin-bottom:1.2rem">Tell us about your eating habits and daily activity.</p>
+        <h1 class="center">Goals &amp; Lifestyle</h1>
+        <p class="center mut" style="margin-bottom:1.1rem">Tell us your health goal and daily activity level.</p>
         <div class="field">
-          <label>Dietary Preference</label>
-          <div class="inp-wrap">
-            <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M17 2v20M17 2a4 4 0 0 1 4 4v5a2 2 0 0 1-2 2h-2"/></svg></span>
-            <select id="diet"><option value="">Choose your dietary preference</option>{% for g in nd.DIETS %}<option {{ 'selected' if p.diet == g }}>{{ g }}</option>{% endfor %}</select>
-          </div>
+          <label>Primary Health Goal</label>
+          <select id="goal">
+            <option value="">Choose your primary goal</option>
+            {% for g in nd.GOALS %}<option {{ 'selected' if p.goal == g }}>{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field {{ '' if p.goal in ['Weight Loss', 'Weight Gain'] else 'hidden' }}" id="twWrap">
+          <label>Target Weight (kg)</label>
+          <input id="target_weight" type="number" min="20" max="300" step="0.5" placeholder="Enter your target weight in kg" value="{{ p.target_weight or '' }}">
         </div>
         <div class="field">
           <label>Daily Physical Activity</label>
@@ -51,13 +74,13 @@
       </div>
 
       <div data-step="3" class="hidden">
-        <h1 class="center">Daily Habits</h1>
-        <p class="center mut" style="margin-bottom:1.2rem">Help us understand your daily intake and any food sensitivities.</p>
+        <h1 class="center">Diet &amp; Daily Habits</h1>
+        <p class="center mut" style="margin-bottom:1.1rem">Help us personalize foods, allergies, and hydration.</p>
         <div class="field">
-          <label>Average Water Intake</label>
+          <label>Dietary Preference</label>
           <div class="inp-wrap">
-            <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
-            <select id="water"><option value="">Select your daily water intake</option>{% for g in nd.WATER %}<option {{ 'selected' if p.water == g }}>{{ g }}</option>{% endfor %}</select>
+            <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M17 2v20M17 2a4 4 0 0 1 4 4v5a2 2 0 0 1-2 2h-2"/></svg></span>
+            <select id="diet"><option value="">Choose your dietary preference</option>{% for g in nd.DIETS %}<option {{ 'selected' if p.diet == g }}>{{ g }}</option>{% endfor %}</select>
           </div>
         </div>
         <div class="field">
@@ -67,11 +90,18 @@
             <input id="allergies" maxlength="200" placeholder="e.g., Dairy, Gluten, Peanuts, or None" value="{{ p.allergies or '' }}">
           </div>
         </div>
+        <div class="field">
+          <label>Average Water Intake</label>
+          <div class="inp-wrap">
+            <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
+            <select id="water"><option value="">Select your daily water intake</option>{% for g in nd.WATER %}<option {{ 'selected' if p.water == g }}>{{ g }}</option>{% endfor %}</select>
+          </div>
+        </div>
       </div>
 
       <div data-step="4" class="hidden">
         <h1 class="center">Health Details</h1>
-        <p class="center mut" style="margin-bottom:1.2rem">Any specific health concerns, goals, or notes we should consider while creating your plan?</p>
+        <p class="center mut" style="margin-bottom:1.1rem">Any specific health concerns, goals, or notes we should consider while creating your plan?</p>
         <div class="field">
           <label>Specific Health Concerns or Notes <span class="mut" style="font-weight:500">(Optional)</span></label>
           <div class="inp-wrap">
@@ -80,7 +110,7 @@
           </div>
           <div class="hint" style="text-align:right;margin-top:.25rem"><span id="cnt">0</span> / 300</div>
         </div>
-        <p class="hint">General wellness guidance only, not medical advice. This note is stored with your profile and can be deleted from Settings.</p>
+        <p class="hint">General wellness guidance only, not medical advice. You can update all of these details anytime from Settings.</p>
       </div>
 
       <div class="err center" id="err"></div>
@@ -96,7 +126,21 @@
 {% block scripts %}
 <script>
 let step = 1; const total = 4;
-const need = {1:['name','goal'], 2:['diet','activity'], 3:['water'], 4:[]};
+const need = {
+  1: ['name', 'age', 'gender', 'height', 'weight'],
+  2: ['goal', 'activity'],
+  3: ['diet', 'water'],
+  4: []
+};
+function toggleTW(){
+  const g = $('#goal').value;
+  const show = g === 'Weight Loss' || g === 'Weight Gain';
+  $('#twWrap').classList.toggle('hidden', !show);
+  if (!show) $('#target_weight').value = '';
+}
+$('#goal').onchange = toggleTW;
+toggleTW();
+
 function render(){
   $$('[data-step]').forEach(d=>d.classList.toggle('hidden', +d.dataset.step!==step));
   $$('.steps i').forEach((i,k)=>i.classList.toggle('on', k<step));
@@ -106,12 +150,29 @@ function render(){
 }
 $('#notes').oninput = e => $('#cnt').textContent = e.target.value.length;
 $('#cnt').textContent = $('#notes').value.length;
-$('#back').onclick = ()=>{ step--; render(); };
+$('#back').onclick = ()=>{ $('#err').textContent=''; step--; render(); };
 $('#next').onclick = ()=>busy($('#next'), async()=>{
   $('#err').textContent='';
-  if (need[step].some(id=>!$('#'+id).value.trim())) { $('#err').textContent='Please fill in the required fields.'; return; }
+  if (need[step].some(id=>!$('#'+id).value.trim())) { $('#err').textContent='Please fill in all required fields.'; return; }
+  if (step === 1) {
+    const a = +$('#age').value, h = +$('#height').value, w = +$('#weight').value;
+    if (!(a >= 10 && a <= 120)) { $('#err').textContent='Age must be between 10 and 120.'; return; }
+    if (!(h >= 80 && h <= 250)) { $('#err').textContent='Height must be between 80 and 250 cm.'; return; }
+    if (!(w >= 20 && w <= 300)) { $('#err').textContent='Weight must be between 20 and 300 kg.'; return; }
+  }
+  if (step === 2) {
+    const g = $('#goal').value, w = +$('#weight').value, tw = +$('#target_weight').value;
+    if (g === 'Weight Loss' || g === 'Weight Gain') {
+      if (!(tw >= 20 && tw <= 300)) { $('#err').textContent='Please enter a valid target weight (20–300 kg).'; return; }
+      if (g === 'Weight Loss' && tw >= w) { $('#err').textContent='Target weight must be lower than your current weight for weight loss.'; return; }
+      if (g === 'Weight Gain' && tw <= w) { $('#err').textContent='Target weight must be higher than your current weight for weight gain.'; return; }
+    }
+  }
   if (step < total) { step++; render(); return; }
-  const d = {}; ['name','goal','diet','activity','water','allergies','notes'].forEach(k=>d[k]=$('#'+k).value.trim());
+  const d = {};
+  ['name','age','gender','height','weight','goal','target_weight','activity','diet','allergies','water','notes'].forEach(k=>{
+    const el = $('#'+k); d[k] = el ? el.value.trim() : '';
+  });
   const r = await api('/api/profile', d); location = r.next;
 });
 render();

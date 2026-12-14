@@ -1,6 +1,7 @@
 """Static data and nutrition maths. Values are approximate per serving (demo dataset).
 Replace/extend FOODS with a verified database (e.g. IFCT / USDA) before real use."""
 
+GENDERS = ["Male", "Female", "Other"]
 GOALS = ["Weight Loss", "Weight Gain", "Muscle Gain", "Maintain Health", "Better Digestion",
          "Manage a Health Condition"]
 DIETS = ["Vegetarian", "Non-Vegetarian", "Eggetarian", "Vegan", "Jain"]
@@ -130,16 +131,59 @@ def allergy_ok(food, allergies):
     return True
 
 
+def _fnum(val, default):
+    try:
+        v = float(val)
+        return v if v > 0 else default
+    except (TypeError, ValueError):
+        return default
+
+
 def targets(profile):
-    """Daily targets from activity level + goal (simple demo heuristic, not medical advice)."""
-    base = {"Sedentary": 1800, "Lightly Active": 2000, "Moderately Active": 2200,
-            "Very Active": 2400, "Athlete": 2600}.get((profile or {}).get("activity"), 2000)
-    adj = {"Weight Loss": -300, "Weight Gain": 300, "Muscle Gain": 250, "Build Muscle": 250}.get((profile or {}).get("goal"), 0)
-    kcal = base + adj
-    water = {"Sedentary": 2.0, "Lightly Active": 2.3, "Moderately Active": 2.5,
-             "Very Active": 3.0, "Athlete": 3.5}.get((profile or {}).get("activity"), 2.3)
-    return {"kcal": kcal, "protein": kcal * 0.30 / 4, "carbs": kcal * 0.42 / 4, "fats": kcal * 0.28 / 9,
-            "fiber": 30, "vitc": 80, "calcium": 1000, "iron": 17, "water": water}
+    """Daily targets via Mifflin-St Jeor + activity factor + goal adjustment."""
+    p = profile or {}
+    age = _fnum(p.get("age"), 25.0)
+    height = _fnum(p.get("height"), 168.0)
+    weight = _fnum(p.get("weight"), 65.0)
+    gender = p.get("gender") or "Other"
+    sex_offset = {"Male": 5.0, "Female": -161.0}.get(gender, -78.0)
+
+    bmr = 10.0 * weight + 6.25 * height - 5.0 * age + sex_offset
+    factor = {
+        "Sedentary": 1.2,
+        "Lightly Active": 1.375,
+        "Moderately Active": 1.55,
+        "Very Active": 1.725,
+        "Athlete": 1.9,
+    }.get(p.get("activity"), 1.375)
+    tdee = bmr * factor
+
+    goal = p.get("goal")
+    tw = _fnum(p.get("target_weight"), 0.0)
+    adj = {"Weight Loss": -400.0, "Weight Gain": 350.0, "Muscle Gain": 250.0, "Build Muscle": 250.0}.get(goal, 0.0)
+    if goal == "Weight Loss" and tw and weight - tw >= 5.0:
+        adj = -500.0
+    elif goal == "Weight Gain" and tw and tw - weight >= 5.0:
+        adj = 450.0
+
+    kcal = max(1200, round((tdee + adj) / 10.0) * 10)
+    water = round(max(1.8, weight * 0.035), 1)
+    fiber = max(25.0, round(kcal / 1000.0 * 14.0, 1))
+    vitc = {"Male": 90.0, "Female": 75.0}.get(gender, 80.0)
+    calcium = 1200.0 if age >= 51 else 1000.0
+    iron = 8.0 if (gender == "Male" or (gender == "Female" and age >= 51)) else (18.0 if gender == "Female" else 13.0)
+
+    return {
+        "kcal": float(kcal),
+        "protein": round(kcal * 0.30 / 4.0, 1),
+        "carbs": round(kcal * 0.42 / 4.0, 1),
+        "fats": round(kcal * 0.28 / 9.0, 1),
+        "fiber": fiber,
+        "vitc": vitc,
+        "calcium": calcium,
+        "iron": iron,
+        "water": water,
+    }
 
 
 def totals(items):

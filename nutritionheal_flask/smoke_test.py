@@ -36,9 +36,19 @@ r = post("/api/auth/signup", {"email": "x@b.co", "otp": otp, "password": "secret
 assert r.status_code == 200, r.get_json()
 assert get("/dashboard").status_code == 302  # needs onboarding
 get("/onboarding")
-r = post("/api/profile", {"name": "Aryan", "goal": "Maintain Health", "diet": "Vegetarian",
+r = post("/api/profile", {"name": "Aryan", "age": 26, "gender": "Male", "height": 175, "weight": 72,
+                          "goal": "Weight Loss", "target_weight": 66, "diet": "Vegetarian",
                           "activity": "Moderately Active", "water": "2 - 3 L", "allergies": "None", "notes": ""})
 assert r.status_code == 200, r.get_json()
+assert r.get_json()["summary"]["targets"]["kcal"] > 1200
+r_bad = post("/api/profile", {"name": "Aryan", "age": 26, "gender": "Male", "height": 175, "weight": 72,
+                              "goal": "Weight Loss", "target_weight": 80, "diet": "Vegetarian",
+                              "activity": "Moderately Active", "water": "2 - 3 L"})
+assert r_bad.status_code == 400
+r_upd = c.put("/api/profile", json={"name": "Aryan", "age": 26, "gender": "Male", "height": 175, "weight": 70,
+                                    "goal": "Maintain Health", "diet": "Vegetarian",
+                                    "activity": "Moderately Active", "water": "2 - 3 L", "allergies": "None", "notes": ""}, headers=H())
+assert r_upd.status_code == 200 and r_upd.get_json()["profile"]["target_weight"] is None, r_upd.get_json()
 for u in ("/dashboard", "/dashboard?open=analysis", "/my-dashboard", "/settings", "/fasting", "/recipes", "/remedy",
           "/analysis/start", "/analysis/cuisine", "/analysis/meal-time", "/analysis/preferences", "/analysis/log",
           "/analysis/camera"):
@@ -71,7 +81,8 @@ for i in range(2):
         get("/analysis/choose")
         assert post("/api/flow/choose", {"key": "veg_pulao"}).status_code in (200, 400)
 sm = c.get("/api/summary").get_json()
-assert sm["consumed"]["kcal"] > 0, sm
+assert sm["consumed"]["kcal"] > 0 and sm["left"]["kcal"] >= 0 and sm["today_meals"], sm
+assert post(f"/api/meals/{sm['today_meals'][0]['id']}/delete", {}).status_code == 200
 assert post("/api/fast/start", {"plan": "16:8"}).get_json()["fast"]
 assert post("/api/fast/stop", {}).get_json()["fast"] is None
 assert post("/api/lang", {"lang": "hi"}).status_code == 200

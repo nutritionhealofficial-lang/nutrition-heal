@@ -1,16 +1,62 @@
 {% extends "app_shell.html" %}
-{% block title %}Settings - NutritionHeal{% endblock %}
+{% block title %}Settings &amp; Profile - NutritionHeal{% endblock %}
 {% block content %}
-<h1>{{ t('settings') }}</h1>
-<div class="card" style="max-width:620px">
-  <div class="field"><label>Name</label><input id="name" value="{{ p.name or '' }}" maxlength="60"></div>
-  <div class="field"><label>Primary Health Goal</label><select id="goal">{% for g in nd.GOALS %}<option {{ 'selected' if p.goal == g }}>{{ g }}</option>{% endfor %}</select></div>
-  <div class="field"><label>Dietary Preference</label><select id="diet">{% for g in nd.DIETS %}<option {{ 'selected' if p.diet == g }}>{{ g }}</option>{% endfor %}</select></div>
-  <div class="field"><label>Daily Physical Activity</label><select id="activity">{% for g in nd.ACTIVITY %}<option {{ 'selected' if p.activity == g }}>{{ g }}</option>{% endfor %}</select></div>
-  <div class="field"><label>Average Water Intake</label><select id="water">{% for g in nd.WATER %}<option {{ 'selected' if p.water == g }}>{{ g }}</option>{% endfor %}</select></div>
-  <div class="field"><label>Allergies or Intolerances</label><input id="allergies" maxlength="200" value="{{ p.allergies or '' }}"></div>
-  <div class="field"><label>Health notes (optional)</label><textarea id="notes" rows="3" maxlength="300">{{ p.notes or '' }}</textarea></div>
-  <button class="btn btn-p" id="save">Save changes</button>
+<h1>{{ t('settings') }} &amp; Profile</h1>
+<div class="card" style="max-width:680px">
+  <div class="pill" style="margin-bottom:.8rem">You can update these details anytime</div>
+  <div class="row wrapf" style="gap:.8rem;margin-bottom:.9rem;background:#f4fbf3;padding:.8rem 1rem;border-radius:16px">
+    <div class="grow">
+      <small class="mut">Personalized Daily Target</small>
+      <div style="font-size:1.3rem;font-weight:800;color:var(--g1)" id="liveTarget">{{ t_info.kcal|int }} kcal &bull; {{ t_info.water }} L water</div>
+    </div>
+    <small class="mut" id="liveMacros">Protein {{ t_info.protein|int }}g &bull; Carbs {{ t_info.carbs|int }}g &bull; Fats {{ t_info.fats|int }}g</small>
+  </div>
+
+  <div class="field"><label>Full Name or Preferred Name</label><input id="name" value="{{ p.name or '' }}" maxlength="60"></div>
+
+  <div class="row wrapf">
+    <div class="field grow" style="min-width:130px"><label>Age (years)</label><input id="age" type="number" min="10" max="120" value="{{ p.age or 25 }}"></div>
+    <div class="field grow" style="min-width:130px"><label>Gender</label>
+      <select id="gender">{% for g in nd.GENDERS %}<option {{ 'selected' if p.gender == g }}>{{ g }}</option>{% endfor %}</select>
+    </div>
+  </div>
+
+  <div class="row wrapf">
+    <div class="field grow" style="min-width:130px"><label>Height (cm)</label><input id="height" type="number" min="80" max="250" step="0.5" value="{{ p.height or 168 }}"></div>
+    <div class="field grow" style="min-width:130px"><label>Current Weight (kg)</label><input id="weight" type="number" min="20" max="300" step="0.5" value="{{ p.weight or 65 }}"></div>
+  </div>
+
+  <div class="row wrapf">
+    <div class="field grow" style="min-width:180px"><label>Primary Health Goal</label>
+      <select id="goal">{% for g in nd.GOALS %}<option {{ 'selected' if p.goal == g }}>{{ g }}</option>{% endfor %}</select>
+    </div>
+    <div class="field grow {{ '' if p.goal in ['Weight Loss', 'Weight Gain'] else 'hidden' }}" id="twWrap" style="min-width:150px">
+      <label>Target Weight (kg)</label><input id="target_weight" type="number" min="20" max="300" step="0.5" value="{{ p.target_weight or '' }}">
+    </div>
+  </div>
+
+  <div class="row wrapf">
+    <div class="field grow" style="min-width:160px"><label>Daily Physical Activity</label>
+      <select id="activity">{% for g in nd.ACTIVITY %}<option {{ 'selected' if p.activity == g }}>{{ g }}</option>{% endfor %}</select>
+    </div>
+    <div class="field grow" style="min-width:160px"><label>Dietary Preference</label>
+      <select id="diet">{% for g in nd.DIETS %}<option {{ 'selected' if p.diet == g }}>{{ g }}</option>{% endfor %}</select>
+    </div>
+  </div>
+
+  <div class="row wrapf">
+    <div class="field grow" style="min-width:160px"><label>Average Water Intake</label>
+      <select id="water">{% for g in nd.WATER %}<option {{ 'selected' if p.water == g }}>{{ g }}</option>{% endfor %}</select>
+    </div>
+    <div class="field grow" style="min-width:160px"><label>Allergies or Intolerances</label>
+      <input id="allergies" maxlength="200" placeholder="e.g., Dairy, Gluten, or None" value="{{ p.allergies or '' }}">
+    </div>
+  </div>
+
+  <div class="field"><label>Specific Health Concerns or Notes (optional)</label><textarea id="notes" rows="3" maxlength="300">{{ p.notes or '' }}</textarea></div>
+  <div class="err" id="err"></div>
+  <button class="btn btn-p" id="save">Save Profile Changes</button>
+
   <hr style="margin:1.4rem 0;border:0;border-top:1px solid #dfe9df">
   <p class="mut">Delete your account and all stored data (profile, meals, favourites). This cannot be undone.</p>
   <button class="btn" id="del" style="border-color:#b91c1c;color:#b91c1c">Delete my account</button>
@@ -19,10 +65,32 @@
 {% block scripts %}
 {{ super() }}
 <script>
+function toggleTW(){
+  const g = $('#goal').value;
+  const show = g === 'Weight Loss' || g === 'Weight Gain';
+  $('#twWrap').classList.toggle('hidden', !show);
+  if (!show) $('#target_weight').value = '';
+}
+$('#goal').onchange = toggleTW;
+toggleTW();
+
 $('#save').onclick = ()=>busy($('#save'), async()=>{
-  const d={}; ['name','goal','diet','activity','water','allergies','notes'].forEach(k=>d[k]=$('#'+k).value.trim());
-  await api('/api/profile', d); toast('Saved');
-});
+  $('#err').textContent = '';
+  const d = {};
+  ['name','age','gender','height','weight','goal','target_weight','activity','diet','allergies','water','notes'].forEach(k=>{
+    d[k] = ($('#'+k)?.value || '').trim();
+  });
+  try{
+    const r = await api('/api/profile', d, 'PUT');
+    if (r.summary && r.summary.targets) {
+      const tg = r.summary.targets;
+      $('#liveTarget').innerHTML = `${Math.round(tg.kcal)} kcal &bull; ${tg.water} L water`;
+      $('#liveMacros').innerHTML = `Protein ${Math.round(tg.protein)}g &bull; Carbs ${Math.round(tg.carbs)}g &bull; Fats ${Math.round(tg.fats)}g`;
+    }
+    toast('Profile & targets updated');
+  }catch(e){ $('#err').textContent = e.message; }
+}, 'Saving...');
+
 $('#del').onclick = async()=>{
   if (!confirm('Delete your account and all data permanently?')) return;
   try{ const r = await api('/api/account/delete', {}); location=r.next; }catch(e){ toast(e.message); }

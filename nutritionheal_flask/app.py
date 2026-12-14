@@ -89,9 +89,9 @@ def me():
     if "user" not in g:
         g.user = None
         if session.get("uid"):
-            r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.goal, p.diet, p.activity, p.water, "
-                   "p.allergies, p.notes, p.onboarded FROM users u LEFT JOIN profiles p "
-                   "ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
+            r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.age, p.gender, p.height, p.weight, "
+                   "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, p.onboarded "
+                   "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
             g.user = dict(r) if r else None
     return g.user
 
@@ -204,11 +204,26 @@ def consumed(uid, day=None):
 
 def summary(u):
     tg, c = nd.targets(u), consumed(u["id"])
-    pct = {k: min(100, round(c[k] / tg[k] * 100)) for k in nd.NUT}
+    pct = {k: min(100, round(c[k] / tg[k] * 100)) if tg[k] else 0 for k in nd.NUT}
     left = {k: r1(max(0, tg[k] - c[k])) for k in nd.NUT}
+    rows = q("SELECT id, name, meal_time, kcal, protein, carbs, fats, fiber FROM meals "
+             "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], today()))
+    today_meals = [
+        {
+            "id": r["id"],
+            "name": r["name"],
+            "meal_time": nd.MEAL_LABEL.get(r["meal_time"], "Meal"),
+            "kcal": round(r["kcal"]),
+            "protein": r1(r["protein"]),
+            "carbs": r1(r["carbs"]),
+            "fats": r1(r["fats"]),
+            "fiber": r1(r["fiber"]),
+        }
+        for r in rows
+    ]
     return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
             "pct": pct, "left": left, "covered": pct["kcal"],
-            "meals_today": q1("SELECT COUNT(*) n FROM meals WHERE user_id=? AND day=?", (u["id"], today()))["n"]}
+            "meals_today": len(today_meals), "today_meals": today_meals}
 
 
 def meal_overview(u, m):
@@ -427,8 +442,9 @@ def healthz():
 @app.get("/demo")
 def demo():
     uid = new_user(guest=1)
-    run("UPDATE profiles SET name='Aryan', goal='Maintain Health', diet='Vegetarian', "
-        "activity='Moderately Active', water='2 - 3 L', allergies='', notes='', onboarded=1 WHERE user_id=?", (uid,))
+    run("UPDATE profiles SET name='Aryan', age=26, gender='Male', height=175, weight=70, target_weight=NULL, "
+        "goal='Maintain Health', diet='Vegetarian', activity='Moderately Active', water='2 - 3 L', "
+        "allergies='', notes='', onboarded=1 WHERE user_id=?", (uid,))
     for mt, items in (("b", [{"id": "poha", "qty": 1}]), ("l", [{"id": "dal_rice", "qty": 1}])):
         _save_meal(uid, mt, items)
     start_session(uid)
@@ -621,11 +637,36 @@ def get_profile():
     return jsonify(profile=me())
 
 
+def _parse_num(val, lo, hi, label, as_int=False):
+    try:
+        v = int(float(val)) if as_int else round(float(val), 1)
+    except (TypeError, ValueError):
+        return None, f"Please enter a valid {label}"
+    if not lo <= v <= hi:
+        return None, f"{label} must be between {lo} and {hi}"
+    return v, None
+
+
 @app.route("/api/profile", methods=["POST", "PUT"])
 @login_required(onboarded=False)
 def save_profile():
     d = body()
     name = str(d.get("name", "")).strip()[:60]
+    if not name:
+        return jsonify(error="Please enter your name"), 400
+    age, err = _parse_num(d.get("age"), 10, 120, "age", as_int=True)
+    if err:
+        return jsonify(error=err), 400
+    gender = d.get("gender")
+    if gender not in nd.GENDERS:
+        return jsonify(error="Please choose a valid option for gender"), 400
+    height, err = _parse_num(d.get("height"), 80, 250, "height (cm)")
+    if err:
+        return jsonify(error=err), 400
+    weight, err = _parse_num(d.get("weight"), 20, 300, "current weight (kg)")
+    if err:
+        return jsonify(error=err), 400
+
     checks = (("goal", nd.GOALS), ("diet", nd.DIETS), ("activity", nd.ACTIVITY), ("water", nd.WATER))
     vals = {}
     for key, allowed in checks:
@@ -633,18 +674,38 @@ def save_profile():
         if v not in allowed:
             return jsonify(error="Please choose a valid option for %s" % key), 400
         vals[key] = v
-    if not name:
-        return jsonify(error="Please enter your name"), 400
-    run("UPDATE profiles SET name=?, goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, onboarded=1 "
-        "WHERE user_id=?", (name, vals["goal"], vals["diet"], vals["activity"], vals["water"],
-                            str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], me()["id"]))
-    return jsonify(ok=True, next=url_for("dashboard"))
+
+    tw = None
+    if vals["goal"] in ("Weight Loss", "Weight Gain"):
+        tw, err = _parse_num(d.get("target_weight"), 20, 300, "target weight (kg)")
+        if err:
+            return jsonify(error=err), 400
+        if vals["goal"] == "Weight Loss" and tw >= weight:
+            return jsonify(error="Target weight should be less than your current weight for weight loss"), 400
+        if vals["goal"] == "Weight Gain" and tw <= weight:
+            return jsonify(error="Target weight should be greater than your current weight for weight gain"), 400
+
+    run("UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
+        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, onboarded=1 WHERE user_id=?",
+        (name, age, gender, height, weight, tw, vals["goal"], vals["diet"], vals["activity"], vals["water"],
+         str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], me()["id"]))
+    g.pop("user", None)
+    return jsonify(ok=True, profile=me(), summary=summary(me()), next=url_for("dashboard"))
+
+
+@app.route("/api/meals/<int:mid>", methods=["DELETE"])
+@app.post("/api/meals/<int:mid>/delete")
+@login_required()
+def delete_meal(mid):
+    run("DELETE FROM meals WHERE id=? AND user_id=?", (mid, me()["id"]))
+    return jsonify(ok=True, summary=summary(me()))
 
 
 @app.get("/settings")
 @login_required()
 def settings():
-    return render_template("settings.html", p=me(), active="settings")
+    u = me()
+    return render_template("settings.html", p=u, t_info=nd.targets(u), active="settings")
 
 
 # ---------------------------------------------------------------- app pages

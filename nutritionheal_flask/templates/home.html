@@ -30,16 +30,20 @@
       <div>
         <small class="mut" style="font-weight:600">Today's Goal</small>
         <div style="font-size:1.55rem;font-weight:800">{{ s.targets.kcal|int }} kcal</div>
+        <small class="mut">{{ s.consumed.kcal|int }} eaten &bull; {{ s.left.kcal|int }} pending</small>
       </div>
     </div>
     <div class="gauge-row">
       {% for k, c, l in [('protein','#188a1c','Protein'),('carbs','#f07a1a','Carbs'),('fats','#f5c400','Fats')] %}
-      <div class="arc-gauge">
-        <svg viewBox="0 0 120 82" aria-hidden="true">
-          <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="#e3e8e3" stroke-width="11" stroke-linecap="round"/>
-          <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="{{ c }}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{{ s.pct[k] }} 100"/>
-        </svg>
-        <div class="arc-gauge-lbl"><small>{{ l }}</small><b>{{ s.pct[k] }}%</b></div>
+      <div style="text-align:center">
+        <div class="arc-gauge">
+          <svg viewBox="0 0 120 82" aria-hidden="true">
+            <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="#e3e8e3" stroke-width="11" stroke-linecap="round"/>
+            <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="{{ c }}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{{ s.pct[k] }} 100"/>
+          </svg>
+          <div class="arc-gauge-lbl"><small>{{ l }}</small><b>{{ s.pct[k] }}%</b></div>
+        </div>
+        <small class="mut" style="font-size:.75rem">{{ s.consumed[k]|round(0)|int }}/{{ s.targets[k]|round(0)|int }}g ({{ s.left[k]|round(0)|int }}g left)</small>
       </div>
       {% endfor %}
     </div>
@@ -78,7 +82,7 @@
       <div class="macro">
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ c }};margin-right:4px"></i>{{ l }}</span>
         <div class="bar" style="--c:{{ c }}"><i style="width:{{ s.pct[k] }}%"></i></div>
-        <b>{{ s.consumed[k]|int }} g ({{ s.pct[k] }}%)</b>
+        <b>{{ s.consumed[k]|round(1) }}/{{ s.targets[k]|round(0)|int }} g <small class="mut">({{ s.left[k]|round(1) }}g left)</small></b>
       </div>
       {% endfor %}
     </div>
