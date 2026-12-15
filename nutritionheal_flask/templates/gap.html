@@ -3,26 +3,33 @@
 {% block title %}Personalize Your Meal Suggestion - NutritionHeal{% endblock %}
 {% block body_class %}bg-sky{% endblock %}
 {% block body %}
-{{ flowhead('/analysis/overview') }}
+{{ flowhead('/my-dashboard') }}
 <div class="flowbody">
   <div class="center">
     <div class="row" style="justify-content:center;gap:.55rem">
       <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">&#127860;</span>
       <h1 style="margin:0">Personalize Your Meal Suggestion</h1>
     </div>
-    <p class="mut" style="margin-top:.3rem">Choose your cuisine and budget to get meals that help cover your nutrition gap.</p>
+    <p class="mut" style="margin-top:.3rem">Recommendations are computed fresh from today's pending nutrition on your dashboard.</p>
   </div>
 
+  {% if goal_completed %}
+  <div class="card center mt" style="background:#e8f7e6;border:1.5px solid #9ee59a;padding:1.4rem">
+    <h2 style="margin:0;color:#0b7a1c">&#10003; {{ t('goal_completed') }}</h2>
+    <p class="mut" style="margin:.4rem 0 0">All core nutrients are within 5% of your daily target.</p>
+    <a class="btn btn-p mt" href="/my-dashboard">&#128202; {{ t('my_dashboard') }} &rarr;</a>
+  </div>
+  {% else %}
   <details class="card mt gap-summary-mob" style="background:linear-gradient(135deg,#e9fae7,#f8fff7);padding:.85rem 1rem">
     <summary class="row between" style="cursor:pointer;font-weight:800">
-      <span>&#127919; Your Nutrition Gap</span><span>&#8964;</span>
+      <span>&#127919; Today's Pending Nutrition (Focus: {{ nd.LABEL[primary_gap] }})</span><span>&#8964;</span>
     </summary>
     <div class="mt">
-      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;','vitc':'&#128138;'} %}
-      {% for r in ov.rows %}
+      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
+      {% for r in rows %}
       <div class="status">
-        <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}</span>
-        <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b>
+        <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}{% if r.key == primary_gap %} <small class="pill" style="padding:.08rem .4rem;font-size:.7rem;background:#d1fae5;color:#065f46">Primary</small>{% endif %}</span>
+        <b>{{ r.gap|round(1) if r.key != 'kcal' else r.gap|round(0)|int }} {{ r.unit }} <small class="mut">({{ r.pend_pct|round(0)|int }}% left)</small></b>
       </div>
       {% endfor %}
     </div>
@@ -30,12 +37,13 @@
 
   <div class="split mt" style="grid-template-columns:1fr 2fr">
     <div class="card gap-desk-card" style="background:linear-gradient(135deg,#e9fae7,#f8fff7)">
-      <h3 style="margin-top:0">&#127919; Your Nutrition Gap</h3>
-      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;','vitc':'&#128138;'} %}
-      {% for r in ov.rows %}
+      <h3 style="margin-top:0">&#127919; Today's Pending Nutrition</h3>
+      <p class="mut" style="font-size:.82rem;margin-top:-.3rem">Primary focus: <b style="color:var(--g1)">{{ nd.LABEL[primary_gap] }}</b></p>
+      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
+      {% for r in rows %}
       <div class="status">
-        <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}</span>
-        <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b>
+        <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}{% if r.key == primary_gap %} <small class="pill" style="padding:.08rem .4rem;font-size:.7rem;background:#d1fae5;color:#065f46">Primary</small>{% endif %}</span>
+        <b>{{ r.gap|round(1) if r.key != 'kcal' else r.gap|round(0)|int }} {{ r.unit }}</b>
       </div>
       {% endfor %}
     </div>
@@ -62,7 +70,7 @@
         {% set b_ico = {'budget':'&#128091;','medium':'&#129689;','premium':'&#128081;'} %}
         <div class="opts-4 mt" id="bu" style="grid-template-columns:repeat(3,1fr)">
           {% for k, b in budgets.items() %}
-          <div class="opt {{ 'sel' if k == 'budget' }}" data-v="{{ k }}" tabindex="0" role="button">
+          <div class="opt {{ 'sel' if k == 'medium' }}" data-v="{{ k }}" tabindex="0" role="button">
             <div>
               <span style="font-size:1.3rem;margin-right:.25rem">{{ b_ico.get(k,'&#128181;')|safe }}</span>
               <b>{{ b[0] }}</b><br>
@@ -76,12 +84,15 @@
   </div>
 
   <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">&#10022; Show Recommended Meals &rarr;</button>
+  {% endif %}
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
-function sel(box){ $$('.opt',box).forEach(o=>o.onclick=()=>{ $$('.opt',box).forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); }); }
+function sel(box){ if(!box) return; $$('.opt',box).forEach(o=>o.onclick=()=>{ $$('.opt',box).forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); }); }
 sel($('#cu')); sel($('#bu'));
-$('#show').onclick = ()=>{ location = '/analysis/recommendations?cuisine='+encodeURIComponent($('#cu .sel').dataset.v)+'&budget='+$('#bu .sel').dataset.v; };
+if($('#show')){
+  $('#show').onclick = ()=>{ location = '/analysis/recommendations?cuisine='+encodeURIComponent($('#cu .sel').dataset.v)+'&budget='+$('#bu .sel').dataset.v; };
+}
 </script>
 {% endblock %}

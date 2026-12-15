@@ -1,4 +1,4 @@
-"""Static curated dishes + state-wise Indian & regional CSV nutrition datasets."""
+"""Single-source-of-truth CSV dataset loader, onboarding targets, and pending-driven gap analysis."""
 
 import csv
 import os
@@ -40,94 +40,54 @@ BUDGETS = {"budget": ("Budget Friendly", 0, 100), "medium": ("Medium", 101, 250)
            "premium": ("Premium", 251, 10 ** 6)}
 
 NUT = ["kcal", "protein", "carbs", "fats", "fiber", "vitc", "calcium", "iron"]
+CORE_TRACKED = ["kcal", "protein", "carbs", "fats", "fiber"]
 LABEL = {"kcal": "Calories", "protein": "Protein", "carbs": "Carbohydrates", "fats": "Fats",
          "fiber": "Fiber", "vitc": "Vitamin C", "calcium": "Calcium", "iron": "Iron"}
 UNIT = {"kcal": "kcal", "protein": "g", "carbs": "g", "fats": "g", "fiber": "g",
         "vitc": "mg", "calcium": "mg", "iron": "mg"}
 CORE = ["kcal", "protein", "carbs", "fats", "fiber", "vitc"]
 
-# id, name, cuisines, meals, diet, jain, kcal, protein, carbs, fats, fiber, vitC, calcium, iron, price, unit, allergens, cook
-_ROWS = [
-    ("misal_pav", "Misal Pav", "Maharashtrian,Indian Street Food", "b,br,s", "veg", 0, 320, 12, 45, 10, 8, 12, 60, 3, 120, "1 plate", "gluten", 20),
-    ("vada_pav", "Vada Pav", "Maharashtrian,Indian Street Food", "s,b", "veg", 0, 290, 9, 40, 11, 3, 6, 40, 1.5, 100, "1 piece", "gluten", 15),
-    ("poha", "Poha", "Maharashtrian,Indian Street Food", "b,br,s", "veg", 0, 260, 7, 45, 6, 3, 8, 30, 4, 110, "1 plate", "peanut", 15),
-    ("pav_bhaji", "Pav Bhaji", "Maharashtrian,Indian Street Food", "l,d,s", "veg", 0, 450, 14, 60, 17, 7, 25, 80, 4, 200, "1 plate", "gluten,dairy", 30),
-    ("thalipeeth", "Thalipeeth with Curd", "Maharashtrian", "b,br,l", "veg", 0, 230, 8, 30, 8, 5, 5, 120, 2.5, 90, "2 pieces", "gluten,dairy", 20),
-    ("sabudana_khichdi", "Sabudana Khichdi", "Maharashtrian", "b,s", "veg", 1, 350, 6, 58, 11, 2, 4, 25, 1.5, 80, "1 plate", "peanut", 20),
-    ("egg_bhurji_pav", "Egg Bhurji Pav", "Maharashtrian,Indian Street Food", "b,br,s", "egg", 0, 380, 18, 32, 19, 2, 6, 90, 2.8, 130, "1 plate", "egg,gluten", 15),
-    ("dhokla", "Khaman Dhokla", "Gujarati", "b,s", "veg", 1, 160, 6, 26, 4, 2, 2, 40, 1.5, 60, "4 pieces", "", 10),
-    ("thepla", "Methi Thepla", "Gujarati", "b,l,d", "veg", 0, 240, 7, 34, 9, 5, 6, 70, 2.5, 70, "2 pieces", "gluten", 20),
-    ("khichdi_kadhi", "Gujarati Khichdi Kadhi", "Gujarati", "l,d,n", "veg", 1, 430, 15, 65, 12, 7, 6, 150, 3.5, 140, "1 plate", "dairy", 25),
-    ("rajma_rice", "Rajma Rice", "North Indian,Punjabi", "l,d", "veg", 0, 520, 16, 85, 12, 9, 10, 90, 4.5, 130, "1 plate", "", 30),
-    ("chole_rice", "Chole Rice", "North Indian,Punjabi", "l,d", "veg", 0, 560, 17, 88, 14, 10, 9, 100, 5, 140, "1 plate", "", 30),
-    ("paneer_paratha", "Paneer Paratha", "North Indian,Punjabi", "b,br,l", "veg", 0, 380, 14, 42, 17, 4, 3, 220, 2, 120, "1 large", "gluten,dairy", 25),
-    ("dal_tadka_roti", "Dal Tadka with Roti", "North Indian", "l,d", "veg", 0, 420, 16, 62, 11, 9, 6, 90, 4.5, 110, "1 plate", "gluten", 25),
-    ("dal_rice", "Dal Rice", "North Indian", "l,d", "vegan", 0, 540, 15, 90, 11, 6, 5, 70, 3.5, 100, "1 plate", "", 25),
-    ("dal_khichdi", "Dal Khichdi", "North Indian", "l,d,n", "veg", 1, 480, 16, 78, 10, 8, 6, 60, 4, 110, "1 bowl", "", 25),
-    ("veg_pulao", "Vegetable Pulao", "North Indian", "l,d", "vegan", 0, 520, 18, 78, 14, 4, 10, 50, 3, 120, "1 plate", "", 25),
-    ("dal_baati", "Dal Baati Churma", "Rajasthani", "l,d", "veg", 0, 650, 18, 80, 28, 8, 4, 100, 5, 260, "1 plate", "gluten,dairy", 45),
-    ("kashmiri_dum_aloo", "Kashmiri Dum Aloo with Rice", "Kashmiri", "l,d", "veg", 0, 480, 9, 76, 15, 5, 18, 50, 2.5, 180, "1 plate", "dairy", 40),
-    ("idli_sambar", "Idli Sambar", "South Indian", "b,br,s", "vegan", 0, 250, 9, 48, 3, 5, 10, 40, 2, 80, "3 idlis", "", 20),
-    ("masala_dosa", "Masala Dosa", "South Indian", "b,br,d", "veg", 0, 350, 8, 52, 12, 4, 12, 35, 2, 110, "1 dosa", "", 20),
-    ("upma", "Vegetable Upma", "South Indian", "b,br", "vegan", 0, 230, 6, 36, 7, 4, 8, 30, 2, 70, "1 bowl", "gluten", 15),
-    ("curd_rice", "Curd Rice", "South Indian", "l,d,n", "veg", 0, 300, 9, 48, 7, 1, 2, 200, 1, 80, "1 bowl", "dairy", 10),
-    ("sprouts_chaat", "Sprouts Chaat", "Indian Street Food", "s,br", "vegan", 0, 180, 11, 28, 3, 8, 30, 60, 3, 70, "1 bowl", "", 10),
-    ("bhel", "Bhel Puri", "Indian Street Food", "s", "vegan", 0, 250, 6, 42, 7, 4, 15, 30, 2, 60, "1 plate", "peanut,gluten", 10),
-    ("veg_biryani", "Veg Biryani", "Hyderabadi", "l,d", "veg", 0, 480, 11, 72, 15, 4, 9, 70, 3, 160, "1 plate", "dairy", 40),
-    ("chicken_biryani", "Hyderabadi Chicken Biryani", "Hyderabadi", "l,d", "nonveg", 0, 620, 30, 76, 22, 3, 6, 70, 3, 320, "1 plate", "dairy", 60),
-    ("chicken_curry_rice", "Chicken Curry Rice", "North Indian", "l,d", "nonveg", 0, 580, 32, 72, 18, 3, 8, 60, 3, 240, "1 plate", "", 40),
-    ("fish_curry_rice", "Goan Fish Curry Rice", "Goan", "l,d", "nonveg", 0, 540, 28, 70, 16, 3, 10, 80, 2.5, 260, "1 plate", "fish", 35),
-    ("machher_jhol", "Machher Jhol with Rice", "Bengali", "l,d", "nonveg", 0, 520, 30, 68, 14, 3, 8, 90, 2.5, 250, "1 plate", "fish", 35),
-    ("bengali_khichuri", "Bengali Khichuri", "Bengali", "l,d", "veg", 0, 450, 15, 70, 12, 7, 8, 70, 4, 150, "1 plate", "", 30),
-    ("fried_rice", "Veg Fried Rice", "Chinese", "l,d,n", "vegan", 0, 420, 9, 66, 13, 3, 10, 40, 2.5, 140, "1 plate", "soy", 20),
-    ("hakka_noodles", "Veg Hakka Noodles", "Chinese", "l,d,n", "vegan", 0, 440, 10, 68, 14, 4, 12, 45, 2.5, 150, "1 plate", "gluten,soy", 20),
-    ("manchow_soup", "Veg Manchow Soup", "Chinese", "s,d,n", "vegan", 0, 120, 4, 18, 4, 3, 10, 30, 1.5, 110, "1 bowl", "soy,gluten", 15),
-    # components used by the scanner (not recommended on their own)
-    ("roti", "Roti", "North Indian", "l,d", "vegan", 1, 110, 3.5, 20, 2, 2.5, 0, 10, 0.8, 10, "1 piece", "gluten", 10),
-    ("sabji", "Mixed Veg Sabji", "North Indian", "l,d", "vegan", 0, 190, 5, 14, 12, 4, 15, 40, 1.2, 40, "1 bowl", "", 20),
-    ("rice", "Steamed Rice", "North Indian", "l,d", "vegan", 1, 210, 4.2, 45, 0.5, 0.6, 0, 10, 0.4, 30, "1 bowl", "", 20),
-]
-COMPONENTS = {"roti", "sabji", "rice"}
-
-_BASE_STATE_SECTION = {
-    "misal_pav": ("Maharashtra", "Western Maharashtra"),
-    "vada_pav": ("Maharashtra", "Mumbai & Konkan"),
-    "poha": ("Maharashtra", "Common"),
-    "pav_bhaji": ("Maharashtra", "Mumbai & Konkan"),
-    "thalipeeth": ("Maharashtra", "Western Maharashtra"),
-    "sabudana_khichdi": ("Maharashtra", "Common"),
-    "egg_bhurji_pav": ("Maharashtra", "Mumbai & Konkan"),
-    "dhokla": ("Gujarat", "Central Gujarat (Charotar, Ahmedabad, Vadodara)"),
-    "thepla": ("Gujarat", "Common (All Gujarat)"),
-    "khichdi_kadhi": ("Gujarat", "Common (All Gujarat)"),
-    "rajma_rice": ("Punjab", "Common (All Punjab)"),
-    "chole_rice": ("Punjab", "Common (All Punjab)"),
-    "paneer_paratha": ("Punjab", "Common (All Punjab)"),
-    "dal_tadka_roti": ("North India Home Food", "North India"),
-    "dal_rice": ("Pan-India Everyday Staples", "Pan-India Everyday Staples and Basics"),
-    "dal_khichdi": ("Pan-India Everyday Staples", "Pan-India Everyday Staples and Basics"),
-    "veg_pulao": ("North India Home Food", "North India"),
-    "dal_baati": ("Rajasthan & Madhya Pradesh", "Rajasthan And Madhya Pradesh"),
-    "kashmiri_dum_aloo": ("Kashmir", "Everyday Kashmiri Home Food"),
-    "idli_sambar": ("Tamil Nadu", "Breakfast and tiffin"),
-    "masala_dosa": ("Karnataka", "Breakfast and tiffin"),
-    "upma": ("South India Home Classics", "South India"),
-    "curd_rice": ("Tamil Nadu", "Rice dishes"),
-    "sprouts_chaat": ("Indian Street Food", "Fruit, Roasted And Healthy Carts"),
-    "bhel": ("Indian Street Food", "Mumbai And Maharashtra"),
-    "veg_biryani": ("Hyderabad & Telangana", "Biryani, Dawat And Ramzan Foods"),
-    "chicken_biryani": ("Hyderabad & Telangana", "Biryani, Dawat And Ramzan Foods"),
-    "chicken_curry_rice": ("North India Home Food", "North India"),
-    "fish_curry_rice": ("Goa", "Goan Fish & Seafood Dishes (cooked, per 100 g as eaten)"),
-    "machher_jhol": ("East India (Bengal, Bihar & Odisha)", "East India"),
-    "bengali_khichuri": ("East India (Bengal, Bihar & Odisha)", "East India"),
-    "fried_rice": ("Chinese & Indo-Chinese", "Indo-Chinese Home Favourites"),
-    "hakka_noodles": ("Chinese & Indo-Chinese", "Indo-Chinese Home Favourites"),
-    "manchow_soup": ("Chinese & Indo-Chinese", "Indo-Chinese Home Favourites"),
-    "roti": ("Pan-India Everyday Staples", "Pan-India Everyday Staples and Basics"),
-    "sabji": ("Pan-India Everyday Staples", "Pan-India Everyday Staples and Basics"),
-    "rice": ("Pan-India Everyday Staples", "Pan-India Everyday Staples and Basics"),
+# Maps scanner / legacy IDs strictly to exact rows loaded from nutritionheal_flask/data/*.csv (no guessed numbers)
+LEGACY_ALIAS_IDS = {
+    "roti": "pb_pb_001",
+    "sabji": "pb_pb_177",
+    "rice": "in_1",
+    "dal_rice": "pb_pb_068",
+    "dal_khichdi": "mh_mh_014",
+    "rajma_rice": "pb_pb_065",
+    "chole_rice": "pb_pb_066",
+    "veg_pulao": "pb_pb_050",
+    "veg_biryani": "si_403",
+    "fried_rice": "st_ic_006",
+    "hakka_noodles": "st_ic_001",
+    "manchow_soup": "st_ic_024",
+    "masala_dosa": "st_si_007",
+    "idli_sambar": "hy_tg_012",
+    "poha": "mh_mh_098",
+    "pav_bhaji": "st_mu_007",
+    "misal_pav": "st_mu_013",
+    "vada_pav": "mh_kh_036",
+    "egg_bhurji_pav": "st_em_002",
+    "thalipeeth": "mh_mh_106",
+    "sabudana_khichdi": "mh_mh_104",
+    "dhokla": "gj_gj_018",
+    "thepla": "gj_gj_005",
+    "paneer_paratha": "pb_pb_023",
+    "dal_baati": "st_rm_024",
+    "kashmiri_dum_aloo": "ks_kp_001",
+    "upma": "mh_mh_102",
+    "curd_rice": "pb_pb_063",
+    "sprouts_chaat": "mh_mh_037",
+    "bhel": "st_gj_017",
+    "chicken_biryani": "hy_dw_001",
+    "chicken_curry_rice": "in_55",
+    "fish_curry_rice": "go_219",
+    "machher_jhol": "in_330",
+    "bengali_khichuri": "in_316",
+    "dal_tadka_roti": "pb_pb_068",
+    "khichdi_kadhi": "gj_gj_151",
 }
+COMPONENTS = {"roti", "sabji", "rice"}
 
 STATE_SECTION_ORDER = [
     "Maharashtra",
@@ -168,12 +128,13 @@ CUISINE_TO_STATES = {
 }
 
 _MEAT_RE = re.compile(
-    r"\b(chicken|chn|mutton|mut|lamb|goat|keema|kheema|meat|gosht|pork|beef|bacon|ham|sausage|chouri[cç]o|"
-    r"sorpotel|vindaloo|xacuti|cafreal|nihari|haleem|paya|paye|seekh|shami|kebab|kabab|biryani chicken|"
+    r"\b(chicken|chn|mutton|mut|lamb|goat|keema|kheema|meat|meatball|meatballs|gosht|pork|beef|bacon|ham|sausage|"
+    r"chouri[cç]o|sorpotel|vindaloo|xacuti|cafreal|nihari|haleem|paya|paye|seekh|shami|kebab|kabab|"
     r"fish|fsh|machh?i|macchi|maach|pomfret|surmai|kingfish|bangda|mackerel|bombil|bombay duck|rawas|"
-    r"mandeli|tarli|sardine|rohu|rui|katla|hilsa|ilishi|bhetki|prawn|prawns|prw|kolambi|shrimp|crab|crb|"
-    r"khekda|lobster|clam|tisrya|tisryo|mussel|kalva|oyster|squid|mankyo|anchov|seafood|dry fish|"
-    r"sukem|sukat|liver|kaleji|bheja|duck|quail|turkey)\b",
+    r"mandeli|tarli|sardine|rohu|rui|katla|hilsa|ilishi|bhetki|trout|karimeen|pearl spot|nethili|netholi|anchovy|"
+    r"prawn|prawns|prw|kolambi|shrimp|crab|crb|khekda|lobster|clam|tisrya|tisryo|mussel|mussels|kallummakkaya|"
+    r"kalva|oyster|squid|kanava|mankyo|anchov|seafood|dry fish|sukem|sukat|liver|kaleji|bheja|duck|quail|turkey|"
+    r"rista|gushtaba|tabak|yakhni|murgh|murgi|mangsho|chingri|kombdi|carp|salmon|tuna|tilapia|cod|snapper|eel|scallop|octopus|char siu|hong shao)\b",
     re.I,
 )
 _EGG_RE = re.compile(r"\b(egg|eggs|anda|ande|omelette|omlet|bhurji egg|half fry|boiled egg)\b", re.I)
@@ -201,30 +162,36 @@ _ALLERGY_PATTERNS = {
     "peanut": re.compile(r"\b(peanut|peanuts|pnt|moongphali|shengdana|groundnut|chikki|dabeli|sabudana)\b", re.I),
     "egg": _EGG_RE,
     "fish": re.compile(
-        r"\b(fish|machh?i|macchi|maach|pomfret|surmai|bangda|bombil|rawas|mandeli|tarli|rohu|rui|katla|"
-        r"hilsa|ilishi|bhetki|prawn|prawns|kolambi|shrimp|crab|lobster|clam|tisrya|tisryo|mussel|kalva|seafood|sukem|sukat)\b",
+        r"\b(fish|fsh|machh?i|macchi|maach|pomfret|surmai|bangda|bombil|rawas|mandeli|tarli|rohu|rui|katla|"
+        r"hilsa|ilishi|bhetki|trout|karimeen|pearl spot|nethili|anchovy|prawn|prawns|prw|kolambi|shrimp|crab|"
+        r"lobster|clam|tisrya|tisryo|mussel|mussels|kallummakkaya|kalva|seafood|sukem|sukat|squid|kanava)\b",
         re.I,
     ),
     "soy": re.compile(r"\b(soy|soya|tofu|manchurian|chilli paneer|soy sauce)\b", re.I),
 }
 
 
-def _sf(val, default=0.0):
+def _sf_opt(val):
+    if val is None:
+        return None
+    s = str(val).strip()
+    if not s:
+        return None
     try:
-        v = float(val)
-        return round(v, 2) if v >= 0 else default
+        v = float(s)
+        return v if v >= 0.0 else None
     except (TypeError, ValueError):
-        return default
+        return None
 
 
 def _infer_diet_and_allergens(name, raw_ing="", nonveg_flag=0, cat_hint=""):
     hay = f"{name} {raw_ing} {cat_hint}"
-    has_meat = bool(_MEAT_RE.search(hay))
-    has_egg = bool(_EGG_RE.search(hay))
+    cat_low = (cat_hint or "").lower().strip()
+    cat_is_nonveg = cat_low in ("non-vegetarian", "more non-vegetarian", "non-vegetarian curries and fry")
+    has_meat = bool(_MEAT_RE.search(f"{name} {raw_ing}")) or cat_is_nonveg
+    has_egg = bool(_EGG_RE.search(f"{name} {raw_ing}"))
     if nonveg_flag or has_meat or has_egg:
-        if has_egg and not has_meat and not ("meat" in cat_hint.lower() and not has_egg):
-            diet = "egg"
-        elif nonveg_flag and has_egg and not has_meat:
+        if has_egg and not has_meat and not ("meat" in cat_low and not has_egg):
             diet = "egg"
         else:
             diet = "nonveg"
@@ -255,17 +222,21 @@ def _infer_meals_price_cook(name, category="", unit="", kcal=200.0):
         meals.extend(["l", "d"])
     if not meals:
         meals = ["l", "d"] if kcal >= 220 else ["b", "s"]
-    cook = 15 if any(k in low for k in ("chai", "coffee", "juice", "lassi", "chaat", "salad", "fruit", "curd", "boiled", "toast", "raw")) else (
+    cook = 15 if any(k in low for k in ("chai", "coffee", "juice", "lassi", "chaat", "salad", "fruit", "curd", "boiled", "raw", "paneer", "soya")) else (
         35 if any(k in low for k in ("biryani", "haleem", "nihari", "baati", "korma", "rogan", "mutton", "yakhni")) else 25
     )
     price = 60 if kcal < 180 else (180 if "chicken" in low or "mutton" in low or "biryani" in low or "fish" in low or "prawn" in low else 120)
     return list(dict.fromkeys(meals)), price, cook
 
 
+_RAW_ING_RE = re.compile(r"\b(gram flour|wheat flour|maida|atta|cooking oil|sugar, white|clarified butter)\b", re.I)
+
+
 def _make_food(fid, name, state_section, sub_region, cuisines, kcal, protein, carbs, fats, fiber, vitc, calcium, iron,
-               unit="1 serving", raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False):
+               unit="1 serving", raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, source_file=""):
     diet, jain, allergens = _infer_diet_and_allergens(name, raw_ing, nonveg_flag, cat_hint)
     meals, price, cook = _infer_meals_price_cook(name, f"{state_section} {sub_region} {cat_hint}", unit, kcal)
+    raw_flag = bool(is_raw or _RAW_ING_RE.search(name))
     return {
         "id": fid,
         "name": name,
@@ -275,20 +246,21 @@ def _make_food(fid, name, state_section, sub_region, cuisines, kcal, protein, ca
         "meals": meals,
         "diet": diet,
         "jain": jain,
-        "kcal": round(kcal, 1),
-        "protein": round(protein, 1),
-        "carbs": round(carbs, 1),
-        "fats": round(fats, 1),
-        "fiber": round(fiber, 1),
-        "vitc": round(vitc, 1),
-        "calcium": round(calcium, 1),
-        "iron": round(iron, 2),
+        "kcal": float(kcal),
+        "protein": float(protein),
+        "carbs": float(carbs),
+        "fats": float(fats),
+        "fiber": float(fiber) if fiber is not None else None,
+        "vitc": float(vitc) if vitc is not None else None,
+        "calcium": float(calcium) if calcium is not None else None,
+        "iron": float(iron) if iron is not None else None,
         "price": price,
         "unit": unit,
         "allergens": allergens,
         "cook": cook,
         "component": False,
-        "raw": is_raw,
+        "raw": raw_flag,
+        "source_file": source_file,
         "emoji": "\U0001F357" if diet == "nonveg" else ("\U0001F373" if diet == "egg" else "\U0001F35B"),
     }
 
@@ -303,20 +275,67 @@ def _read_csv_rows(path):
         return list(csv.DictReader(f))
 
 
+DATASET_AUDIT = {"files": [], "total_rows": 0, "loaded": 0, "skipped": []}
+
+
+def _validate_macros(kcal, pro, carb, fat):
+    if kcal is None or pro is None or carb is None or fat is None:
+        return "missing required macro/kcal"
+    if kcal <= 0.0:
+        return "zero or negative calories"
+    if pro == 0.0 and carb == 0.0 and fat == 0.0:
+        return "zero protein, carbs, and fat"
+    return None
+
+
+def _west_central_cuisines(name):
+    low = name.lower()
+    out = []
+    if any(k in low for k in ("kolhapuri", "maharasht", "vada", "misal", "poha", "thalipeeth", "bhakri", "puran", "zunka", "pithla", "modak", "usli", "usal", "solkadhi", "tambda", "pandhra")):
+        out.append("Maharashtrian")
+    if any(k in low for k in ("gujarat", "dhokla", "khandvi", "thepla", "undhiyu", "fafda", "jalebi", "handvo", "khakhra", "khaman", "shrikhand", "basundi")):
+        out.append("Gujarati")
+    if any(k in low for k in ("goan", "xacuti", "vindaloo", "sorpotel", "bebinca")):
+        out.append("Goan")
+    if any(k in low for k in ("rajasthan", "dal baati", "gatte", "ker sangri", "malpua", "indori", "poha")):
+        out.append("Rajasthani")
+    return out or ["Maharashtrian", "Gujarati", "Rajasthani"]
+
+
 def _load_csv_datasets():
     data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    DATASET_AUDIT["files"].clear()
+    DATASET_AUDIT["skipped"].clear()
+    DATASET_AUDIT["total_rows"] = 0
+    DATASET_AUDIT["loaded"] = 0
     if not os.path.isdir(data_dir):
         return []
+
     out = []
-    seen_ids = {r[0] for r in _ROWS}
+    seen_ids = set()
 
-    def add(item):
-        if item["id"] in seen_ids:
-            return
-        seen_ids.add(item["id"])
-        out.append(item)
+    def try_add(fname, row_num, fid, name, section, sub, cuisines, kcal, pro, carb, fat, fib, vitc, calc, iron,
+                unit, raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False):
+        DATASET_AUDIT["total_rows"] += 1
+        err = _validate_macros(kcal, pro, carb, fat)
+        if err:
+            DATASET_AUDIT["skipped"].append({"file": fname, "row": row_num, "name": name, "reason": err})
+            return False
+        if fid in seen_ids:
+            return False
+        seen_ids.add(fid)
+        out.append(_make_food(
+            fid, name, section, sub, cuisines, kcal, pro, carb, fat, fib, vitc, calc, iron,
+            unit=unit, raw_ing=raw_ing, nonveg_flag=nonveg_flag, cat_hint=cat_hint, is_raw=is_raw, source_file=fname,
+        ))
+        DATASET_AUDIT["loaded"] += 1
+        return True
 
-    # 1. State-specific 25-column files (per serving)
+    def record_file(fname, total, loaded, skipped):
+        DATASET_AUDIT["files"].append({"file": fname, "rows": total, "loaded": loaded, "skipped": skipped})
+        print(f"[dataset] {fname}: {loaded}/{total} dishes loaded ({skipped} skipped)", flush=True)
+
+    # 1. State-specific 25-column files (already per serving)
     per_serving_files = [
         ("maharashtra_food.csv", "mh", "Maharashtra", ["Maharashtrian"]),
         ("punjab_food.csv", "pb", "Punjab", ["Punjabi", "North Indian"]),
@@ -328,28 +347,34 @@ def _load_csv_datasets():
         p = os.path.join(data_dir, fname)
         if not os.path.isfile(p):
             continue
-        for idx, r in enumerate(_read_csv_rows(p), 1):
+        rows = _read_csv_rows(p)
+        lc = 0
+        for idx, r in enumerate(rows, 1):
             name = (r.get("food") or "").strip()
             if not name:
+                DATASET_AUDIT["total_rows"] += 1
+                DATASET_AUDIT["skipped"].append({"file": fname, "row": idx, "name": "", "reason": "missing name"})
                 continue
             srv = (r.get("serving") or "1 serving").strip()
-            sg = _sf(r.get("serving_g"))
+            sg = _sf_opt(r.get("serving_g"))
             unit = f"{srv} ({int(sg)}g)" if sg and "g)" not in srv.lower() else srv
             sub = (r.get("region") or section).strip()
             cuisines = list(default_cuisines)
             if "Konkan" in sub:
                 cuisines.append("Goan")
-            add(_make_food(
-                _slug_id(prefix, r.get("id"), idx), name, section, sub, cuisines,
-                _sf(r.get("energy_kcal")), _sf(r.get("protein_g")), _sf(r.get("carbs_g")),
-                _sf(r.get("fat_g")), _sf(r.get("fibre_g")), _sf(r.get("vit_c_mg")),
-                _sf(r.get("calcium_mg")), _sf(r.get("iron_mg")),
-                unit=unit, raw_ing=r.get("ingredients_raw_g") or "",
-                nonveg_flag=int(float(r.get("contains_nonveg") or 0)),
-            ))
+            if try_add(
+                fname, idx, _slug_id(prefix, r.get("id"), idx), name, section, sub, cuisines,
+                _sf_opt(r.get("energy_kcal")), _sf_opt(r.get("protein_g")), _sf_opt(r.get("carbs_g")),
+                _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vit_c_mg")),
+                _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
+                unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)),
+            ):
+                lc += 1
+        record_file(fname, len(rows), lc, len(rows) - lc)
 
-    # 2. Indian Street Food (25-column per serving, 13 street food sub-regions)
-    p = os.path.join(data_dir, "indian_street_food.csv")
+    # 2. Indian Street Food (per serving, 13 street food sub-regions)
+    fname = "indian_street_food.csv"
+    p = os.path.join(data_dir, fname)
     if os.path.isfile(p):
         street_cuisine_map = {
             "Mumbai And Maharashtra": ["Indian Street Food", "Maharashtrian"],
@@ -361,72 +386,95 @@ def _load_csv_datasets():
             "Indo-Chinese And Fusion Carts": ["Indian Street Food", "Chinese"],
             "Northeast India": ["Indian Street Food", "Other"],
         }
-        for idx, r in enumerate(_read_csv_rows(p), 1):
+        rows = _read_csv_rows(p)
+        lc = 0
+        for idx, r in enumerate(rows, 1):
             name = (r.get("food") or "").strip()
             if not name:
+                DATASET_AUDIT["total_rows"] += 1
+                DATASET_AUDIT["skipped"].append({"file": fname, "row": idx, "name": "", "reason": "missing name"})
                 continue
             sub = (r.get("region") or "Indian Street Food").strip()
             section = "Rajasthan & Madhya Pradesh" if sub == "Rajasthan And Madhya Pradesh" else "Indian Street Food"
             cuisines = street_cuisine_map.get(sub, ["Indian Street Food"])
             srv = (r.get("serving") or "1 serving").strip()
-            sg = _sf(r.get("serving_g"))
+            sg = _sf_opt(r.get("serving_g"))
             unit = f"{srv} ({int(sg)}g)" if sg and "g)" not in srv.lower() else srv
-            add(_make_food(
-                _slug_id("st", r.get("id"), idx), name, section, sub, cuisines,
-                _sf(r.get("energy_kcal")), _sf(r.get("protein_g")), _sf(r.get("carbs_g")),
-                _sf(r.get("fat_g")), _sf(r.get("fibre_g")), _sf(r.get("vit_c_mg")),
-                _sf(r.get("calcium_mg")), _sf(r.get("iron_mg")),
-                unit=unit, raw_ing=r.get("ingredients_raw_g") or "",
-                nonveg_flag=int(float(r.get("contains_nonveg") or 0)),
-            ))
+            if try_add(
+                fname, idx, _slug_id("st", r.get("id"), idx), name, section, sub, cuisines,
+                _sf_opt(r.get("energy_kcal")), _sf_opt(r.get("protein_g")), _sf_opt(r.get("carbs_g")),
+                _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vit_c_mg")),
+                _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
+                unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)),
+            ):
+                lc += 1
+        record_file(fname, len(rows), lc, len(rows) - lc)
 
-    # 3. South India states CSV (Tamil Nadu, Kerala, Karnataka, Andhra Pradesh, Telangana)
-    p = os.path.join(data_dir, "south_india_states.csv")
+    # 3. South India states CSV (per serving)
+    fname = "south_india_states.csv"
+    p = os.path.join(data_dir, fname)
     if os.path.isfile(p):
-        for idx, r in enumerate(_read_csv_rows(p), 1):
+        rows = _read_csv_rows(p)
+        lc = 0
+        for idx, r in enumerate(rows, 1):
             name = (r.get("food_item") or "").strip()
             if not name:
+                DATASET_AUDIT["total_rows"] += 1
+                DATASET_AUDIT["skipped"].append({"file": fname, "row": idx, "name": "", "reason": "missing name"})
                 continue
             st = (r.get("state") or "South India").strip()
             mg = (r.get("meal_group") or "").strip()
             cuisines = ["South Indian"] + (["Hyderabadi"] if st == "Telangana" else [])
-            add(_make_food(
-                f"si_{idx}", name, st, mg or st, cuisines,
-                _sf(r.get("energy_kcal")), _sf(r.get("protein_g")), _sf(r.get("carbs_g")),
-                _sf(r.get("fat_g")), _sf(r.get("fibre_g")), _sf(r.get("vitamin_c_mg")),
-                _sf(r.get("calcium_mg")), _sf(r.get("iron_mg")),
-                unit="1 serving", cat_hint=mg,
-            ))
+            if try_add(
+                fname, idx, f"si_{idx}", name, st, mg or st, cuisines,
+                _sf_opt(r.get("energy_kcal")), _sf_opt(r.get("protein_g")), _sf_opt(r.get("carbs_g")),
+                _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vitamin_c_mg")),
+                _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
+                "1 serving", cat_hint=mg,
+            ):
+                lc += 1
+        record_file(fname, len(rows), lc, len(rows) - lc)
 
-    # 4. Indian & Chinese home cooking (per 100 g across all regions)
-    p = os.path.join(data_dir, "indian_chinese_home_100g.csv")
+    # 4. Indian & Chinese home cooking (per 100 g basis)
+    fname = "indian_chinese_home_100g.csv"
+    p = os.path.join(data_dir, fname)
     if os.path.isfile(p):
         home_map = {
             "Pan-India Everyday Staples and Basics": ("Pan-India Everyday Staples", ["North Indian", "Maharashtrian", "South Indian", "Other"]),
             "North India": ("North India Home Food", ["North Indian", "Punjabi", "Rajasthani"]),
             "South India": ("South India Home Classics", ["South Indian"]),
-            "West and Central India": ("West & Central India", ["Maharashtrian", "Gujarati", "Rajasthani", "Goan"]),
             "East India": ("East India (Bengal, Bihar & Odisha)", ["Bengali"]),
             "North-East India": ("North-East India", ["Other"]),
             "Chinese Home Cooking": ("Chinese & Indo-Chinese", ["Chinese"]),
             "Indo-Chinese Home Favourites": ("Chinese & Indo-Chinese", ["Chinese"]),
         }
-        for idx, r in enumerate(_read_csv_rows(p), 1):
+        rows = _read_csv_rows(p)
+        lc = 0
+        for idx, r in enumerate(rows, 1):
             name = (r.get("food_item") or "").strip()
             if not name:
+                DATASET_AUDIT["total_rows"] += 1
+                DATASET_AUDIT["skipped"].append({"file": fname, "row": idx, "name": "", "reason": "missing name"})
                 continue
             reg = (r.get("region") or "").strip()
-            section, cuisines = home_map.get(reg, ("Pan-India Everyday Staples", ["Other"]))
-            add(_make_food(
-                f"in_{idx}", name, section, reg, cuisines,
-                _sf(r.get("energy_kcal")), _sf(r.get("protein_g")), _sf(r.get("carbs_g")),
-                _sf(r.get("fat_g")), _sf(r.get("fibre_g")), _sf(r.get("vitamin_c_mg")),
-                _sf(r.get("calcium_mg")), _sf(r.get("iron_mg")),
-                unit="100 g",
-            ))
+            if reg == "West and Central India":
+                section = "West & Central India"
+                cuisines = _west_central_cuisines(name)
+            else:
+                section, cuisines = home_map.get(reg, ("Pan-India Everyday Staples", ["Other"]))
+            if try_add(
+                fname, idx, f"in_{idx}", name, section, reg, cuisines,
+                _sf_opt(r.get("energy_kcal")), _sf_opt(r.get("protein_g")), _sf_opt(r.get("carbs_g")),
+                _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vitamin_c_mg")),
+                _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
+                "100 g",
+            ):
+                lc += 1
+        record_file(fname, len(rows), lc, len(rows) - lc)
 
-    # 5. Goa comprehensive dataset (per serving with per-100g fallback)
-    p = os.path.join(data_dir, "goa_food.csv")
+    # 5. Goa comprehensive dataset (strictly using *_per_serving matching typical_serving/serving_g; fallback to 100g only if labeled 100g)
+    fname = "goa_food.csv"
+    p = os.path.join(data_dir, fname)
     if os.path.isfile(p):
         raw_cats = {
             "Cereals, Millets & Flours", "Pulses & Legumes", "Vegetables", "Leafy Greens",
@@ -438,60 +486,64 @@ def _load_csv_datasets():
             "Goan Fish & Seafood Dishes (cooked, per 100 g as eaten)",
             "Goan Meat, Poultry & Egg Dishes (cooked, per 100 g as eaten)",
         }
-        for idx, r in enumerate(_read_csv_rows(p), 1):
+        rows = _read_csv_rows(p)
+        lc = 0
+        for idx, r in enumerate(rows, 1):
             name = (r.get("food") or "").strip()
             if not name:
+                DATASET_AUDIT["total_rows"] += 1
+                DATASET_AUDIT["skipped"].append({"file": fname, "row": idx, "name": "", "reason": "missing name"})
                 continue
             cat = (r.get("category") or "").strip()
-            srv = (r.get("typical_serving") or "100 g").strip()
-            sg = _sf(r.get("serving_g"))
-            unit = f"{srv} ({int(sg)}g)" if sg and "g" not in srv.lower() else srv
-            kcal = _sf(r.get("kcal_per_serving")) or _sf(r.get("kcal_per_100g"))
-            pro = _sf(r.get("protein_g_per_serving")) or _sf(r.get("protein_g_per_100g"))
-            carb = _sf(r.get("carbs_g_per_serving")) or _sf(r.get("carbs_g_per_100g"))
-            fat = _sf(r.get("fat_g_per_serving")) or _sf(r.get("fat_g_per_100g"))
-            fib = _sf(r.get("fibre_g_per_serving")) or _sf(r.get("fibre_g_per_100g"))
-            vitc = _sf(r.get("vitC_mg_per_serving")) or _sf(r.get("vitC_mg_per_100g"))
-            calc = _sf(r.get("calcium_mg_per_serving")) or _sf(r.get("calcium_mg_per_100g"))
-            iron = _sf(r.get("iron_mg_per_serving")) or _sf(r.get("iron_mg_per_100g"))
-            add(_make_food(
-                _slug_id("go", r.get("id"), idx), name, "Goa", cat or "Goa", ["Goan"],
+            srv = (r.get("typical_serving") or "").strip()
+            sg = _sf_opt(r.get("serving_g"))
+            has_srv = _sf_opt(r.get("kcal_per_serving")) is not None
+            if has_srv:
+                unit = f"{srv} ({int(sg)}g)" if (srv and sg and "g" not in srv.lower()) else (srv or f"{int(sg)} g" if sg else "1 serving")
+                kcal = _sf_opt(r.get("kcal_per_serving"))
+                pro = _sf_opt(r.get("protein_g_per_serving"))
+                carb = _sf_opt(r.get("carbs_g_per_serving"))
+                fat = _sf_opt(r.get("fat_g_per_serving"))
+                fib = _sf_opt(r.get("fibre_g_per_serving"))
+                vitc = _sf_opt(r.get("vitC_mg_per_serving"))
+                calc = _sf_opt(r.get("calcium_mg_per_serving"))
+                iron = _sf_opt(r.get("iron_mg_per_serving"))
+            else:
+                unit = "100 g"
+                kcal = _sf_opt(r.get("kcal_per_100g"))
+                pro = _sf_opt(r.get("protein_g_per_100g"))
+                carb = _sf_opt(r.get("carbs_g_per_100g"))
+                fat = _sf_opt(r.get("fat_g_per_100g"))
+                fib = _sf_opt(r.get("fibre_g_per_100g"))
+                vitc = _sf_opt(r.get("vitC_mg_per_100g"))
+                calc = _sf_opt(r.get("calcium_mg_per_100g"))
+                iron = _sf_opt(r.get("iron_mg_per_100g"))
+            if try_add(
+                fname, idx, _slug_id("go", r.get("id"), idx), name, "Goa", cat or "Goa", ["Goan"],
                 kcal, pro, carb, fat, fib, vitc, calc, iron,
-                unit=unit, nonveg_flag=1 if cat in nonveg_cats else 0, cat_hint=cat,
-                is_raw=cat in raw_cats,
-            ))
+                unit, nonveg_flag=1 if cat in nonveg_cats else 0, cat_hint=cat, is_raw=cat in raw_cats,
+            ):
+                lc += 1
+        record_file(fname, len(rows), lc, len(rows) - lc)
 
+    print(f"[dataset] TOTAL: {DATASET_AUDIT['loaded']}/{DATASET_AUDIT['total_rows']} dishes loaded ({len(DATASET_AUDIT['skipped'])} skipped)", flush=True)
     return out
 
 
-def _build():
-    out = []
-    for r in _ROWS:
-        f = dict(zip(["id", "name", "cuisines", "meals", "diet", "jain", "kcal", "protein", "carbs", "fats",
-                      "fiber", "vitc", "calcium", "iron", "price", "unit", "allergens", "cook"], r))
-        f["cuisines"] = f["cuisines"].split(",")
-        f["meals"] = f["meals"].split(",")
-        f["allergens"] = [a for a in f["allergens"].split(",") if a]
-        f["component"] = f["id"] in COMPONENTS
-        f["raw"] = False
-        sec, sub = _BASE_STATE_SECTION.get(f["id"], ("Pan-India Everyday Staples", "Common"))
-        f["state_section"] = sec
-        f["sub_region"] = sub
-        f["emoji"] = "\U0001F35B" if f["diet"] != "nonveg" else "\U0001F357"
-        out.append(f)
-    out.extend(_load_csv_datasets())
-    return out
-
-
-FOODS = _build()
+FOODS = _load_csv_datasets()
 prepare_food_index(FOODS)
 FOODS_BY_ID = {f["id"]: f for f in FOODS}
+for _alias, _target in LEGACY_ALIAS_IDS.items():
+    if _target in FOODS_BY_ID and _alias not in FOODS_BY_ID:
+        FOODS_BY_ID[_alias] = FOODS_BY_ID[_target]
 
 
 def localized_name(food, lang="en"):
     if lang in ("hi", "mr", "gu"):
         return food.get(f"name_{lang}") or food["name"]
     return food["name"]
+
+
 FOODS_BY_SECTION = {}
 for _f in FOODS:
     FOODS_BY_SECTION.setdefault(_f["state_section"], []).append(_f)
@@ -509,8 +561,12 @@ for _sec_name, _items in FOODS_BY_SECTION.items():
     if _sec_name not in STATE_SECTION_ORDER:
         STATE_SECTIONS.append({"name": _sec_name, "count": len(_items), "sub_regions": []})
 
-POPULAR = ["dal_rice", "dal_khichdi", "rajma_rice", "chole_rice", "veg_pulao",
-           "misal_pav", "idli_sambar", "dhokla", "poha", "masala_dosa", "chicken_biryani", "fried_rice"]
+POPULAR = [
+    i for i in (
+        "pb_pb_068", "mh_mh_014", "pb_pb_065", "pb_pb_066", "pb_pb_050",
+        "st_mu_013", "hy_tg_012", "gj_gj_018", "mh_mh_098", "st_si_007", "hy_dw_001", "st_ic_006",
+    ) if i in FOODS_BY_ID
+]
 
 
 def diet_ok(food, pref):
@@ -550,7 +606,7 @@ def _fnum(val, default):
 
 
 def targets(profile):
-    """Daily targets via Mifflin-St Jeor + activity + goal/target_weight + diet + health concerns."""
+    """Daily targets via Mifflin-St Jeor + activity factor + goal/target_weight + protein g/kg."""
     p = profile or {}
     age = _fnum(p.get("age"), 25.0)
     height = _fnum(p.get("height"), 168.0)
@@ -568,7 +624,7 @@ def targets(profile):
     }.get(p.get("activity"), 1.375)
     tdee = bmr * factor
 
-    goal = p.get("goal")
+    goal = p.get("goal") or "Maintain Health"
     tw = _fnum(p.get("target_weight"), 0.0)
     adj = {"Weight Loss": -400.0, "Weight Gain": 350.0, "Muscle Gain": 250.0, "Build Muscle": 250.0}.get(goal, 0.0)
     if goal == "Weight Loss" and tw and weight - tw >= 5.0:
@@ -576,39 +632,38 @@ def targets(profile):
     elif goal == "Weight Gain" and tw and tw - weight >= 5.0:
         adj = 450.0
 
-    kcal = max(1200, round((tdee + adj) / 10.0) * 10)
+    kcal = max(1200.0, tdee + adj)
 
-    # Macro shares tailored to goal, diet, and health concerns
+    # Protein g/kg based on goal and activity level
+    act_boost = {"Sedentary": 0.0, "Lightly Active": 0.1, "Moderately Active": 0.2, "Very Active": 0.3, "Athlete": 0.4}.get(p.get("activity"), 0.1)
+    base_pkg = {"Muscle Gain": 1.6, "Build Muscle": 1.6, "Weight Loss": 1.4, "Weight Gain": 1.3}.get(goal, 1.0)
+    protein = min(kcal * 0.35 / 4.0, weight * (base_pkg + act_boost))
+
     notes = (p.get("notes") or "").lower()
     diet = p.get("diet") or "Vegetarian"
-    if goal in ("Muscle Gain", "Build Muscle"):
-        p_share, c_share, f_share = 0.28, 0.46, 0.26
-    elif goal == "Weight Loss":
-        p_share, c_share, f_share = 0.26, 0.44, 0.30
-    elif goal == "Weight Gain":
-        p_share, c_share, f_share = 0.22, 0.50, 0.28
-    elif "diab" in notes or "sugar" in notes or "pcos" in notes:
-        p_share, c_share, f_share = 0.25, 0.40, 0.35
-    else:
-        p_share, c_share, f_share = 0.24, 0.48, 0.28
+    rem_kcal = max(0.0, kcal - protein * 4.0)
+    carb_share_of_rem = 0.56 if (goal == "Weight Loss" or "diab" in notes or "sugar" in notes or "pcos" in notes) else (0.64 if goal == "Weight Gain" else 0.60)
+    carbs = rem_kcal * carb_share_of_rem / 4.0
+    fats = rem_kcal * (1.0 - carb_share_of_rem) / 9.0
 
-    water = round(max(1.8, weight * 0.035), 1)
+    water = weight * 0.035
+    if water < 1.8:
+        water = 1.8
     if "kidney" in notes or "constip" in notes or goal == "Better Digestion":
-        fiber = max(30.0, round(kcal / 1000.0 * 15.0, 1))
+        fiber = max(30.0, kcal / 1000.0 * 15.0)
     else:
-        fiber = max(25.0, round(kcal / 1000.0 * 14.0, 1))
+        fiber = max(25.0, kcal / 1000.0 * 14.0)
     vitc = {"Male": 90.0, "Female": 75.0}.get(gender, 80.0)
     calcium = 1200.0 if age >= 51 else 1000.0
     iron = 8.0 if (gender == "Male" or (gender == "Female" and age >= 51)) else (18.0 if gender == "Female" else 13.0)
     if diet in ("Vegan", "Vegetarian", "Jain"):
-        # Plant-based non-heme iron has lower bioavailability
-        iron = round(iron * 1.15, 1)
+        iron *= 1.15
 
     return {
-        "kcal": float(kcal),
-        "protein": round(kcal * p_share / 4.0, 1),
-        "carbs": round(kcal * c_share / 4.0, 1),
-        "fats": round(kcal * f_share / 9.0, 1),
+        "kcal": kcal,
+        "protein": protein,
+        "carbs": carbs,
+        "fats": fats,
         "fiber": fiber,
         "vitc": vitc,
         "calcium": calcium,
@@ -624,9 +679,247 @@ def totals(items):
         f = FOODS_BY_ID[it["id"]]
         q = float(it["qty"])
         for k in NUT:
-            tot[k] += f[k] * q
+            val = f.get(k)
+            if val is not None:
+                tot[k] += float(val) * q
         names.append(f["name"] if q == 1 else "%s x%g" % (f["name"], q))
     return tot, names
+
+
+def _relevant_for_gap(food, primary, pending):
+    """Hard relevance threshold per pending primary nutrient; rejects low-density filler foods."""
+    val = food.get(primary)
+    kcal = food.get("kcal") or 0.0
+    if val is None or val <= 0.0 or kcal <= 0.0:
+        return False
+    p_rem = max(pending.get(primary, 0.0), 1e-6)
+    k_rem = pending.get("kcal", 0.0)
+    dens = val * 100.0 / kcal  # nutrient per 100 kcal
+
+    if primary == "protein":
+        # Must provide substantial density (>= 5.5g/100kcal so fried snacks like Vada Pav/Samosa fail)
+        # AND either >= 15% of pending protein per serving OR high protein density (>= 8g/100kcal)
+        if dens < 5.5 or val < 3.0:
+            return False
+        if not (val >= 0.15 * p_rem or dens >= 8.0):
+            return False
+        # Avoid large calorie bombs when remaining calories/protein are modest
+        if k_rem < 300.0 and kcal > max(260.0, k_rem * 1.3):
+            return False
+        if p_rem <= 10.0 and kcal > max(240.0, k_rem * 1.25):
+            return False
+        return True
+
+    if primary == "carbs":
+        carb_kcal_share = (val * 4.0) / kcal
+        return (val >= max(8.0, 0.15 * p_rem) or dens >= 14.0) and carb_kcal_share >= 0.45
+
+    if primary == "fats":
+        return (val >= max(3.0, 0.15 * p_rem) or dens >= 5.0) and val >= 3.0
+
+    if primary == "fiber":
+        return (val >= max(2.5, 0.15 * p_rem) or dens >= 2.2) and val >= 2.0
+
+    if primary == "kcal":
+        return kcal >= min(100.0, 0.15 * k_rem) and kcal <= max(220.0, k_rem * 1.15)
+
+    return val >= 0.15 * p_rem
+
+
+def _pick_rec_qty(food, primary, pending):
+    """Choose practical serving count (0.5..4) to cover pending[primary] without blowing calorie budget."""
+    val = food.get(primary) or 0.0
+    kcal = food.get("kcal") or 1.0
+    p_rem = max(pending.get(primary, 0.0), 0.1)
+    k_rem = pending.get("kcal", 0.0)
+    if val <= 0:
+        return 1.0
+    ideal = p_rem / val
+    # Round to nearest 0.5 step clamped to [0.5, 4.0]
+    best = 1.0
+    best_err = 1e9
+    for q in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0):
+        if k_rem >= 80.0 and q * kcal > max(k_rem * 1.2, kcal):
+            continue
+        cov_diff = abs(p_rem - val * q)
+        if cov_diff < best_err:
+            best_err = cov_diff
+            best = q
+    if ideal < 0.75 and val * 0.5 >= p_rem * 0.6:
+        best = 0.5
+    return best
+
+
+def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, fav_ids=None, lang="en", food_img_fn=None):
+    """Always recompute pending nutrition fresh, find primary/secondary gaps, and score dataset dishes."""
+    tg = targets(profile)
+    pending = {k: max(0.0, tg[k] - float(consumed.get(k, 0.0))) for k in NUT}
+    pend_pct = {k: (pending[k] / tg[k] if tg.get(k, 0.0) > 0.0 else 0.0) for k in CORE_TRACKED}
+
+    goal_completed = all(pend_pct[k] <= 0.05 for k in CORE_TRACKED)
+    active_gaps = sorted([k for k in CORE_TRACKED if pend_pct[k] > 0.05], key=lambda k: -pend_pct[k])
+    primary = active_gaps[0] if active_gaps else max(CORE_TRACKED, key=lambda k: pend_pct[k])
+    secondary = active_gaps[1:] if len(active_gaps) > 1 else []
+
+    if goal_completed:
+        return {
+            "goal_completed": True,
+            "targets": tg,
+            "consumed": dict(consumed),
+            "pending": pending,
+            "pend_pct": pend_pct,
+            "primary": primary,
+            "secondary": secondary,
+            "foods": [],
+            "combos": [],
+            "note": "Today's goal completed! All core nutrients are within 5% of your daily target.",
+        }
+
+    diet = (prefs or {}).get("meal_type") or profile.get("diet")
+    max_cook = COOK_TIME.get((prefs or {}).get("cooking_time"), 999)
+    if (prefs or {}).get("food_pref") == "Quick & Easy Meals":
+        max_cook = min(max_cook, 20)
+    lo, hi = BUDGETS.get(budget or "", (None, 0, 10 ** 6))[1:]
+    cui_names = set(REC_CUISINES.get(cuisine_group or "", []))
+
+    # Strictly follow diet preference, allergies, cooked/edible status, and primary relevance threshold
+    rel_pool = [
+        f for f in FOODS
+        if not f["component"] and not f.get("raw")
+        and diet_ok(f, diet) and allergy_ok(f, profile.get("allergies"))
+        and _relevant_for_gap(f, primary, pending)
+    ]
+
+    note = ""
+    cui_matches = [f for f in rel_pool if not cui_names or (set(f["cuisines"]) & cui_names)]
+    cui_cook = [f for f in cui_matches if f["cook"] <= max_cook]
+    cui_budget = [f for f in cui_cook if lo <= f["price"] <= hi]
+
+    if len(cui_budget) >= 5:
+        pool = cui_budget
+    elif len(cui_cook) >= 5:
+        pool = cui_cook
+        note = "Expanded price range to find high-%s matches in your cuisine." % LABEL[primary].lower()
+    elif len(cui_matches) >= 5:
+        pool = cui_matches
+        note = "Showing %s-rich dishes in %s across cooking times." % (LABEL[primary].lower(), cuisine_group or "your cuisine")
+    else:
+        # Keep cuisine matches ranked ahead, then add top relevant dishes from dataset up to 8
+        pool = cui_matches + [f for f in rel_pool if f not in cui_matches]
+        if cuisine_group:
+            note = "Few high-%s dishes found in %s alone, showing top matches across Indian dishes." % (LABEL[primary].lower(), cuisine_group)
+
+    p_rem = max(pending[primary], 1e-6)
+    k_rem = max(pending["kcal"], 50.0)
+    c_rem = max(pending["carbs"], 10.0)
+    f_rem = max(pending["fats"], 10.0)
+    tight_kcal = pending["kcal"] < tg["kcal"] * 0.25 or pending["kcal"] < 300.0
+    dens_cap = {"protein": 14.0, "carbs": 22.0, "fats": 10.0, "fiber": 6.0, "kcal": 100.0}.get(primary, 15.0)
+
+    scored = []
+    for f in pool:
+        val = f[primary]
+        kcal = max(f["kcal"], 1.0)
+        cov = min(1.0, val / p_rem)
+        dens = min(1.0, (val * 100.0 / kcal) / dens_cap) if primary != "kcal" else max(0.0, 1.0 - abs(kcal - min(k_rem, 450.0)) / 450.0)
+        sec_scores = [min(1.0, (f.get(s) or 0.0) / max(pending[s], 1e-6)) for s in secondary if pending[s] > 0]
+        sec_bonus = (0.18 * sum(sec_scores) / len(sec_scores)) if sec_scores else 0.0
+
+        pen = 0.0
+        if f["kcal"] > k_rem:
+            pen += 0.50 * min(2.0, (f["kcal"] - k_rem) / max(k_rem, 120.0))
+        if primary != "carbs" and f["carbs"] > c_rem:
+            pen += 0.20 * min(2.0, (f["carbs"] - c_rem) / max(c_rem, 25.0))
+        if primary != "fats" and f["fats"] > f_rem:
+            pen += 0.20 * min(2.0, (f["fats"] - f_rem) / max(f_rem, 15.0))
+
+        w_cov, w_dens = (0.35, 0.55) if tight_kcal else (0.50, 0.40)
+        cui_bonus = 0.14 if (cui_names and (set(f["cuisines"]) & cui_names)) else 0.0
+        score = w_cov * cov + w_dens * dens + sec_bonus + cui_bonus - pen
+        scored.append((score, f))
+
+    scored.sort(key=lambda x: (-x[0], -x[1][primary]))
+
+    # Deduplicate identical dish names across regional CSVs
+    fav_set = set(fav_ids or ())
+    top_foods = []
+    seen_names = set()
+    for sc, f in scored:
+        key = f["name"].lower().strip()
+        if key in seen_names:
+            continue
+        seen_names.add(key)
+        rec_qty = _pick_rec_qty(f, primary, pending)
+        one_pct = min(100.0, (f[primary] / p_rem) * 100.0)
+        rec_pct = min(100.0, ((f[primary] * rec_qty) / p_rem) * 100.0)
+        disp_name = localized_name(f, lang)
+        dto = {
+            "id": f["id"],
+            "name": disp_name,
+            "name_en": f["name"],
+            "kcal": round(f["kcal"], 1),
+            "protein": round(f["protein"], 1),
+            "carbs": round(f["carbs"], 1),
+            "fats": round(f["fats"], 1),
+            "fiber": round(f["fiber"], 1) if f.get("fiber") is not None else None,
+            "price": f["price"],
+            "unit": f["unit"],
+            "state_section": f["state_section"],
+            "emoji": f["emoji"],
+            "img": food_img_fn(f["id"]) if food_img_fn else "",
+            "fav": f["id"] in fav_set,
+            "score": round(sc, 3),
+            "rec_qty": rec_qty,
+            "one_serving_pct": round(one_pct, 1),
+            "rec_qty_pct": round(rec_pct, 1),
+            "primary_unit": UNIT[primary],
+            "primary_label": LABEL[primary],
+        }
+        top_foods.append(dto)
+        if len(top_foods) >= 8:
+            break
+
+    # 2-3 dish combination builder when top single dish covers < 85% of primary gap
+    combos = []
+    if top_foods and top_foods[0]["one_serving_pct"] < 85.0 and len(scored) >= 2:
+        chosen = []
+        used_names = set()
+        rem_primary = p_rem
+        rem_cal = k_rem
+        for _, f in scored:
+            kn = f["name"].lower().strip()
+            if kn in used_names:
+                continue
+            if chosen and rem_cal - f["kcal"] < -max(120.0, k_rem * 0.25):
+                continue
+            chosen.append(f)
+            used_names.add(kn)
+            rem_primary -= f[primary]
+            rem_cal -= f["kcal"]
+            if len(chosen) == 3 or rem_primary <= 0.1 * p_rem:
+                break
+        if len(chosen) >= 2:
+            cov_p = sum(x[primary] for x in chosen)
+            combos.append({
+                "items": [{"id": x["id"], "name": localized_name(x, lang), "unit": x["unit"], "kcal": round(x["kcal"], 1),
+                           "protein": round(x["protein"], 1), "qty": 1} for x in chosen],
+                "total_kcal": round(sum(x["kcal"] for x in chosen), 1),
+                "total_primary": round(cov_p, 1),
+                "covers_pct": round(min(100.0, cov_p / p_rem * 100.0), 1),
+            })
+
+    return {
+        "goal_completed": False,
+        "targets": tg,
+        "consumed": dict(consumed),
+        "pending": pending,
+        "pend_pct": pend_pct,
+        "primary": primary,
+        "secondary": secondary,
+        "foods": top_foods,
+        "combos": combos,
+        "note": note,
+    }
 
 
 JUNK = {  # remedy tips (general wellness guidance, not medical advice)

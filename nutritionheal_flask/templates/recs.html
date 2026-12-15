@@ -10,14 +10,14 @@
       <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">&#127860;</span>
       <h1 style="margin:0">{{ t('recommended') }}</h1>
     </div>
-    <p class="mut" style="margin-top:.3rem">Delicious options to cover your remaining nutrition gap.</p>
+    <p class="mut" style="margin-top:.3rem">Dishes chosen specifically from dataset nutrition to cover your remaining daily nutrients.</p>
   </div>
 
-  <div class="card gap-pill-row mt" style="padding:.85rem 1.2rem">
-    <b>&#127919; Nutrition Gap to Cover</b>
+  <div class="card gap-pill-row mt" id="pendBar" style="padding:.85rem 1.2rem">
+    <b>&#127919; {{ t('pending_summary') }} (Focus: <span id="primLbl">{{ nd.LABEL[primary_gap] }}</span>):</b>
     {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
-    {% for r in ov.rows[:5] %}
-    <span class="gap-pill-item">{{ g_ico.get(r.key,'')|safe }} {{ 'Carbs' if r.key == 'carbs' else r.label }} <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b></span>
+    {% for r in rows %}
+    <span class="gap-pill-item" data-pkey="{{ r.key }}">{{ g_ico.get(r.key,'')|safe }} {{ 'Carbs' if r.key == 'carbs' else r.label }} <b>{{ r.gap|round(1) if r.key != 'kcal' else r.gap|round(0)|int }} {{ r.unit }}</b></span>
     {% endfor %}
   </div>
 
@@ -32,6 +32,14 @@
     </span>
   </div>
 
+  <div id="doneBox" class="card center mt hidden" style="background:#e8f7e6;border:1.5px solid #9ee59a;padding:1.3rem">
+    <h2 style="margin:0;color:#0b7a1c">&#10003; {{ t('goal_completed') }}</h2>
+    <p class="mut" style="margin:.4rem 0 0">All tracked nutrients are within 5% of your daily target.</p>
+    <a class="btn btn-p mt" href="/my-dashboard">&#128202; {{ t('my_dashboard') }} &rarr;</a>
+  </div>
+
+  <div id="comboBox" class="card mt hidden" style="background:linear-gradient(135deg,#ecfaea,#f9fff8);border:1.5px solid #bce2b8;padding:.95rem 1.15rem"></div>
+
   <div class="row between mt"><h3>&#10022; Meal Suggestions</h3><small class="mut" id="cnt"></small></div>
   <p class="mut" id="note" style="font-size:.82rem"></p>
   <div class="cards4" id="cards"></div>
@@ -43,23 +51,89 @@
 {% block scripts %}
 <script>
 const mealTime = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
+const QTY_OPTS = [0.5, 1, 1.5, 2, 2.5, 3, 4];
+
+function refreshPendingBar(r){
+  const labels = {kcal:'Calories', protein:'Protein', carbs:'Carbohydrates', fats:'Fats', fiber:'Fiber'};
+  if(r.primary && labels[r.primary]) $('#primLbl').textContent = labels[r.primary];
+  (r.pending_rows || []).forEach(row=>{
+    const el = document.querySelector(`[data-pkey="${row.key}"] b`);
+    if(el) el.textContent = `${row.key === 'kcal' ? Math.round(row.gap) : row.gap} ${row.unit}`;
+  });
+}
+
+async function addItems(items){
+  try{
+    await api('/api/meals', {meal_time: mealTime, items});
+    location = '/my-dashboard';
+  }catch(e){ toast(e.message); }
+}
+
 async function load(){
   try{
     const cuVal = $('#cu').value.replace(/^Cuisine:\s*/,'');
     const r = await api('/api/recommendations?cuisine='+encodeURIComponent(cuVal)+'&budget='+$('#bu').value);
-    $('#cnt').textContent = r.foods.length+' Options Found'; $('#note').textContent = r.note || 'General wellness guidance, not medical advice. Tap any dish card to log it.';
-    $('#cards').innerHTML = r.foods.map(f=>`<div class="card meal" data-id="${f.id}" style="cursor:pointer"><div class="ph">${foodPhoto(f.id, f.emoji, f.img)}
-      <button type="button" class="heart ${f.fav?'on':''}" data-id="${f.id}" aria-label="Favourite">${f.fav?'&#9829;':'&#9825;'}</button></div>
-      <div class="in"><b>${esc(f.name)}</b><br><small class="mut">&#128293; &asymp; ${f.kcal} kcal &nbsp;|&nbsp; &#128170; &asymp; ${f.protein} g protein</small>
-      <div class="mt"><span class="pill">&#129689; &#8377;${f.price}</span> <small class="mut">${esc(f.unit)}</small></div></div></div>`).join('') || '<p class="mut">No meals found. Try another cuisine or budget.</p>';
-    $$('.heart').forEach(h=>h.onclick=async(ev)=>{ ev.stopPropagation(); try{ const x = await api('/api/favorites',{food_id:h.dataset.id});
-      h.classList.toggle('on',x.fav); h.innerHTML = x.fav?'&#9829;':'&#9825;'; }catch(e){ toast(e.message); } });
-    $$('.meal').forEach(c=>c.onclick=async()=>{
-      try{ await api('/api/meals', {meal_time: mealTime, items:[{id:c.dataset.id, qty:1}]}); location='/my-dashboard'; }
-      catch(e){ toast(e.message); }
+    refreshPendingBar(r);
+    $('#doneBox').classList.toggle('hidden', !r.goal_completed);
+    $('#comboBox').classList.toggle('hidden', r.goal_completed || !(r.combos && r.combos.length));
+    $('#cards').innerHTML = '';
+    if(r.goal_completed){
+      $('#cnt').textContent = '0 Options Needed';
+      $('#note').textContent = r.note || '';
+      return;
+    }
+
+    if(r.combos && r.combos.length){
+      const c = r.combos[0];
+      const names = c.items.map(it=>`${esc(it.name)} (${esc(it.unit)})`).join(' + ');
+      $('#comboBox').innerHTML = `<div class="row wrapf between" style="gap:.8rem">
+        <div>
+          <b>&#129367; Suggested Combination (${c.covers_pct}% of pending ${esc(r.primary)})</b><br>
+          <small class="mut">${names} &bull; Total ${Math.round(c.total_kcal)} kcal</small>
+        </div>
+        <button type="button" class="btn btn-p btn-sm" id="addComboBtn">+ Add Combo to Meal Log</button>
+      </div>`;
+      $('#addComboBtn').onclick = ()=>busy($('#addComboBtn'), ()=>addItems(c.items.map(it=>({id:it.id, qty:it.qty}))));
+    }
+
+    $('#cnt').textContent = r.foods.length + ' Options Found';
+    $('#note').textContent = r.note || 'Numbers per serving come directly from your NutritionHeal CSV dataset.';
+    $('#cards').innerHTML = r.foods.map(f=>{
+      const qOpts = QTY_OPTS.map(q=>`<option value="${q}" ${Number(f.rec_qty)===q?'selected':''}>${q}x</option>`).join('');
+      const covTxt = `${f.rec_qty} serving${f.rec_qty===1?'':'s'} cover ${f.rec_qty_pct}% of your pending ${f.primary_label.toLowerCase()} (1x = ${f.one_serving_pct}%)`;
+      const fibTxt = (f.fiber !== null && f.fiber !== undefined) ? ` &bull; Fib ${f.fiber}g` : '';
+      return `<div class="card meal" data-id="${esc(f.id)}">
+        <div class="ph">${foodPhoto(f.id, f.emoji, f.img)}
+          <button type="button" class="heart ${f.fav?'on':''}" data-id="${esc(f.id)}" aria-label="Favourite">${f.fav?'&#9829;':'&#9825;'}</button>
+        </div>
+        <div class="in">
+          <b>${esc(f.name)}</b><br>
+          <small class="mut">${esc(f.unit)} &bull; ${esc(f.state_section)}</small><br>
+          <small class="mut">&#128293; ${f.kcal} kcal &bull; P ${f.protein}g &bull; C ${f.carbs}g &bull; F ${f.fats}g${fibTxt}</small>
+          <div style="margin:.4rem 0;padding:.35rem .5rem;border-radius:8px;background:#eef9ec;color:#0b7a1c;font-size:.78rem;font-weight:700">${esc(covTxt)}</div>
+          <div class="row between" style="gap:.4rem;margin-top:.4rem">
+            <select class="qtySel" aria-label="Quantity" style="padding:.35rem .45rem;border-radius:10px;border:1px solid #d4ebd4;font:inherit;font-size:.82rem">${qOpts}</select>
+            <button type="button" class="btn btn-p btn-sm grow addDishBtn">+ {{ t('add_to_log') }}</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') || '<p class="mut">No dishes meet the minimum nutrient relevance threshold in this filter.</p>';
+
+    $$('.heart').forEach(h=>h.onclick=async(ev)=>{
+      ev.stopPropagation();
+      try{
+        const x = await api('/api/favorites',{food_id:h.dataset.id});
+        h.classList.toggle('on',x.fav); h.innerHTML = x.fav?'&#9829;':'&#9825;';
+      }catch(e){ toast(e.message); }
+    });
+    $$('.addDishBtn').forEach(btn=>btn.onclick=()=>{
+      const card = btn.closest('.meal');
+      const qty = parseFloat(card.querySelector('.qtySel').value) || 1;
+      busy(btn, ()=>addItems([{id: card.dataset.id, qty}]));
     });
   }catch(e){ toast(e.message); }
 }
-$('#cu').onchange = $('#bu').onchange = load; load();
+$('#cu').onchange = $('#bu').onchange = load;
+load();
 </script>
 {% endblock %}

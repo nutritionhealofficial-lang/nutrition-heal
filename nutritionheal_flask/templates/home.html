@@ -48,6 +48,17 @@
       {% endfor %}
     </div>
   </div>
+  <div class="row between wrapf" style="gap:.6rem;margin-top:.85rem;padding-top:.75rem;border-top:1px solid #e6f2e5">
+    <small class="mut"><b>{{ t('pending_summary') }}:</b> {{ nd.LABEL[s.primary_gap] }} {{ s.left[s.primary_gap] }} {{ nd.UNIT[s.primary_gap] }} &bull; Calories {{ s.left.kcal|int }} kcal</small>
+    <div class="row" style="gap:.5rem">
+      {% if s.goal_completed %}
+      <span class="pill ok" style="background:#e8f7e6;color:#0b7a1c;font-weight:700">&#10003; {{ t('goal_completed') }}</span>
+      {% else %}
+      <a class="btn btn-p btn-sm" id="fillGapBtn" href="/analysis/gap">&#127919; {{ t('fill_gap') }} &rarr;</a>
+      {% endif %}
+      <a class="btn btn-sm" href="/analysis/start">+ {{ t('log_meal') }}</a>
+    </div>
+  </div>
 </div>
 
 <div class="motto-rule">Eat &bull; Track &bull; Improve &bull; Heal</div>

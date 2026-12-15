@@ -108,7 +108,14 @@
     </svg>
   </div>
 
-  <a class="btn btn-p btn-block mt" href="/dashboard" style="margin-top:1.2rem;max-width:540px;margin-left:auto;margin-right:auto;display:flex">&#127968; {{ t('nav_home') }} &rarr;</a>
+  <div class="row mt wrapf" style="margin-top:1.2rem;max-width:560px;margin-left:auto;margin-right:auto;gap:.7rem;justify-content:center">
+    {% if s.goal_completed %}
+    <div class="pill grow center" id="goalDoneMsg" style="background:#e8f7e6;color:#0b7a1c;font-weight:800;padding:.8rem 1rem;font-size:.98rem">&#10003; {{ t('goal_completed') }}</div>
+    {% else %}
+    <a class="btn btn-p grow" id="fillGapBtn" href="/analysis/gap">&#127919; {{ t('fill_gap') }} &rarr;</a>
+    {% endif %}
+    <a class="btn grow" href="/dashboard">&#127968; {{ t('nav_home') }} &rarr;</a>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}

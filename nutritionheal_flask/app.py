@@ -90,7 +90,7 @@ def me():
         g.user = None
         if session.get("uid"):
             r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.age, p.gender, p.height, p.weight, "
-                   "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, p.onboarded "
+                   "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, p.targets_json, p.onboarded "
                    "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
             g.user = dict(r) if r else None
     return g.user
@@ -123,13 +123,22 @@ def csrf_guard():
 _STATIC_IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
 
 
+_REVERSE_ALIAS_IMG = {target: alias for alias, target in nd.LEGACY_ALIAS_IDS.items()}
+
+
 def food_img(food_id):
-    jpg = os.path.join(_STATIC_IMG, "foods", f"{food_id}.jpg")
-    if os.path.isfile(jpg):
-        return url_for("static", filename=f"img/foods/{food_id}.jpg")
-    svg = os.path.join(_STATIC_IMG, "foods", f"{food_id}.svg")
-    if os.path.isfile(svg):
-        return url_for("static", filename=f"img/foods/{food_id}.svg")
+    candidates = [food_id]
+    if food_id in nd.LEGACY_ALIAS_IDS:
+        candidates.append(nd.LEGACY_ALIAS_IDS[food_id])
+    if food_id in _REVERSE_ALIAS_IMG:
+        candidates.append(_REVERSE_ALIAS_IMG[food_id])
+    for cid in candidates:
+        jpg = os.path.join(_STATIC_IMG, "foods", f"{cid}.jpg")
+        if os.path.isfile(jpg):
+            return url_for("static", filename=f"img/foods/{cid}.jpg")
+        svg = os.path.join(_STATIC_IMG, "foods", f"{cid}.svg")
+        if os.path.isfile(svg):
+            return url_for("static", filename=f"img/foods/{cid}.svg")
     f = nd.FOODS_BY_ID.get(food_id)
     if f and f.get("cuisines"):
         return cuisine_img(f["cuisines"][0])
@@ -166,7 +175,7 @@ def headers(r):
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["X-Frame-Options"] = "DENY"
     r.headers["Referrer-Policy"] = "same-origin"
-    if request.path.startswith("/api/"):
+    if request.path.startswith("/api/") or request.path in ("/dashboard", "/my-dashboard", "/analysis/gap", "/analysis/recommendations"):
         r.headers["Cache-Control"] = "no-store"
     return r
 
@@ -211,7 +220,17 @@ def consumed(uid, day=None):
 def summary(u):
     tg, c = nd.targets(u), consumed(u["id"])
     pct = {k: min(100, round(c[k] / tg[k] * 100)) if tg[k] else 0 for k in nd.NUT}
-    left = {k: r1(max(0, tg[k] - c[k])) for k in nd.NUT}
+    left_raw = {k: max(0.0, tg[k] - c[k]) for k in nd.NUT}
+    left = {k: r1(left_raw[k]) for k in nd.NUT}
+    pend_pct = {k: round(left_raw[k] / tg[k] * 100, 1) if tg[k] else 0.0 for k in nd.CORE_TRACKED}
+    goal_completed = all((left_raw[k] / tg[k] <= 0.05) if tg[k] else True for k in nd.CORE_TRACKED)
+    active_gaps = sorted([k for k in nd.CORE_TRACKED if tg[k] and left_raw[k] / tg[k] > 0.05], key=lambda k: -(left_raw[k] / tg[k]))
+    primary_gap = active_gaps[0] if active_gaps else max(nd.CORE_TRACKED, key=lambda k: (left_raw[k] / tg[k]) if tg[k] else 0.0)
+    pending_rows = [
+        {"key": k, "label": nd.LABEL[k], "unit": nd.UNIT[k], "gap": left[k], "gap_raw": left_raw[k],
+         "pend_pct": pend_pct[k], "target": r1(tg[k]), "consumed": r1(c[k])}
+        for k in nd.CORE_TRACKED
+    ]
     rows = q("SELECT id, name, meal_time, kcal, protein, carbs, fats, fiber FROM meals "
              "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], today()))
     today_meals = [
@@ -229,7 +248,9 @@ def summary(u):
     ]
     water_cur = nd.WATER_MID_L.get(u.get("water"), 1.5)
     return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
-            "pct": pct, "left": left, "covered": pct["kcal"],
+            "pct": pct, "left": left, "left_raw": left_raw, "covered": pct["kcal"],
+            "goal_completed": goal_completed, "primary_gap": primary_gap, "active_gaps": active_gaps,
+            "pending_rows": pending_rows,
             "water_current": water_cur, "water_left": r1(max(0.0, tg["water"] - water_cur)),
             "meals_today": len(today_meals), "today_meals": today_meals}
 
@@ -253,30 +274,12 @@ def current_meal(u):
     return m
 
 
-def recommend(u, gap, group, budget, prefs):
-    diet = (prefs or {}).get("meal_type") or u["diet"]
-    max_cook = nd.COOK_TIME.get((prefs or {}).get("cooking_time"), 999)
-    if (prefs or {}).get("food_pref") == "Quick & Easy Meals":
-        max_cook = min(max_cook, 20)
-    lo, hi = nd.BUDGETS.get(budget, nd.BUDGETS["medium"])[1:]
-    names = nd.REC_CUISINES.get(group, [])
-    base = [f for f in nd.FOODS if not f["component"] and not f.get("raw") and nd.diet_ok(f, diet)
-            and nd.allergy_ok(f, u["allergies"]) and f["cook"] <= max_cook]
-    by_cuisine = [f for f in base if set(f["cuisines"]) & set(names)]
-    steps = [([f for f in by_cuisine if lo <= f["price"] <= hi], ""),
-             ([f for f in by_cuisine], "Few matches in this budget, showing other prices."),
-             ([f for f in base if lo <= f["price"] <= hi], "Few matches in this cuisine, showing others."),
-             (base, "Showing the closest matches.")]
-    note, pool = "", []
-    for cand, msg in steps:
-        if len(cand) >= 3 or cand is steps[-1][0]:
-            pool, note = cand, msg
-            break
-    gk, gp = max(gap.get("kcal", 0), 150), max(gap.get("protein", 0), 5)
-    pool = sorted(pool, key=lambda f: 0.6 * abs(f["kcal"] - gk) / gk + 0.4 * max(0, gp - f["protein"]) / gp)[:4]
+def recommend(u, gap_ignored, group, budget, prefs):
     favs = {r["food_id"] for r in q("SELECT food_id FROM favorites WHERE user_id=?", (u["id"],))}
-    return [dict(id=f["id"], name=f["name"], kcal=f["kcal"], protein=f["protein"], price=f["price"], unit=f["unit"],
-                 emoji=f["emoji"], img=food_img(f["id"]), fav=f["id"] in favs) for f in pool], note
+    lang = session.get("lang", "en")
+    res = nd.analyze_gap(u, consumed(u["id"]), cuisine_group=group, budget=budget, prefs=prefs,
+                         fav_ids=favs, lang=lang, food_img_fn=food_img)
+    return res["foods"], res["note"], res
 
 
 def _post_json(url, payload, headers=None):
@@ -693,10 +696,14 @@ def save_profile():
         if vals["goal"] == "Weight Gain" and tw <= weight:
             return jsonify(error="Target weight should be greater than your current weight for weight gain"), 400
 
+    tg_dict = nd.targets({
+        "age": age, "gender": gender, "height": height, "weight": weight, "target_weight": tw,
+        "goal": vals["goal"], "diet": vals["diet"], "activity": vals["activity"], "notes": str(d.get("notes", ""))[:300],
+    })
     run("UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
-        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, onboarded=1 WHERE user_id=?",
+        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, onboarded=1 WHERE user_id=?",
         (name, age, gender, height, weight, tw, vals["goal"], vals["diet"], vals["activity"], vals["water"],
-         str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], me()["id"]))
+         str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], json.dumps(tg_dict), me()["id"]))
     g.pop("user", None)
     return jsonify(ok=True, profile=me(), summary=summary(me()), next=url_for("dashboard"))
 
@@ -958,9 +965,6 @@ def api_dashboard_today():
 @app.get("/api/nutrition-gap")
 @login_required()
 def api_nutrition_gap():
-    m = current_meal(me())
-    if m:
-        return jsonify(meal_overview(me(), m)["gap"])
     return jsonify(summary(me())["left"])
 
 
@@ -1107,36 +1111,47 @@ def flow_overview():
 @app.get("/analysis/gap")
 @login_required()
 def flow_gap():
-    m = current_meal(me())
-    if not m:
-        return redirect(url_for("flow_log"))
-    ov = meal_overview(me(), m)
+    u = me()
+    s = summary(u)
     sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
-    return render_template("gap.html", ov=ov, groups=list(nd.REC_CUISINES),
-                           sel=sel if sel in nd.REC_CUISINES else "Indian Street Food",
+    return render_template("gap.html", s=s, rows=s["pending_rows"], primary_gap=s["primary_gap"],
+                           goal_completed=s["goal_completed"], groups=list(nd.REC_CUISINES),
+                           sel=sel if sel in nd.REC_CUISINES else "Maharashtrian",
                            budgets=nd.BUDGETS)
 
 
 @app.get("/analysis/recommendations")
 @login_required()
 def flow_recs():
-    m = current_meal(me())
-    if not m:
-        return redirect(url_for("flow_log"))
-    ov = meal_overview(me(), m)
-    return render_template("recs.html", ov=ov, groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
-                           group=request.args.get("cuisine", "Indian Street Food"),
+    u = me()
+    s = summary(u)
+    sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
+    default_grp = sel if sel in nd.REC_CUISINES else "Maharashtrian"
+    return render_template("recs.html", s=s, rows=s["pending_rows"], primary_gap=s["primary_gap"],
+                           goal_completed=s["goal_completed"], groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
+                           group=request.args.get("cuisine", default_grp),
                            budget=request.args.get("budget", "budget"))
 
 
 @app.get("/api/recommendations")
 @login_required()
 def api_recs():
-    u, m = me(), current_meal(me())
-    gap = meal_overview(u, m)["gap"] if m else {}
-    foods, note = recommend(u, gap, request.args.get("cuisine", ""), request.args.get("budget", "medium"),
-                            flow().get("prefs"))
-    return jsonify(foods=foods, note=note)
+    u = me()
+    foods, note, gap_res = recommend(u, None, request.args.get("cuisine", ""), request.args.get("budget", "medium"),
+                                     flow().get("prefs"))
+    s = summary(u)
+    return jsonify(
+        foods=foods,
+        note=note,
+        combos=gap_res["combos"],
+        primary=gap_res["primary"],
+        secondary=gap_res["secondary"],
+        goal_completed=gap_res["goal_completed"],
+        pending=s["left"],
+        pending_rows=s["pending_rows"],
+        targets=s["targets"],
+        consumed=s["consumed"],
+    )
 
 
 @app.post("/api/favorites")

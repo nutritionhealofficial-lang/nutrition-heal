@@ -28,6 +28,7 @@ _PROFILE_MIGRATIONS = (
     ("height", "REAL"),
     ("weight", "REAL"),
     ("target_weight", "REAL"),
+    ("targets_json", "TEXT"),
 )
 
 
