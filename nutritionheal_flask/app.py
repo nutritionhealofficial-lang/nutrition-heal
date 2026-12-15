@@ -20,7 +20,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import db
 import nutrition_data as nd
 import vision
-from i18n import LANGS, t as translate
+from i18n import LANGS, TEXT as I18N_TEXT, t as translate
 
 
 def _load_local_env():
@@ -752,7 +752,9 @@ def recipes():
         mapped = nd.CUISINE_TO_STATES.get(c, [])
         sec = mapped[0] if mapped and mapped[0] in valid_secs else valid_secs[0]
     pool = nd.FOODS_BY_SECTION.get(sec, [])
-    foods = [f for f in pool if not f["component"] and nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
+    lang = session.get("lang", "en")
+    foods = [dict({k: v for k, v in f.items() if k != "_idx"}, display_name=nd.localized_name(f, lang))
+             for f in pool if not f["component"] and nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
     return render_template("recipes.html", foods=foods, sections=nd.STATE_SECTIONS, active_section=sec, active="recipes")
 
 
@@ -814,13 +816,38 @@ def api_flow():
     return jsonify(ok=True)
 
 
+def _food_dto(f, u, pref_cuisine, lang):
+    return dict(
+        id=f["id"],
+        name=nd.localized_name(f, lang),
+        name_en=f["name"],
+        name_hi=f.get("name_hi", f["name"]),
+        name_mr=f.get("name_mr", f["name"]),
+        name_gu=f.get("name_gu", f["name"]),
+        kcal=round(f["kcal"]),
+        protein=round(f["protein"], 1),
+        carbs=round(f["carbs"], 1),
+        fats=round(f["fats"], 1),
+        unit=f["unit"],
+        state_section=f["state_section"],
+        sub_region=f["sub_region"],
+        cuisines=f["cuisines"],
+        preferred=bool(pref_cuisine and pref_cuisine in f["cuisines"]),
+        diet=f["diet"],
+        diet_ok=nd.diet_ok(f, u["diet"]),
+        allergy_ok=nd.allergy_ok(f, u["allergies"]),
+        emoji=f["emoji"],
+        img=food_img(f["id"]),
+    )
+
+
 @app.get("/analysis/log")
 @login_required()
 def flow_log():
     sel_cuisine = flow().get("cuisine") or ""
     mapped_secs = nd.CUISINE_TO_STATES.get(sel_cuisine, [])
     return render_template("log.html", sections=nd.STATE_SECTIONS, selected_cuisine=sel_cuisine,
-                           default_section=mapped_secs[0] if mapped_secs else "")
+                           default_section=mapped_secs[0] if mapped_secs else "", i18n_texts=I18N_TEXT)
 
 
 @app.get("/api/foods/sections")
@@ -834,18 +861,26 @@ def api_food_sections():
 @login_required()
 def api_foods():
     u = me()
-    qs = request.args.get("q", "").strip().lower()[:60]
+    qs = request.args.get("q", "").strip()[:80]
     sec = request.args.get("section", "").strip()
     sub = request.args.get("sub_region", "").strip()
-    cui = request.args.get("cuisine", "").strip()
+    explicit_cui = request.args.get("cuisine", "").strip()
+    pref_cuisine = "" if explicit_cui == "__none__" else (explicit_cui if explicit_cui and explicit_cui != "__all__" else (flow().get("cuisine") or ""))
     diet_only = request.args.get("diet_only") == "1"
     show_all = request.args.get("all") == "1"
+    want_meta = request.args.get("meta") == "1"
+    lang = (request.args.get("lang") or session.get("lang", "en")).strip()
+    if lang not in ("en", "hi", "mr", "gu"):
+        lang = "en"
+    try:
+        limit = min(150, max(1, int(request.args.get("limit", 80 if show_all else 10))))
+    except (TypeError, ValueError):
+        limit = 80 if show_all else 10
 
-    if sec and sec != "__all__":
+    # Filtering by specific state section only happens when a user explicitly selects a state tab/dropdown,
+    # NEVER solely from Step 1 cuisine selection (Step 1 cuisine only ranks matches first).
+    if sec and sec not in ("__all__", "__cuisine__"):
         pool = list(nd.FOODS_BY_SECTION.get(sec, []))
-    elif cui and cui != "__all__":
-        secs = set(nd.CUISINE_TO_STATES.get(cui, []))
-        pool = [f for f in nd.FOODS if cui in f["cuisines"] or f["state_section"] in secs]
     else:
         pool = list(nd.FOODS)
 
@@ -854,47 +889,35 @@ def api_foods():
     if diet_only:
         pool = [f for f in pool if nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
 
+    suggestions = []
     if qs:
-        matches = []
-        for f in pool:
-            nl = f["name"].lower()
-            sl = f["sub_region"].lower()
-            st = f["state_section"].lower()
-            if qs in nl or qs in sl or qs in st or any(qs in c.lower() for c in f["cuisines"]):
-                rank = 0 if nl.startswith(qs) else (1 if f" {qs}" in nl else (2 if qs in nl else 3))
-                matches.append((rank, len(nl), f))
-        matches.sort(key=lambda x: (x[0], x[1]))
-        found = [x[2] for x in matches]
-        limit = 50
-    elif show_all:
-        found = [f for f in pool if not f["component"]]
-        limit = 80
-    elif sec and sec != "__all__" or (cui and cui != "__all__"):
-        found = [f for f in pool if not f["component"]]
-        limit = 20
+        found, suggestions = nd.search_foods(pool, qs, pref_cuisine=pref_cuisine)
     else:
-        found = [nd.FOODS_BY_ID[i] for i in nd.POPULAR if i in nd.FOODS_BY_ID]
-        limit = 12
+        non_comp = [f for f in pool if not f["component"]]
+        if pref_cuisine:
+            pref_list = [f for f in non_comp if pref_cuisine in f["cuisines"]]
+            other_list = [f for f in non_comp if pref_cuisine not in f["cuisines"]]
+            if show_all:
+                # Preferred cuisine first, then the rest of the dataset immediately following under View More Options
+                pref_head = pref_list[:max(15, limit // 2)]
+                rest_need = max(10, limit - len(pref_head))
+                found = pref_head + other_list[:rest_need + 1]
+            else:
+                found = (pref_list + other_list)
+        else:
+            pop_ids = [i for i in nd.POPULAR if i in nd.FOODS_BY_ID]
+            pop_set = set(pop_ids)
+            pop_foods = [nd.FOODS_BY_ID[i] for i in pop_ids if nd.FOODS_BY_ID[i] in pool]
+            other_foods = [f for f in non_comp if f["id"] not in pop_set]
+            found = pop_foods + other_foods if pop_foods else non_comp
 
-    return jsonify([
-        dict(
-            id=f["id"],
-            name=f["name"],
-            kcal=round(f["kcal"]),
-            protein=round(f["protein"], 1),
-            carbs=round(f["carbs"], 1),
-            fats=round(f["fats"], 1),
-            unit=f["unit"],
-            state_section=f["state_section"],
-            sub_region=f["sub_region"],
-            diet=f["diet"],
-            diet_ok=nd.diet_ok(f, u["diet"]),
-            allergy_ok=nd.allergy_ok(f, u["allergies"]),
-            emoji=f["emoji"],
-            img=food_img(f["id"]),
-        )
-        for f in found[:limit]
-    ])
+    total = len(found)
+    sliced = found[:limit]
+    items_out = [_food_dto(f, u, pref_cuisine, lang) for f in sliced]
+    if want_meta:
+        sugg_out = [_food_dto(f, u, pref_cuisine, lang) for f in suggestions]
+        return jsonify(items=items_out, suggestions=sugg_out, total=total, has_more=total > limit)
+    return jsonify(items_out)
 
 
 @app.get("/api/foods/<fid>")
@@ -903,7 +926,11 @@ def api_food_detail(fid):
     f = nd.FOODS_BY_ID.get(fid)
     if not f:
         return jsonify(error="Not found"), 404
-    return jsonify(dict(f, img=food_img(fid)))
+    lang = session.get("lang", "en")
+    clean = {k: v for k, v in f.items() if k != "_idx"}
+    clean["name"] = nd.localized_name(f, lang)
+    clean["name_en"] = f["name"]
+    return jsonify(dict(clean, img=food_img(fid)))
 
 
 @app.get("/api/options/cuisines")
@@ -1023,7 +1050,13 @@ def flow_detected():
     items = flow().get("items")
     if not items:
         return redirect(url_for("flow_log"))
-    foods = [dict(nd.FOODS_BY_ID[i["id"]], qty=i["qty"]) for i in items]
+    lang = session.get("lang", "en")
+    foods = []
+    for i in items:
+        base = {k: v for k, v in nd.FOODS_BY_ID[i["id"]].items() if k != "_idx"}
+        base["qty"] = i["qty"]
+        base["name"] = nd.localized_name(base, lang)
+        foods.append(base)
     item_ids = {i["id"] for i in items}
     hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= item_ids else items[0]["id"]
     return render_template("detected.html", foods=foods, title=", ".join(f["name"] for f in foods),

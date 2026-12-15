@@ -4,6 +4,8 @@ import csv
 import os
 import re
 
+from indic_search import prepare_food_index, search_foods
+
 GENDERS = ["Male", "Female", "Other"]
 GOALS = ["Weight Loss", "Weight Gain", "Muscle Gain", "Maintain Health", "Better Digestion",
          "Manage a Health Condition"]
@@ -482,7 +484,14 @@ def _build():
 
 
 FOODS = _build()
+prepare_food_index(FOODS)
 FOODS_BY_ID = {f["id"]: f for f in FOODS}
+
+
+def localized_name(food, lang="en"):
+    if lang in ("hi", "mr", "gu"):
+        return food.get(f"name_{lang}") or food["name"]
+    return food["name"]
 FOODS_BY_SECTION = {}
 for _f in FOODS:
     FOODS_BY_SECTION.setdefault(_f["state_section"], []).append(_f)

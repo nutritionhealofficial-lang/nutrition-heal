@@ -23,8 +23,8 @@
 </div>
 
 <div class="cards4" id="cards">{% for f in foods[:60] %}
-  <div class="card meal" data-s="{{ (f.name ~ ' ' ~ f.sub_region ~ ' ' ~ f.cuisines|join(' '))|lower }}"><div class="ph"><img src="{{ food_img(f.id) }}" alt="{{ f.name }}"></div>
-    <div class="in"><b>{{ f.name }}</b><br><small class="mut">{{ f.sub_region }} &bull; {{ f.unit }}</small><br><small class="mut">{{ f.kcal|round(0)|int }} kcal &bull; {{ f.protein }}g P &bull; {{ f.carbs }}g C</small>
+  <div class="card meal" data-s="{{ (f.name ~ ' ' ~ f.sub_region ~ ' ' ~ f.cuisines|join(' '))|lower }}"><div class="ph"><img src="{{ food_img(f.id) }}" alt="{{ f.display_name or f.name }}"></div>
+    <div class="in"><b>{{ f.display_name or f.name }}</b><br><small class="mut">{{ f.sub_region }} &bull; {{ f.unit }}</small><br><small class="mut">{{ f.kcal|round(0)|int }} kcal &bull; {{ f.protein }}g P &bull; {{ f.carbs }}g C</small>
     <div class="row between mt"><span class="pill">&#8377;{{ f.price }}</span><button class="btn btn-sm" data-id="{{ f.id }}">+ Log</button></div></div></div>{% endfor %}</div>
 {% if foods|length > 60 %}
 <p class="mut center mt" id="moreNote">Showing first 60 of {{ foods|length }} dishes in {{ active_section }}. Use the search box above to find any dish.</p>

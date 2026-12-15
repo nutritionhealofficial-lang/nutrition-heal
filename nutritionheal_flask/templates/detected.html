@@ -8,9 +8,9 @@
   <div class="center">
     <div class="row" style="justify-content:center;gap:.5rem">
       <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.15rem">&#9635;</span>
-      <h1 style="margin:0">Scanned Food Detected</h1>
+      <h1 style="margin:0">{{ t('detected_title') }}</h1>
     </div>
-    <p class="mut" style="margin-top:.3rem">Please confirm the detected food and set the quantity.</p>
+    <p class="mut" style="margin-top:.3rem">{{ t('detected_sub') }}</p>
   </div>
 
   <div class="split mt">
@@ -27,12 +27,12 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0">Detected Meal</h3>
+      <h3 style="margin-top:0">{{ t('detected_meal') }}</h3>
       <div class="pill" style="font-size:1rem;width:100%;display:flex;align-items:center;gap:.55rem;padding:.5rem .85rem">
         <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem">&#127860;</span>
         <span>{{ title }}</span>
       </div>
-      <h3 class="mt">Set Quantity</h3>
+      <h3 class="mt">{{ t('set_quantity') }}</h3>
       {% for f in foods %}
       <div class="qty mt" data-id="{{ f.id }}" style="justify-content:space-between;background:#eef9ec;padding:.55rem .8rem">
         <div class="row">
