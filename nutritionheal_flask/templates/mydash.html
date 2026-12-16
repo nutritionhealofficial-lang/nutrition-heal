@@ -16,7 +16,7 @@
     <div class="row wrapf" style="justify-content:center;gap:.4rem;margin-top:.45rem">
       <span class="pill" style="font-size:.78rem">{{ user.age or 25 }} yrs &bull; {{ user.gender or 'Other' }} &bull; {{ user.height or 168 }} cm &bull; {{ user.weight or 65 }} kg</span>
       <span class="pill" style="font-size:.78rem">Goal: {{ user.goal or 'Maintain Health' }}{% if user.target_weight %} &rarr; {{ user.target_weight }} kg{% endif %}</span>
-      <span class="pill" style="font-size:.78rem">{{ user.activity or 'Lightly Active' }} &bull; {{ user.diet or 'Vegetarian' }}</span>
+      <span class="pill" style="font-size:.78rem">{{ user.activity or 'Lightly Active' }} &bull; {{ user.diet_label or 'Vegetarian' }}</span>
       <span class="pill" style="font-size:.78rem">&#128167; Water: {{ user.water or '—' }} / {{ s.targets.water }} L</span>
       {% if user.allergies and user.allergies|lower not in ('none','no','nil','na','n/a','') %}<span class="pill" style="font-size:.78rem">Allergies: {{ user.allergies }}</span>{% endif %}
       {% if user.notes %}<span class="pill" style="font-size:.78rem">Focus: {{ user.notes }}</span>{% endif %}

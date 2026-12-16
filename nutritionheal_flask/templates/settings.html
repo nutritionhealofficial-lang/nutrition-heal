@@ -39,8 +39,25 @@
     <div class="field grow" style="min-width:160px"><label>Daily Physical Activity</label>
       <select id="activity">{% for g in nd.ACTIVITY %}<option {{ 'selected' if p.activity == g }}>{{ g }}</option>{% endfor %}</select>
     </div>
-    <div class="field grow" style="min-width:160px"><label>Dietary Preference</label>
-      <select id="diet">{% for g in nd.DIETS %}<option {{ 'selected' if p.diet == g }}>{{ g }}</option>{% endfor %}</select>
+  </div>
+
+  <div class="field">
+    <label>{{ t('food_type_lbl') }}</label>
+    <div class="chips" id="dietChips" style="gap:.5rem">
+      {% set diet_ico = {'Vegetarian':'&#127807;','Non-Vegetarian':'&#127831;','Eggetarian':'&#129370;','Vegan':'&#127793;','Jain':'&#128591;'} %}
+      {% for g in nd.DIETS %}
+      <span class="chip {{ 'sel' if g in (p.diet or []) }}" data-v="{{ g }}" tabindex="0" role="checkbox" aria-checked="{{ 'true' if g in (p.diet or []) else 'false' }}">
+        <span>{{ diet_ico.get(g, '&#127807;')|safe }}</span> {{ t('diet_' + g) }}
+      </span>
+      {% endfor %}
+    </div>
+    <div class="hint hidden" id="veganNote" style="margin-top:.4rem;color:var(--g1);font-weight:600">{{ t('vegan_includes_veg') }}</div>
+    <div class="diet-conflict hidden" id="dietConflictBox">
+      <div>{{ t('diet_conflict') }}</div>
+      <label class="row" style="gap:.45rem;margin-top:.4rem;font-weight:700;cursor:pointer">
+        <input type="checkbox" id="dietConflictAck" style="width:20px;height:20px;accent-color:#b45309">
+        <span>{{ t('confirm_both') }}</span>
+      </label>
     </div>
   </div>
 
@@ -55,7 +72,9 @@
 
   <div class="field"><label>Specific Health Concerns or Notes (optional)</label><textarea id="notes" rows="3" maxlength="300">{{ p.notes or '' }}</textarea></div>
   <div class="err" id="err"></div>
-  <button class="btn btn-p" id="save">Save Profile Changes</button>
+  <div class="mob-sticky-bar">
+    <button class="btn btn-p" id="save">Save Profile Changes</button>
+  </div>
 
   <hr style="margin:1.4rem 0;border:0;border-top:1px solid #dfe9df">
   <p class="mut">Delete your account and all stored data (profile, meals, favourites). This cannot be undone.</p>
@@ -74,12 +93,41 @@ function toggleTW(){
 $('#goal').onchange = toggleTW;
 toggleTW();
 
+const selectedDiets = new Set({{ (p.diet or [])|tojson }});
+if (!selectedDiets.size) selectedDiets.add('Vegetarian');
+function syncDietChips(){
+  if (selectedDiets.has('Vegan')) selectedDiets.add('Vegetarian');
+  $$('#dietChips .chip').forEach(ch=>{
+    const on = selectedDiets.has(ch.dataset.v);
+    ch.classList.toggle('sel', on);
+    ch.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  $('#veganNote').classList.toggle('hidden', !selectedDiets.has('Vegan'));
+  const conflict = selectedDiets.has('Vegan') && selectedDiets.has('Non-Vegetarian');
+  $('#dietConflictBox').classList.toggle('hidden', !conflict);
+  if (!conflict) $('#dietConflictAck').checked = false;
+}
+$('#dietChips').onclick = e=>{
+  const ch = e.target.closest('.chip'); if (!ch) return;
+  const v = ch.dataset.v;
+  if (selectedDiets.has(v)) selectedDiets.delete(v); else selectedDiets.add(v);
+  if (v === 'Vegan' && selectedDiets.has('Vegan')) selectedDiets.add('Vegetarian');
+  syncDietChips();
+};
+syncDietChips();
+
 $('#save').onclick = ()=>busy($('#save'), async()=>{
   $('#err').textContent = '';
+  if (!selectedDiets.size) { $('#err').textContent = 'Please select at least one food type.'; return; }
+  if (selectedDiets.has('Vegan') && selectedDiets.has('Non-Vegetarian') && !$('#dietConflictAck').checked) {
+    $('#err').textContent = {{ t('diet_conflict')|tojson }};
+    return;
+  }
   const d = {};
-  ['name','age','gender','height','weight','goal','target_weight','activity','diet','allergies','water','notes'].forEach(k=>{
+  ['name','age','gender','height','weight','goal','target_weight','activity','allergies','water','notes'].forEach(k=>{
     d[k] = ($('#'+k)?.value || '').trim();
   });
+  d.diet = [...selectedDiets];
   try{
     const r = await api('/api/profile', d, 'PUT');
     if (r.summary && r.summary.targets) {

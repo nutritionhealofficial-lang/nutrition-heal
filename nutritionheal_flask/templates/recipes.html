@@ -2,7 +2,7 @@
 {% block title %}Recipes - NutritionHeal{% endblock %}
 {% block content %}
 <h1>&#128104;&#8205;&#127859; {{ t('recipes') }}</h1>
-<p class="mut">State-wise Indian &amp; regional food database matched to your diet ({{ user.diet or 'All' }}) and allergies. Tap "+ Log" to add any dish to today.</p>
+<p class="mut">State-wise Indian &amp; regional food database matched to your diet ({{ user.diet_label or 'All' }}) and allergies. Tap "+ Log" to add any dish to today.</p>
 
 <div class="row wrapf" style="gap:.45rem;margin-bottom:1rem">
   {% for s in sections %}

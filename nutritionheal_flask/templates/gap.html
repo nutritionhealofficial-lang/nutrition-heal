@@ -67,13 +67,13 @@
       <div class="mt" style="padding-top:1rem;border-top:1px solid #edf5ed">
         <b><span class="pill" style="padding:.15rem .55rem;margin-right:.4rem">2</span> Set Your Budget</b>
         <div class="mut" style="font-size:.82rem;margin-top:.2rem">Get meal suggestions within your preferred price range.</div>
-        {% set b_ico = {'budget':'&#128091;','medium':'&#129689;','premium':'&#128081;'} %}
-        <div class="opts-4 mt" id="bu" style="grid-template-columns:repeat(3,1fr)">
+        {% set b_ico = {'budget':'&#128091;','everyday':'&#129689;','special':'&#127869;','premium':'&#128081;'} %}
+        <div class="opts-4 mt" id="bu" style="grid-template-columns:repeat(2,1fr)">
           {% for k, b in budgets.items() %}
-          <div class="opt {{ 'sel' if k == 'medium' }}" data-v="{{ k }}" tabindex="0" role="button">
+          <div class="opt {{ 'sel' if k == 'budget' }}" data-v="{{ k }}" tabindex="0" role="button">
             <div>
               <span style="font-size:1.3rem;margin-right:.25rem">{{ b_ico.get(k,'&#128181;')|safe }}</span>
-              <b>{{ b[0] }}</b><br>
+              <b>{{ t('budget_' + k) if t('budget_' + k) != 'budget_' + k else b[0] }}</b><br>
               <small class="mut">(&#8377;{{ b[1] }} &ndash; {{ ('&#8377;%d'|format(b[2]))|safe if b[2] < 100000 else 'above' }})</small>
             </div>
           </div>
@@ -83,7 +83,9 @@
     </div>
   </div>
 
-  <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">&#10022; Show Recommended Meals &rarr;</button>
+  <div class="mob-sticky-bar">
+    <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">&#10022; Show Recommended Meals &rarr;</button>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

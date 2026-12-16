@@ -1,6 +1,7 @@
 """Single-source-of-truth CSV dataset loader, onboarding targets, and pending-driven gap analysis."""
 
 import csv
+import json
 import os
 import re
 
@@ -36,8 +37,12 @@ REC_CUISINES = {  # recommendation groups -> specific food cuisines
 CUISINE_TO_GROUP = {"Punjabi": "North Indian", "Rajasthani": "North Indian", "Kashmiri": "North Indian",
                     "Gujarati": "Others", "Bengali": "Others", "Hyderabadi": "Others", "Goan": "Others",
                     "Other": "Others"}
-BUDGETS = {"budget": ("Budget Friendly", 0, 100), "medium": ("Medium", 101, 250),
-           "premium": ("Premium", 251, 10 ** 6)}
+BUDGETS = {
+    "budget": ("Budget Friendly", 0, 100),
+    "everyday": ("Everyday", 101, 180),
+    "special": ("Special", 181, 300),
+    "premium": ("Premium", 301, 10 ** 6),
+}
 
 NUT = ["kcal", "protein", "carbs", "fats", "fiber", "vitc", "calcium", "iron"]
 CORE_TRACKED = ["kcal", "protein", "carbs", "fats", "fiber"]
@@ -184,28 +189,17 @@ def _sf_opt(val):
         return None
 
 
-def _infer_diet_and_allergens(name, raw_ing="", nonveg_flag=0, cat_hint=""):
+def _infer_diet_and_allergens(name, raw_ing="", nonveg_flag=0, cat_hint="", has_nonveg_col=False):
     hay = f"{name} {raw_ing} {cat_hint}"
     cat_low = (cat_hint or "").lower().strip()
     cat_is_nonveg = cat_low in ("non-vegetarian", "more non-vegetarian", "non-vegetarian curries and fry")
-    has_meat = bool(_MEAT_RE.search(f"{name} {raw_ing}")) or cat_is_nonveg
-    has_egg = bool(_EGG_RE.search(f"{name} {raw_ing}"))
-    if nonveg_flag or has_meat or has_egg:
-        if has_egg and not has_meat and not ("meat" in cat_low and not has_egg):
-            diet = "egg"
-        else:
-            diet = "nonveg"
-        jain = 0
+    if has_nonveg_col:
+        is_nonveg = bool(nonveg_flag)
     else:
-        if _DAIRY_RE.search(hay) or "honey" in hay.lower():
-            diet = "veg"
-        else:
-            diet = "vegan"
-        jain = 0 if _JAIN_BLOCK_RE.search(hay) else 1
+        is_nonveg = bool(nonveg_flag or cat_is_nonveg or _MEAT_RE.search(f"{name} {raw_ing}") or _EGG_RE.search(f"{name} {raw_ing}"))
+    diet = "nonveg" if is_nonveg else "veg"
     allergens = [k for k, pat in _ALLERGY_PATTERNS.items() if pat.search(hay)]
-    if diet == "egg" and "egg" not in allergens:
-        allergens.append("egg")
-    return diet, jain, allergens
+    return diet, None, allergens
 
 
 def _infer_meals_price_cook(name, category="", unit="", kcal=200.0):
@@ -233,8 +227,8 @@ _RAW_ING_RE = re.compile(r"\b(gram flour|wheat flour|maida|atta|cooking oil|suga
 
 
 def _make_food(fid, name, state_section, sub_region, cuisines, kcal, protein, carbs, fats, fiber, vitc, calcium, iron,
-               unit="1 serving", raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, source_file=""):
-    diet, jain, allergens = _infer_diet_and_allergens(name, raw_ing, nonveg_flag, cat_hint)
+               unit="1 serving", raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, source_file="", has_nonveg_col=False):
+    diet, jain, allergens = _infer_diet_and_allergens(name, raw_ing, nonveg_flag, cat_hint, has_nonveg_col=has_nonveg_col)
     meals, price, cook = _infer_meals_price_cook(name, f"{state_section} {sub_region} {cat_hint}", unit, kcal)
     raw_flag = bool(is_raw or _RAW_ING_RE.search(name))
     return {
@@ -315,7 +309,7 @@ def _load_csv_datasets():
     seen_ids = set()
 
     def try_add(fname, row_num, fid, name, section, sub, cuisines, kcal, pro, carb, fat, fib, vitc, calc, iron,
-                unit, raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False):
+                unit, raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, has_nonveg_col=False):
         DATASET_AUDIT["total_rows"] += 1
         err = _validate_macros(kcal, pro, carb, fat)
         if err:
@@ -326,7 +320,8 @@ def _load_csv_datasets():
         seen_ids.add(fid)
         out.append(_make_food(
             fid, name, section, sub, cuisines, kcal, pro, carb, fat, fib, vitc, calc, iron,
-            unit=unit, raw_ing=raw_ing, nonveg_flag=nonveg_flag, cat_hint=cat_hint, is_raw=is_raw, source_file=fname,
+            unit=unit, raw_ing=raw_ing, nonveg_flag=nonveg_flag, cat_hint=cat_hint, is_raw=is_raw,
+            source_file=fname, has_nonveg_col=has_nonveg_col,
         ))
         DATASET_AUDIT["loaded"] += 1
         return True
@@ -367,7 +362,7 @@ def _load_csv_datasets():
                 _sf_opt(r.get("energy_kcal")), _sf_opt(r.get("protein_g")), _sf_opt(r.get("carbs_g")),
                 _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vit_c_mg")),
                 _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
-                unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)),
+                unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)), has_nonveg_col=True,
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -405,7 +400,7 @@ def _load_csv_datasets():
                 _sf_opt(r.get("energy_kcal")), _sf_opt(r.get("protein_g")), _sf_opt(r.get("carbs_g")),
                 _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vit_c_mg")),
                 _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
-                unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)),
+                unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)), has_nonveg_col=True,
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -569,19 +564,43 @@ POPULAR = [
 ]
 
 
+def parse_diets(val):
+    """Normalize single string, JSON list string, or list into valid DIETS list (Vegan includes Vegetarian)."""
+    if isinstance(val, (list, tuple, set)):
+        raw = [str(x).strip() for x in val if str(x).strip()]
+    elif isinstance(val, str):
+        s = val.strip()
+        if s.startswith("["):
+            try:
+                arr = json.loads(s)
+                raw = [str(x).strip() for x in arr if str(x).strip()] if isinstance(arr, list) else []
+            except Exception:
+                raw = [p.strip() for p in s.split(",") if p.strip()]
+        else:
+            raw = [p.strip() for p in s.split(",") if p.strip()]
+    else:
+        raw = []
+    out = [item for item in DIETS if item in raw]
+    if "Vegan" in out and "Vegetarian" not in out:
+        out.insert(0, "Vegetarian")
+    return out
+
+
+def diets_label(val):
+    return ", ".join(parse_diets(val))
+
+
 def diet_ok(food, pref):
-    d = food["diet"]
-    if not pref or pref == "Non-Vegetarian":
+    selected = parse_diets(pref)
+    if not selected:
         return True
-    if pref == "Eggetarian":
-        return d in ("veg", "vegan", "egg")
-    if pref == "Vegetarian":
-        return d in ("veg", "vegan")
-    if pref == "Vegan":
-        return d == "vegan"
-    if pref == "Jain":
-        return bool(food["jain"])
-    return True
+    d = food["diet"]
+    for p in selected:
+        if p == "Non-Vegetarian":
+            return True
+        if p in ("Vegetarian", "Vegan", "Eggetarian", "Jain") and d != "nonveg":
+            return True
+    return False
 
 
 def allergy_ok(food, allergies):
@@ -640,7 +659,7 @@ def targets(profile):
     protein = min(kcal * 0.35 / 4.0, weight * (base_pkg + act_boost))
 
     notes = (p.get("notes") or "").lower()
-    diet = p.get("diet") or "Vegetarian"
+    diet_list = parse_diets(p.get("diet")) or ["Vegetarian"]
     rem_kcal = max(0.0, kcal - protein * 4.0)
     carb_share_of_rem = 0.56 if (goal == "Weight Loss" or "diab" in notes or "sugar" in notes or "pcos" in notes) else (0.64 if goal == "Weight Gain" else 0.60)
     carbs = rem_kcal * carb_share_of_rem / 4.0
@@ -656,7 +675,7 @@ def targets(profile):
     vitc = {"Male": 90.0, "Female": 75.0}.get(gender, 80.0)
     calcium = 1200.0 if age >= 51 else 1000.0
     iron = 8.0 if (gender == "Male" or (gender == "Female" and age >= 51)) else (18.0 if gender == "Female" else 13.0)
-    if diet in ("Vegan", "Vegetarian", "Jain"):
+    if "Non-Vegetarian" not in diet_list:
         iron *= 1.15
 
     return {
@@ -779,7 +798,7 @@ def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, 
     max_cook = COOK_TIME.get((prefs or {}).get("cooking_time"), 999)
     if (prefs or {}).get("food_pref") == "Quick & Easy Meals":
         max_cook = min(max_cook, 20)
-    lo, hi = BUDGETS.get(budget or "", (None, 0, 10 ** 6))[1:]
+    lo, hi = BUDGETS.get(budget or "", (None, 101, 250) if budget == "medium" else (None, 0, 10 ** 6))[1:]
     cui_names = set(REC_CUISINES.get(cuisine_group or "", []))
 
     # Strictly follow diet preference, allergies, cooked/edible status, and primary relevance threshold

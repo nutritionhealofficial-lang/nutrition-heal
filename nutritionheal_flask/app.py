@@ -92,7 +92,13 @@ def me():
             r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.age, p.gender, p.height, p.weight, "
                    "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, p.targets_json, p.onboarded "
                    "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
-            g.user = dict(r) if r else None
+            if r:
+                d_user = dict(r)
+                d_user["diet"] = nd.parse_diets(d_user.get("diet")) or ["Vegetarian"]
+                d_user["diet_label"] = ", ".join(d_user["diet"])
+                g.user = d_user
+            else:
+                g.user = None
     return g.user
 
 
@@ -139,10 +145,7 @@ def food_img(food_id):
         svg = os.path.join(_STATIC_IMG, "foods", f"{cid}.svg")
         if os.path.isfile(svg):
             return url_for("static", filename=f"img/foods/{cid}.svg")
-    f = nd.FOODS_BY_ID.get(food_id)
-    if f and f.get("cuisines"):
-        return cuisine_img(f["cuisines"][0])
-    return url_for("static", filename="img/foods/dal_rice.jpg")
+    return url_for("static", filename="img/foods/default_dish.svg")
 
 
 def cuisine_img(name):
@@ -454,7 +457,7 @@ def healthz():
 def demo():
     uid = new_user(guest=1)
     run("UPDATE profiles SET name='Aryan', age=26, gender='Male', height=175, weight=70, target_weight=NULL, "
-        "goal='Maintain Health', diet='Vegetarian', activity='Moderately Active', water='2 - 3 L', "
+        "goal='Maintain Health', diet='[\"Vegetarian\"]', activity='Moderately Active', water='2 - 3 L', "
         "allergies='', notes='', onboarded=1 WHERE user_id=?", (uid,))
     for mt, items in (("b", [{"id": "poha", "qty": 1}]), ("l", [{"id": "dal_rice", "qty": 1}])):
         _save_meal(uid, mt, items)
@@ -678,13 +681,18 @@ def save_profile():
     if err:
         return jsonify(error=err), 400
 
-    checks = (("goal", nd.GOALS), ("diet", nd.DIETS), ("activity", nd.ACTIVITY), ("water", nd.WATER))
+    checks = (("goal", nd.GOALS), ("activity", nd.ACTIVITY), ("water", nd.WATER))
     vals = {}
     for key, allowed in checks:
         v = d.get(key)
         if v not in allowed:
             return jsonify(error="Please choose a valid option for %s" % key), 400
         vals[key] = v
+
+    diet_list = nd.parse_diets(d.get("diet"))
+    if not diet_list:
+        return jsonify(error="Please choose at least one food type"), 400
+    vals["diet"] = diet_list
 
     tw = None
     if vals["goal"] in ("Weight Loss", "Weight Gain"):
@@ -702,7 +710,7 @@ def save_profile():
     })
     run("UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
         "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, onboarded=1 WHERE user_id=?",
-        (name, age, gender, height, weight, tw, vals["goal"], vals["diet"], vals["activity"], vals["water"],
+        (name, age, gender, height, weight, tw, vals["goal"], json.dumps(vals["diet"]), vals["activity"], vals["water"],
          str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], json.dumps(tg_dict), me()["id"]))
     g.pop("user", None)
     return jsonify(ok=True, profile=me(), summary=summary(me()), next=url_for("dashboard"))
@@ -800,8 +808,10 @@ def flow_meal_time():
 @app.get("/analysis/preferences")
 @login_required()
 def flow_prefs():
-    p = flow().get("prefs") or {"meal_type": me()["diet"] or "Vegetarian", "food_pref": nd.FOOD_PREF[0],
+    default_diets = me()["diet"] or ["Vegetarian"]
+    p = flow().get("prefs") or {"meal_type": default_diets, "food_pref": nd.FOOD_PREF[0],
                                 "cooking_time": "Under 15 Minutes"}
+    p = dict(p, meal_type=nd.parse_diets(p.get("meal_type")) or default_diets)
     return render_template("flow_select.html", step=3, key="prefs", prefs=p, title="Meal Preferences",
                            sub="Tell us your food preferences so we can personalize your meals for you.",
                            next_url=url_for("flow_log"), back_url=url_for("flow_meal_time"))
@@ -817,8 +827,9 @@ def api_flow():
         fl["meal_time"] = d["meal_time"]
     if isinstance(d.get("prefs"), dict):
         p = d["prefs"]
-        if p.get("meal_type") in nd.DIETS and p.get("food_pref") in nd.FOOD_PREF and p.get("cooking_time") in nd.COOK_TIME:
-            fl["prefs"] = {k: p[k] for k in ("meal_type", "food_pref", "cooking_time")}
+        mt_list = nd.parse_diets(p.get("meal_type"))
+        if mt_list and p.get("food_pref") in nd.FOOD_PREF and p.get("cooking_time") in nd.COOK_TIME:
+            fl["prefs"] = {"meal_type": mt_list, "food_pref": p["food_pref"], "cooking_time": p["cooking_time"]}
     save_flow()
     return jsonify(ok=True)
 
