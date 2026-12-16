@@ -89,7 +89,36 @@ function foodPhoto(id, emoji, imgUrl) {
   if (imgUrl) {
     return `<img src="${imgUrl}" alt="">`;
   }
-  return `<span>${emoji}</span><img src="/static/img/foods/${id}.jpg" alt="" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='/static/img/foods/'+encodeURIComponent('${id}')+'.svg';}else{this.remove();}">`;
+  return `<span>${emoji}</span><img src="/static/img/foods/${id}.jpg" alt="" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='/static/img/foods/'+encodeURIComponent('${id}')+'.svg';}else{this.src='/static/img/foods/default_dish.svg';}">`;
+}
+
+async function shrinkImageForScan(file, maxDim = 1024, quality = 0.82) {
+  if (!file || !file.type || !file.type.startsWith('image/')) return file;
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      const url = URL.createObjectURL(file);
+      im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      im.src = url;
+    });
+    const w = img.naturalWidth || img.width || 0;
+    const h = img.naturalHeight || img.height || 0;
+    if (!w || !h) return file;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    if (scale >= 1 && file.size <= 1200 * 1024) return file;
+    const cw = Math.max(1, Math.round(w * scale));
+    const ch = Math.max(1, Math.round(h * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+    if (blob && blob.size > 0 && (blob.size < file.size || scale < 1)) {
+      return new File([blob], (file.name || 'scan').replace(/\.[^.]+$/, '') + '.jpg', {type: 'image/jpeg'});
+    }
+  } catch (_) {}
+  return file;
 }
 
 document.addEventListener('click', e => {

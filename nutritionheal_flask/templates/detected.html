@@ -14,10 +14,18 @@
   </div>
 
   <div class="split mt">
-    <div class="card center">
+    <div class="card center" style="min-width:0">
       <div id="photo">
         <img src="{{ hero_photo }}" alt="{{ title }}" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">
       </div>
+      <div id="aiTotalBadge" class="hidden" style="margin-top:.7rem;padding:.35rem .65rem;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.82rem;font-weight:700">
+        &#9432; {{ t('includes_ai') }}
+      </div>
+      {% if skipped_items %}
+      <div id="skippedNote" style="margin-top:.55rem;padding:.45rem .7rem;border-radius:10px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:.8rem;font-weight:600;text-align:left">
+        Missing/unreliable estimates skipped: {{ skipped_items|map(attribute='name')|join(', ') }}. Add them from the search below.
+      </div>
+      {% endif %}
       <div class="macros4">
         <div>&#128293;<br><b>&asymp; <span id="tK">0</span> kcal</b><br><small class="mut">Calories</small></div>
         <div>&#128170;<br><b>&asymp; <span id="tP">0</span> g</b><br><small class="mut">Protein</small></div>
@@ -26,32 +34,29 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" style="min-width:0">
       <h3 style="margin-top:0">{{ t('detected_meal') }}</h3>
-      <div class="pill" style="font-size:1rem;width:100%;display:flex;align-items:center;gap:.55rem;padding:.5rem .85rem">
-        <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem">&#127860;</span>
-        <span>{{ title }}</span>
+      <div class="pill" style="font-size:.95rem;width:100%;display:flex;align-items:center;gap:.55rem;padding:.5rem .85rem;white-space:normal">
+        <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem;flex-shrink:0">&#127860;</span>
+        <span id="plateTitle">{{ title }}</span>
       </div>
+
       <h3 class="mt">{{ t('set_quantity') }}</h3>
-      {% for f in foods %}
-      <div class="qty mt" data-id="{{ f.id }}" style="justify-content:space-between;background:#eef9ec;padding:.55rem .8rem">
-        <div class="row">
-          <div class="dish-thumb" style="width:42px;height:42px"><img src="{{ food_img(f.id) }}" alt="{{ f.name }}"></div>
-          <div><b>{{ f.name }}</b><br><small class="mut">({{ f.unit }})</small></div>
+      <div id="itemList"></div>
+
+      <div style="margin-top:1rem;padding-top:.85rem;border-top:1px solid #e3efe3">
+        <label style="display:block;font-weight:700;font-size:.85rem;margin-bottom:.35rem">&#43; {{ t('add_missing_item') }}</label>
+        <div class="field row" style="margin:0">
+          <input id="addQ" placeholder="{{ t('search_placeholder') }}..." autocomplete="off">
         </div>
-        <div class="row" style="gap:.45rem">
-          <button type="button" data-d="-1">&minus;</button>
-          <b>{{ f.qty|int if f.qty == f.qty|int else f.qty }}</b>
-          <button type="button" data-d="1">+</button>
-        </div>
+        <div id="addRes" class="hidden" style="margin-top:.35rem;border:1px solid #d4ebd4;border-radius:12px;background:#fff;max-height:180px;overflow-y:auto"></div>
       </div>
-      {% endfor %}
     </div>
   </div>
 
   <div class="mob-sticky-bar">
-    <div class="row mt" style="margin-top:1.3rem">
-      <a class="btn grow mob-hide" href="/analysis/camera">&#8635; Scan Again</a>
+    <div class="row mt wrapf" style="margin-top:1.1rem;gap:.65rem">
+      <a class="btn grow" href="/analysis/camera">&#8635; {{ t('scan_again') }}</a>
       <button class="btn btn-p grow" id="next">{{ t('next') }} &rarr;</button>
     </div>
   </div>
@@ -59,18 +64,147 @@
 {% endblock %}
 {% block scripts %}
 <script>
-const DB = {{ foods|tojson }}, meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
-const qty = Object.fromEntries(DB.map(f=>[f.id, f.qty]));
-function calc(){ const t={kcal:0,protein:0,carbs:0,fats:0};
-  DB.forEach(f=>{ for(const k in t) t[k]+=f[k]*qty[f.id]; });
-  $('#tK').textContent=Math.round(t.kcal); $('#tP').textContent=Math.round(t.protein); $('#tC').textContent=Math.round(t.carbs); $('#tF').textContent=Math.round(t.fats); }
-$$('.qty button').forEach(b=>b.onclick=()=>{ const id=b.closest('[data-id]').dataset.id;
-  qty[id]=Math.min(10,Math.max(1,qty[id]+(+b.dataset.d))); b.parentElement.querySelector('b').textContent=qty[id]; calc(); });
+const ITEMS = {{ foods|tojson }};
+const meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
+const APPROX_LBL = {{ t('approx_ai')|tojson }};
+const VERIFIED_LBL = {{ t('verified_db')|tojson }};
+let addTimer = null;
+
+function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
+
+function recalcAiFromGrams(it, newGrams){
+  const g = Math.max(5, Math.min(1500, Number(newGrams) || 100));
+  it.grams = g;
+  it.unit = `~${Math.round(g)} g`;
+  const p100 = it.per_100g || {};
+  ['kcal','protein','carbs','fats','fiber','vitc','calcium','iron'].forEach(k=>{
+    it[k] = Number(p100[k] || 0) * (g / 100);
+  });
+}
+
+function render(){
+  const t = {kcal:0, protein:0, carbs:0, fats:0};
+  let hasAi = false;
+  ITEMS.forEach(f=>{
+    const q = Number(f.qty || 1);
+    if(f.source === 'ai') hasAi = true;
+    for(const k in t) t[k] += Number(f[k] || 0) * q;
+  });
+  $('#tK').textContent = Math.round(t.kcal);
+  $('#tP').textContent = t.protein.toFixed(1).replace(/\.0$/,'');
+  $('#tC').textContent = t.carbs.toFixed(1).replace(/\.0$/,'');
+  $('#tF').textContent = t.fats.toFixed(1).replace(/\.0$/,'');
+  $('#aiTotalBadge').classList.toggle('hidden', !hasAi);
+  $('#plateTitle').textContent = ITEMS.map(f=>f.name).join(', ') || 'No items';
+
+  $('#itemList').innerHTML = ITEMS.map((f, idx)=>{
+    const isAi = f.source === 'ai';
+    const badge = isAi
+      ? `<span class="pill" style="background:#fef3c7;color:#92400e;font-size:.72rem;padding:.14rem .5rem">${esc(APPROX_LBL)}</span>`
+      : `<span class="pill" style="background:#e8f7e6;color:#0b7a1c;font-size:.72rem;padding:.14rem .5rem">${esc(VERIFIED_LBL)}</span>`;
+    const candHtml = (f.db_candidates && f.db_candidates.length && (f.uncertain || isAi))
+      ? `<div style="margin-top:.35rem;font-size:.78rem">
+          <span class="mut">Match DB:</span>
+          ${f.db_candidates.slice(0,3).map(c=>`<button type="button" class="pill-nav cand-pick" data-idx="${idx}" data-fid="${escAttr(c.id)}" style="font-size:.74rem;padding:.18rem .5rem;margin:.15rem .15rem 0 0">${esc(c.name)} (${c.kcal} kcal)</button>`).join('')}
+        </div>` : '';
+    const gramEdit = isAi
+      ? `<label style="font-size:.76rem;color:var(--mut);display:inline-flex;align-items:center;gap:.25rem;margin-left:.35rem">g:<input type="number" class="gram-inp" data-idx="${idx}" min="5" max="1500" step="5" value="${Math.round(f.grams || 100)}" style="width:66px;padding:.2rem .35rem;border:1px solid #cfe5cf;border-radius:8px;font:inherit"></label>` : '';
+    const qDisp = Number(f.qty) === Math.floor(f.qty) ? Math.floor(f.qty) : f.qty;
+    return `<div class="qty mt" data-idx="${idx}" style="display:block;background:${isAi?'#fffbeb':'#eef9ec'};border:1px solid ${isAi?'#fde68a':'#d4ebd4'};padding:.65rem .75rem">
+      <div class="row between wrapf" style="gap:.5rem">
+        <div class="row" style="min-width:0;flex:1">
+          <div class="dish-thumb" style="width:40px;height:40px"><img src="${escAttr(f.img || '/static/img/foods/default_dish.svg')}" alt=""></div>
+          <div style="min-width:0;flex:1">
+            <input type="text" class="name-inp" data-idx="${idx}" value="${escAttr(f.name)}" style="width:100%;font:inherit;font-weight:700;padding:.22rem .45rem;border:1px solid #d4ebd4;border-radius:8px;background:#fff">
+            <div style="margin-top:.2rem">${badge} <small class="mut">${Math.round(f.kcal * f.qty)} kcal &bull; ${esc(f.unit || '1 serving')}</small>${gramEdit}</div>
+          </div>
+        </div>
+        <div class="row" style="gap:.35rem">
+          <button type="button" class="q-dec" data-idx="${idx}" aria-label="Decrease">&minus;</button>
+          <b>${qDisp}</b>
+          <button type="button" class="q-inc" data-idx="${idx}" aria-label="Increase">+</button>
+          <button type="button" class="rm-item" data-idx="${idx}" aria-label="Remove" style="border-color:#fca5a5;color:#b91c1c">&times;</button>
+        </div>
+      </div>
+      ${candHtml}
+    </div>`;
+  }).join('') || '<p class="mut">No items on plate. Add a dish below or Scan Again.</p>';
+
+  $$('.q-dec').forEach(b=>b.onclick=()=>{ const it=ITEMS[+b.dataset.idx]; it.qty=Math.max(0.5, Math.round((it.qty-0.5)*2)/2); render(); });
+  $$('.q-inc').forEach(b=>b.onclick=()=>{ const it=ITEMS[+b.dataset.idx]; it.qty=Math.min(10, Math.round((it.qty+0.5)*2)/2); render(); });
+  $$('.rm-item').forEach(b=>b.onclick=()=>{ ITEMS.splice(+b.dataset.idx, 1); render(); });
+  $$('.name-inp').forEach(inp=>inp.onchange=()=>{
+    const it = ITEMS[+inp.dataset.idx];
+    const v = inp.value.trim();
+    if(v){
+      it.name = v;
+      if(it.source === 'db') it.custom_name = v;
+      $('#plateTitle').textContent = ITEMS.map(f=>f.name).join(', ');
+    }
+  });
+  $$('.gram-inp').forEach(inp=>inp.onchange=()=>{
+    const it = ITEMS[+inp.dataset.idx];
+    recalcAiFromGrams(it, inp.value);
+    render();
+  });
+  $$('.cand-pick').forEach(btn=>btn.onclick=async()=>{
+    try{
+      const detail = await api('/api/foods/' + encodeURIComponent(btn.dataset.fid));
+      const idx = +btn.dataset.idx;
+      const prevQty = ITEMS[idx] ? ITEMS[idx].qty : 1;
+      ITEMS[idx] = {
+        source: 'db', id: detail.id, name: detail.name, qty: prevQty, unit: detail.unit,
+        kcal: detail.kcal, protein: detail.protein, carbs: detail.carbs, fats: detail.fats,
+        fiber: detail.fiber || 0, vitc: detail.vitc || 0, calcium: detail.calcium || 0, iron: detail.iron || 0,
+        img: detail.img, uncertain: false, db_candidates: []
+      };
+      render();
+    }catch(e){ toast(e.message); }
+  });
+}
+
+$('#addQ').oninput = e=>{
+  const v = e.target.value.trim();
+  clearTimeout(addTimer);
+  if(!v){ $('#addRes').classList.add('hidden'); return; }
+  addTimer = setTimeout(async()=>{
+    try{
+      const rows = await api('/api/foods?q=' + encodeURIComponent(v) + '&limit=8');
+      if(!rows.length){ $('#addRes').innerHTML = '<div style="padding:.5rem .7rem" class="mut">No matching dish</div>'; $('#addRes').classList.remove('hidden'); return; }
+      $('#addRes').innerHTML = rows.map(r=>`<button type="button" class="add-opt" data-id="${escAttr(r.id)}" style="width:100%;text-align:left;padding:.5rem .7rem;border:0;border-bottom:1px solid #eef5ee;background:#fff;cursor:pointer;font:inherit;font-size:.86rem">
+        <b>${esc(r.name)}</b> <small class="mut">&bull; ${r.kcal} kcal &bull; ${esc(r.unit || '')}</small>
+      </button>`).join('');
+      $('#addRes').classList.remove('hidden');
+      $$('.add-opt').forEach(btn=>btn.onclick=async()=>{
+        const detail = await api('/api/foods/' + encodeURIComponent(btn.dataset.id));
+        ITEMS.push({
+          source: 'db', id: detail.id, name: detail.name, qty: 1, unit: detail.unit,
+          kcal: detail.kcal, protein: detail.protein, carbs: detail.carbs, fats: detail.fats,
+          fiber: detail.fiber || 0, vitc: detail.vitc || 0, calcium: detail.calcium || 0, iron: detail.iron || 0,
+          img: detail.img, uncertain: false, db_candidates: []
+        });
+        $('#addQ').value = '';
+        $('#addRes').classList.add('hidden');
+        render();
+      });
+    }catch(_){}
+  }, 220);
+};
+
 const img = sessionStorage.getItem('scanImg');
 if (img) $('#photo').innerHTML = `<img src="${img}" alt="Your meal" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">`;
+
 $('#next').onclick = ()=>busy($('#next'), async()=>{
-  const r = await api('/api/meals', {meal_time: meal, items: DB.map(f=>({id:f.id, qty:qty[f.id]}))});
-  sessionStorage.removeItem('scanImg'); location = r.next; });
-calc();
+  if(!ITEMS.length){ toast({{ t('select_one_err')|tojson }}); return; }
+  const payloadItems = ITEMS.map(f=>f.source === 'ai'
+    ? {source:'ai', id:f.id, name:f.name, qty:f.qty, grams:f.grams, per_100g:f.per_100g}
+    : {source:'db', id:f.id, qty:f.qty, custom_name:f.custom_name || ''}
+  );
+  const r = await api('/api/meals', {meal_time: meal, items: payloadItems});
+  sessionStorage.removeItem('scanImg');
+  location = r.next;
+});
+
+render();
 </script>
 {% endblock %}

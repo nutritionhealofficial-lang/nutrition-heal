@@ -14,7 +14,7 @@
 <body class="{% block body_class %}{% endblock %}" data-auth-check="{{ '1' if user and not user.is_guest else '0' }}" data-auth-api="{{ auth_api_url }}">
 {% block body %}{% endblock %}
 <div id="toast" role="status"></div>
-<script src="{{ url_for('static', filename='js/app.js', v='5') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js', v='6') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

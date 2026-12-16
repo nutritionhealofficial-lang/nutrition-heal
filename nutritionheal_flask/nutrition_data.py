@@ -694,15 +694,26 @@ def targets(profile):
 def totals(items):
     tot = {k: 0.0 for k in NUT}
     names = []
+    has_ai_estimate = False
     for it in items:
-        f = FOODS_BY_ID[it["id"]]
         q = float(it["qty"])
-        for k in NUT:
-            val = f.get(k)
-            if val is not None:
-                tot[k] += float(val) * q
-        names.append(f["name"] if q == 1 else "%s x%g" % (f["name"], q))
-    return tot, names
+        if it.get("source") == "ai":
+            has_ai_estimate = True
+            disp = str(it.get("name") or "Estimated item").strip()
+            for k in NUT:
+                val = it.get(k)
+                if val is not None:
+                    tot[k] += float(val) * q
+            names.append(f"{disp} (AI)" if q == 1 else "%s (AI) x%g" % (disp, q))
+        else:
+            f = FOODS_BY_ID[it["id"]]
+            disp = str(it.get("custom_name") or "").strip() or f["name"]
+            for k in NUT:
+                val = f.get(k)
+                if val is not None:
+                    tot[k] += float(val) * q
+            names.append(disp if q == 1 else "%s x%g" % (disp, q))
+    return tot, names, has_ai_estimate
 
 
 def _relevant_for_gap(food, primary, pending):

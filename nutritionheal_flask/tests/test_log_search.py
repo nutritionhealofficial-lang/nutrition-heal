@@ -103,8 +103,9 @@ class TestLogMealSearch(unittest.TestCase):
             self.assertEqual(r.status_code, 200)
             html = self.client.get("/analysis/log").get_data(as_text=True)
             for key in ("log_meal", "search_placeholder", "closest_matches", "select_items_hint",
-                        "view_more", "continue", "no_dish_found", "photo_coming_soon"):
+                        "view_more", "continue", "no_dish_found"):
                 self.assertIn(I18N_TEXT[lang][key], html)
+            self.assertIn("/analysis/camera", html)
 
     def test_multiselect_quantity_and_dashboard_totals(self):
         before = self.client.get("/api/summary").get_json()["consumed"]["kcal"]

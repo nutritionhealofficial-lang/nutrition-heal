@@ -11,7 +11,7 @@
       <button type="button" class="pill" style="border:0;cursor:pointer" onclick="renameMeal()">
         <span class="meal-name-txt">{{ ov.name }}</span> &#9998;
       </button>
-      <div class="mut" style="font-size:.82rem;margin-top:.3rem">{{ ov.meal_time }}</div>
+      <div class="mut" style="font-size:.82rem;margin-top:.3rem">{{ ov.meal_time }}{% if ov.has_ai_estimate %} &bull; <span style="color:#92400e;font-weight:700">{{ t('approx_ai') }}</span>{% endif %}</div>
     </div>
   </div>
 
@@ -21,7 +21,7 @@
       <button type="button" class="pill mt" style="border:0;cursor:pointer" onclick="renameMeal()">
         <span class="meal-name-txt">{{ ov.name }}</span> &#9998;
       </button>
-      <div class="mut" style="font-size:.82rem;margin-top:.35rem">{{ ov.meal_time }}</div>
+      <div class="mut" style="font-size:.82rem;margin-top:.35rem">{{ ov.meal_time }}{% if ov.has_ai_estimate %}<br><span style="color:#92400e;font-weight:700">{{ t('approx_ai') }}</span>{% endif %}</div>
     </div>
 
     <div class="card">

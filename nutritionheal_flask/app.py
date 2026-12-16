@@ -46,9 +46,14 @@ if PROD and not os.environ.get("SECRET_KEY"):
     raise RuntimeError("Set SECRET_KEY in production")
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-secret-change-me"),
-    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=8 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=PROD,
     PERMANENT_SESSION_LIFETIME=timedelta(days=30))
+
+
+@app.errorhandler(413)
+def handle_large_file(_err):
+    return jsonify(error="Image file is too large (max 5 MB). Please choose a smaller photo."), 413
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "nutritionheal.db"))
 SHOW_OTP = os.environ.get("DEV_SHOW_OTP", "0" if PROD else "1") == "1"
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hello@example.com")
@@ -204,13 +209,48 @@ def items_valid(items):
         return None
     out = []
     for it in items:
+        if not isinstance(it, dict):
+            return None
         try:
-            fid, qty = it["id"], float(it["qty"])
+            qty = float(it["qty"])
         except (KeyError, TypeError, ValueError):
             return None
-        if fid not in nd.FOODS_BY_ID or not 0.5 <= qty <= 10:
+        if not 0.5 <= qty <= 10.0:
             return None
-        out.append({"id": fid, "qty": qty})
+        if it.get("source") == "ai":
+            name = str(it.get("name") or "").strip()[:80]
+            if not name:
+                return None
+            try:
+                grams = float(it.get("grams", 100.0))
+            except (TypeError, ValueError):
+                return None
+            if not 5.0 <= grams <= 1500.0:
+                return None
+            per100 = vision.validate_per_100g(it.get("per_100g"))
+            if per100 is None:
+                return None
+            scaled = vision.scale_per_100g(per100, grams)
+            clean_ai = {
+                "source": "ai",
+                "id": str(it.get("id") or "ai_item")[:60],
+                "name": name,
+                "qty": qty,
+                "grams": round(grams, 1),
+                "unit": f"~{int(round(grams))} g",
+                "per_100g": per100,
+                "source_label": "Approx. (AI estimate)",
+            }
+            clean_ai.update(scaled)
+            out.append(clean_ai)
+        else:
+            fid = it.get("id")
+            if fid not in nd.FOODS_BY_ID:
+                return None
+            rec = {"id": fid, "qty": qty, "source": "db"}
+            if it.get("custom_name"):
+                rec["custom_name"] = str(it["custom_name"]).strip()[:80]
+            out.append(rec)
     return out
 
 
@@ -234,10 +274,19 @@ def summary(u):
          "pend_pct": pend_pct[k], "target": r1(tg[k]), "consumed": r1(c[k])}
         for k in nd.CORE_TRACKED
     ]
-    rows = q("SELECT id, name, meal_time, kcal, protein, carbs, fats, fiber FROM meals "
+    rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber FROM meals "
              "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], today()))
-    today_meals = [
-        {
+    today_meals = []
+    any_ai = False
+    for r in rows:
+        try:
+            raw_items = json.loads(r["items"] or "[]")
+        except Exception:
+            raw_items = []
+        has_ai = any(isinstance(it, dict) and it.get("source") == "ai" for it in raw_items)
+        if has_ai:
+            any_ai = True
+        today_meals.append({
             "id": r["id"],
             "name": r["name"],
             "meal_time": nd.MEAL_LABEL.get(r["meal_time"], "Meal"),
@@ -246,14 +295,13 @@ def summary(u):
             "carbs": r1(r["carbs"]),
             "fats": r1(r["fats"]),
             "fiber": r1(r["fiber"]),
-        }
-        for r in rows
-    ]
+            "has_ai_estimate": has_ai,
+        })
     water_cur = nd.WATER_MID_L.get(u.get("water"), 1.5)
     return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
             "pct": pct, "left": left, "left_raw": left_raw, "covered": pct["kcal"],
             "goal_completed": goal_completed, "primary_gap": primary_gap, "active_gaps": active_gaps,
-            "pending_rows": pending_rows,
+            "pending_rows": pending_rows, "has_ai_estimate": any_ai,
             "water_current": water_cur, "water_left": r1(max(0.0, tg["water"] - water_cur)),
             "meals_today": len(today_meals), "today_meals": today_meals}
 
@@ -996,7 +1044,8 @@ def flow_items():
     items = items_valid(body().get("items"))
     if not items:
         return jsonify(error="Select at least one food"), 400
-    flow()["items"] = [{"id": i["id"], "qty": i["qty"]} for i in items]
+    flow()["items"] = items
+    flow().pop("skipped_items", None)
     save_flow()
     return jsonify(ok=True, next=url_for("flow_detected"))
 
@@ -1012,23 +1061,43 @@ def flow_camera():
 def api_scan():
     f = request.files.get("image")
     data = f.read() if f else b""
+    if not data:
+        return jsonify(error="Please choose a food photo to scan"), 400
+    if len(data) > 5 * 1024 * 1024:
+        return jsonify(error="Image file is too large (max 5 MB). Please choose a smaller photo."), 413
     ok = data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
     if not ok:
         return jsonify(error="Please upload a JPG, PNG or WEBP image"), 400
+
     fl = flow()
-    fl["attempts"] = fl.get("attempts", 0) + 1
-    cands = vision.detect(data, f.filename or "", nd.FOODS_BY_ID)
-    top = cands[0]
-    if top["confidence"] >= 0.75:
-        fl.update(items=top["items"], attempts=0)
+    res = vision.scan_plate(data, f.filename or "", nd)
+
+    if res["mode"] == "error":
+        return jsonify(status="error", code=res["code"], error=res["message"], message=res["message"]), res["status_http"]
+
+    if res["mode"] == "demo":
+        fl["attempts"] = fl.get("attempts", 0) + 1
+        cands = res["demo_cands"]
+        top = cands[0]
+        if top["confidence"] >= 0.75:
+            fl.update(items=[dict(it, source="db") for it in top["items"]], skipped_items=[], attempts=0)
+            save_flow()
+            return jsonify(status="ok", next=url_for("flow_detected"))
+        if fl["attempts"] >= 2:
+            fl.update(cands=[dict(key=c["key"], label=c["label"], items=c["items"]) for c in cands[:7]], attempts=0)
+            save_flow()
+            return jsonify(status="ambiguous", next=url_for("flow_choose"))
         save_flow()
-        return jsonify(status="ok", next=url_for("flow_detected"))
-    if fl["attempts"] >= 2:
-        fl.update(cands=[dict(key=c["key"], label=c["label"], items=c["items"]) for c in cands[:7]], attempts=0)
+        return jsonify(status="retry", message="We could not identify the food. Try again with better light.")
+
+    # Single-call AI mode
+    if not res["ok"]:
         save_flow()
-        return jsonify(status="ambiguous", next=url_for("flow_choose"))
+        return jsonify(status="retry", code=res["code"], message=res["message"])
+
+    fl.update(items=res["items"], skipped_items=res.get("skipped_items", []), attempts=0, cands=None)
     save_flow()
-    return jsonify(status="retry", message="We could not identify the food. Try again with better light.")
+    return jsonify(status="ok", next=url_for("flow_detected"))
 
 
 @app.get("/analysis/choose")
@@ -1063,23 +1132,61 @@ def flow_choose_post():
 @login_required()
 def flow_detected():
     items = flow().get("items")
-    if not items:
+    skipped_items = flow().get("skipped_items") or []
+    if not items and not skipped_items:
         return redirect(url_for("flow_log"))
     lang = session.get("lang", "en")
     foods = []
-    for i in items:
-        base = {k: v for k, v in nd.FOODS_BY_ID[i["id"]].items() if k != "_idx"}
-        base["qty"] = i["qty"]
-        base["name"] = nd.localized_name(base, lang)
-        foods.append(base)
-    item_ids = {i["id"] for i in items}
-    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= item_ids else items[0]["id"]
-    return render_template("detected.html", foods=foods, title=", ".join(f["name"] for f in foods),
-                           hero_photo=food_img(hero_id))
+    for i in (items or []):
+        if i.get("source") == "ai":
+            foods.append({
+                "source": "ai",
+                "id": i.get("id", "ai_item"),
+                "name": i.get("name", "Estimated dish"),
+                "detected_name": i.get("detected_name", i.get("name", "")),
+                "qty": i.get("qty", 1),
+                "grams": i.get("grams", 100),
+                "unit": i.get("unit", f"~{int(round(i.get('grams', 100)))} g"),
+                "per_100g": i.get("per_100g", {}),
+                "kcal": i.get("kcal", 0),
+                "protein": i.get("protein", 0),
+                "carbs": i.get("carbs", 0),
+                "fats": i.get("fats", 0),
+                "fiber": i.get("fiber", 0),
+                "vitc": i.get("vitc", 0),
+                "calcium": i.get("calcium", 0),
+                "iron": i.get("iron", 0),
+                "uncertain": bool(i.get("uncertain")),
+                "db_candidates": i.get("db_candidates") or [],
+                "source_label": translate("approx_ai", lang),
+                "img": url_for("static", filename="img/foods/default_dish.svg"),
+            })
+        else:
+            fid = i.get("id")
+            if fid not in nd.FOODS_BY_ID:
+                continue
+            base = {k: v for k, v in nd.FOODS_BY_ID[fid].items() if k != "_idx"}
+            base["source"] = "db"
+            base["qty"] = i.get("qty", 1)
+            base["name"] = i.get("custom_name") or nd.localized_name(base, lang)
+            base["detected_name"] = i.get("detected_name", "")
+            base["uncertain"] = bool(i.get("uncertain"))
+            base["db_candidates"] = i.get("db_candidates") or []
+            base["source_label"] = translate("verified_db", lang)
+            base["img"] = food_img(fid)
+            foods.append(base)
+    db_ids = {f["id"] for f in foods if f["source"] == "db"}
+    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= db_ids else (
+        next((f["id"] for f in foods if f["source"] == "db"), "default_dish")
+    )
+    hero_photo = url_for("static", filename="img/foods/default_dish.svg") if hero_id == "default_dish" else food_img(hero_id)
+    has_ai = any(f["source"] == "ai" for f in foods)
+    return render_template("detected.html", foods=foods, skipped_items=skipped_items, has_ai=has_ai,
+                           title=", ".join(f["name"] for f in foods) or "Meal Items", hero_photo=hero_photo)
 
 
 def _save_meal(uid, meal_time, items):
-    tot, names = nd.totals(items)
+    tot, names, _has_ai = nd.totals(items)
     cur = run("INSERT INTO meals(user_id, day, meal_time, name, items, " + ",".join(nd.NUT) + ") VALUES(?,?,?,?,?," +
               ",".join("?" * len(nd.NUT)) + ")",
               (uid, today(), meal_time, ", ".join(names)[:120], json.dumps(items), *[tot[k] for k in nd.NUT]))
@@ -1111,9 +1218,11 @@ def flow_overview():
         m_items = json.loads(m["items"] or "[]")
     except Exception:
         m_items = []
-    item_ids = {i.get("id") for i in m_items if isinstance(i, dict)}
-    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= item_ids else (m_items[0]["id"] if m_items else "veg_pulao")
-    ov["img"] = food_img(hero_id)
+    db_ids = {i.get("id") for i in m_items if isinstance(i, dict) and i.get("source") != "ai"}
+    first_db = next((i.get("id") for i in m_items if isinstance(i, dict) and i.get("source") != "ai" and i.get("id") in nd.FOODS_BY_ID), None)
+    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= db_ids else first_db
+    ov["img"] = food_img(hero_id) if hero_id else url_for("static", filename="img/foods/default_dish.svg")
+    ov["has_ai_estimate"] = any(isinstance(i, dict) and i.get("source") == "ai" for i in m_items)
     flow()["gap"] = ov["gap"]
     save_flow()
     return render_template("overview.html", ov=ov)

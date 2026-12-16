@@ -83,7 +83,7 @@
       {% for m in s.today_meals %}
       <li>
         <div class="grow">
-          <b>{{ m.name }}</b> <small class="pill" style="font-size:.72rem;padding:.12rem .5rem">{{ m.meal_time }}</small><br>
+          <b>{{ m.name }}</b> <small class="pill" style="font-size:.72rem;padding:.12rem .5rem">{{ m.meal_time }}</small>{% if m.has_ai_estimate %} <small class="pill" style="font-size:.7rem;padding:.12rem .45rem;background:#fef3c7;color:#92400e">{{ t('approx_ai') }}</small>{% endif %}<br>
           <small class="mut">{{ m.kcal }} kcal &bull; P {{ m.protein }}g &bull; C {{ m.carbs }}g &bull; F {{ m.fats }}g</small>
         </div>
         <button type="button" class="iconbtn" style="width:32px;height:32px;font-size:.85rem" onclick="delMeal({{ m.id }})" aria-label="Remove meal">&times;</button>
