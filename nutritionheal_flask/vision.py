@@ -173,10 +173,14 @@ def get_gemini_model():
     return m or DEFAULT_GEMINI_MODEL
 
 
-def discover_vision_models(api_key):
+def _scrub_keys(text):
+    return re.sub(r"(?:AIza[0-9A-Za-z_\-]{10,}|AQ\.[0-9A-Za-z_\-]{10,})", "***", str(text or ""))
+
+
+def discover_vision_models(api_key, ignore_env=False):
     """Query available Gemini models once and pick valid free-tier vision models."""
     global _DISCOVERED_MODELS
-    explicit = os.environ.get("GEMINI_MODEL", "").strip()
+    explicit = "" if ignore_env else os.environ.get("GEMINI_MODEL", "").strip()
     if explicit:
         return [explicit]
     if _DISCOVERED_MODELS is not None:
@@ -570,13 +574,16 @@ def scan_plate(image_bytes, filename, nd_mod):
 
     raw_text = ""
     last_err = None
-    for idx, (api_key, model) in enumerate(attempts[:2]):
-        if time.monotonic() - t0 > 50.0:
-            break
+    attempt_idx = 0
+    tried = set()
+    while attempt_idx < 2 and (time.monotonic() - t0 <= 50.0):
+        api_key, model = attempts[min(attempt_idx, len(attempts) - 1)]
+        tried.add((api_key, model))
+        attempt_idx += 1
         t_call = time.monotonic()
         try:
             raw_text = _call_gemini_once(api_key, model, contents, timeout=15)
-            logger.info("[scan] gemini_ok attempt=%d model=%s key=%s ms=%d", idx + 1, model, _gai_mask(api_key), int((time.monotonic() - t_call) * 1000))
+            logger.info("[scan] gemini_ok attempt=%d model=%s key=%s ms=%d", attempt_idx, model, _gai_mask(api_key), int((time.monotonic() - t_call) * 1000))
             last_err = None
             break
         except urllib.error.HTTPError as exc:
@@ -585,45 +592,68 @@ def scan_plate(image_bytes, filename, nd_mod):
                 body = exc.read().decode("utf-8", errors="ignore")
             except Exception:
                 pass
+            safe_body = _scrub_keys(body)[:400]
             low = body.lower()
-            logger.warning("[scan] gemini_http_err attempt=%d model=%s code=%s ms=%d", idx + 1, model, exc.code, int((time.monotonic() - t_call) * 1000))
+            logger.warning("[scan] gemini_http_err attempt=%d model=%s exc=%s status=%s body=%s ms=%d",
+                           attempt_idx, model, type(exc).__name__, exc.code, safe_body, int((time.monotonic() - t_call) * 1000))
             if exc.code == 429 or any(k in low for k in ("resource_exhausted", "quota", "rate limit")):
                 last_err = {"mode": "error", "ok": False, "code": "quota", "status_http": 429,
+                            "detail": f"HTTP {exc.code}: {safe_body}",
                             "message": "Scan limit reached, try later", "items": [], "skipped_items": [], "demo_cands": []}
-                if len(keys) > 1 and idx == 0:
+                if len(keys) > 1 and attempt_idx == 1:
                     continue
                 return last_err
             if exc.code in (401, 403) or ("key" in low and exc.code == 400):
                 last_err = {"mode": "error", "ok": False, "code": "auth", "status_http": 502,
+                            "detail": f"HTTP {exc.code}: {safe_body}",
                             "message": "Food scanner is unavailable right now. Please search for your dish manually.",
                             "items": [], "skipped_items": [], "demo_cands": []}
-                if len(keys) > 1 and idx == 0:
+                if len(keys) > 1 and attempt_idx == 1:
                     continue
                 return last_err
+            if exc.code == 404 or any(k in low for k in ("not found", "not supported for generatecontent", "deprecated")):
+                last_err = {"mode": "error", "ok": False, "code": "model_not_found", "status_http": 502,
+                            "detail": f"HTTP {exc.code} model={model}: {safe_body}",
+                            "message": "Could not scan photo right now. Please try again or search manually.",
+                            "items": [], "skipped_items": [], "demo_cands": []}
+                if attempt_idx == 1:
+                    disc = discover_vision_models(api_key, ignore_env=True)
+                    alt = next((m for m in disc if (api_key, m) not in tried), None)
+                    if alt:
+                        attempts = [(api_key, model), (api_key, alt)]
+                        continue
+                return last_err
             last_err = {"mode": "error", "ok": False, "code": "http", "status_http": 502,
+                        "detail": f"HTTP {exc.code}: {safe_body}",
                         "message": "Could not scan photo right now. Please try again or search manually.",
                         "items": [], "skipped_items": [], "demo_cands": []}
-            if exc.code >= 500 and idx == 0:
+            if exc.code >= 500 and attempt_idx == 1:
                 continue
             return last_err
         except (TimeoutError, urllib.error.URLError) as exc:
-            reason = str(getattr(exc, "reason", exc)).lower()
-            is_to = isinstance(exc, TimeoutError) or "timed out" in reason or "timeout" in reason
-            logger.warning("[scan] gemini_net_err attempt=%d model=%s timeout=%s ms=%d", idx + 1, model, is_to, int((time.monotonic() - t_call) * 1000))
+            reason = _scrub_keys(getattr(exc, "reason", exc))
+            low_r = reason.lower()
+            is_to = isinstance(exc, TimeoutError) or "timed out" in low_r or "timeout" in low_r
+            logger.warning("[scan] gemini_net_err attempt=%d model=%s exc=%s timeout=%s reason=%s ms=%d",
+                           attempt_idx, model, type(exc).__name__, is_to, reason[:300], int((time.monotonic() - t_call) * 1000))
             if is_to:
                 last_err = {"mode": "error", "ok": False, "code": "timeout", "status_http": 504,
+                            "detail": f"{type(exc).__name__}: {reason[:300]}",
                             "message": "Scan timed out. Please try again or search manually.",
                             "items": [], "skipped_items": [], "demo_cands": []}
             else:
                 last_err = {"mode": "error", "ok": False, "code": "network", "status_http": 502,
+                            "detail": f"{type(exc).__name__}: {reason[:300]}",
                             "message": "Network error while scanning photo. Please try again.",
                             "items": [], "skipped_items": [], "demo_cands": []}
-            if idx == 0:
+            if attempt_idx == 1:
                 continue
             return last_err
         except Exception as exc:
-            logger.warning("[scan] gemini_err attempt=%d err=%s", idx + 1, type(exc).__name__)
+            err_txt = _scrub_keys(exc)[:300]
+            logger.warning("[scan] gemini_err attempt=%d model=%s exc=%s msg=%s", attempt_idx, model, type(exc).__name__, err_txt)
             last_err = {"mode": "error", "ok": False, "code": "network", "status_http": 502,
+                        "detail": f"{type(exc).__name__}: {err_txt}",
                         "message": "Could not scan photo right now. Please try again.",
                         "items": [], "skipped_items": [], "demo_cands": []}
             return last_err

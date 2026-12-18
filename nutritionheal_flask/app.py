@@ -1109,6 +1109,7 @@ def api_scan():
     app.logger.info("[api_scan] mode=%s ok=%s code=%s ms=%d", res.get("mode"), res.get("ok"), res.get("code"), int((time.monotonic() - t0) * 1000))
 
     if res["mode"] == "error":
+        app.logger.warning("[api_scan] error code=%s http=%s detail=%s", res.get("code"), res.get("status_http"), res.get("detail", ""))
         return jsonify(status="error", code=res["code"], error=res["message"], message=res["message"]), res["status_http"]
 
     if res["mode"] == "demo":
