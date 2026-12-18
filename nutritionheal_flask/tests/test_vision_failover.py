@@ -388,6 +388,50 @@ class SingleCallGeminiScanTest(unittest.TestCase):
             app_mod._SCAN_LIMIT = old_lim
             app_mod._SCAN_RATE.clear()
 
+    def test_404_invalid_model_logs_details_and_falls_back_and_render_timeout(self):
+        os.environ["GEMINI_MODEL"] = "gemini-3.8-flash"
+        vision._DISCOVERED_MODELS = None
+        err_404 = urllib.error.HTTPError(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+            404, "Not Found", {},
+            io.BytesIO(b'{"error":{"code":404,"message":"models/gemini-3.8-flash is not found"}}'),
+        )
+        models_resp = mock.MagicMock()
+        models_resp.read.return_value = json.dumps({
+            "models": [{"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]}]
+        }).encode("utf-8")
+        models_resp.__enter__.return_value = models_resp
+        models_resp.__exit__.return_value = False
+        ok_resp = _make_gemini_http_response({
+            "status": "ok",
+            "items": [{"name": "Roti", "estimated_grams": 70, "confidence": 0.9, "per_100g": {"calories": 240, "protein": 8, "carbs": 45, "fat": 3}}],
+        })
+
+        def fake_open(req, timeout=0):
+            if req.full_url.endswith("/v1beta/models"):
+                return models_resp
+            if "gemini-3.8-flash" in req.full_url:
+                raise err_404
+            return ok_resp
+
+        with mock.patch("urllib.request.urlopen", side_effect=fake_open), self.assertLogs("vision", level="WARNING") as cm:
+            r = self.client.post(
+                "/api/scan",
+                data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
+                content_type="multipart/form-data",
+                headers=self.headers,
+            )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["status"], "ok")
+        log_out = "\n".join(cm.output)
+        self.assertIn("status=404", log_out)
+        self.assertIn("not found", log_out)
+        self.assertNotIn("AQ.Ab8RN6", log_out)
+
+        render_txt = (FLASK_DIR / "render.yaml").read_text(encoding="utf-8")
+        self.assertIn("--timeout 65", render_txt)
+        self.assertNotIn("gemini-3.8-flash", render_txt)
+
 
 if __name__ == "__main__":
     unittest.main()
