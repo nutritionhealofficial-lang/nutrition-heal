@@ -7,15 +7,15 @@
 <div class="flowbody">
   <div class="center">
     <div class="row" style="justify-content:center;gap:.55rem">
-      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">&#127860;</span>
+      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">🍴</span>
       <h1 style="margin:0">{{ t('recommended') }}</h1>
     </div>
     <p class="mut" style="margin-top:.3rem">Dishes chosen specifically from dataset nutrition to cover your remaining daily nutrients.</p>
   </div>
 
   <div class="card gap-pill-row mt" id="pendBar" style="padding:.85rem 1.2rem">
-    <b>&#127919; {{ t('pending_summary') }} (Focus: <span id="primLbl">{{ nd.LABEL[primary_gap] }}</span>):</b>
-    {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
+    <b>🎯 {{ t('pending_summary') }} (Focus: <span id="primLbl">{{ nd.LABEL[primary_gap] }}</span>):</b>
+    {% set g_ico = {'kcal':'🔥','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
     {% for r in rows %}
     <span class="gap-pill-item" data-pkey="{{ r.key }}">{{ g_ico.get(r.key,'')|safe }} {{ 'Carbs' if r.key == 'carbs' else r.label }} <b>{{ r.gap|round(1) if r.key != 'kcal' else r.gap|round(0)|int }} {{ r.unit }}</b></span>
     {% endfor %}
@@ -23,28 +23,37 @@
 
   <div class="row mt wrapf" style="justify-content:center">
     <span class="lang-wrap">
-      <span>&#127858;</span>
+      <span>🍲</span>
       <select class="lang" id="cu">{% for g in groups %}<option {{ 'selected' if g == group }}>Cuisine: {{ g }}</option>{% endfor %}</select>
     </span>
     <span class="lang-wrap">
-      <span>&#128091;</span>
-      <select class="lang" id="bu">{% for k, b in budgets.items() %}<option value="{{ k }}" {{ 'selected' if k == budget }}>Budget: {{ b[0] }} (&#8377;{{ b[1] }}{% if b[2] < 100000 %} - &#8377;{{ b[2] }}{% else %}+{% endif %})</option>{% endfor %}</select>
+      <span>👛</span>
+      <select class="lang" id="bu">{% for k, b in budgets.items() %}<option value="{{ k }}" {{ 'selected' if k == budget }}>Budget: {{ b[0] }} (₹{{ b[1] }}{% if b[2] < 100000 %} - ₹{{ b[2] }}{% else %}+{% endif %})</option>{% endfor %}</select>
     </span>
   </div>
 
   <div id="doneBox" class="card center mt hidden" style="background:#e8f7e6;border:1.5px solid #9ee59a;padding:1.3rem">
-    <h2 style="margin:0;color:#0b7a1c">&#10003; {{ t('goal_completed') }}</h2>
+    <h2 style="margin:0;color:#0b7a1c">✓ {{ t('goal_completed') }}</h2>
     <p class="mut" style="margin:.4rem 0 0">All tracked nutrients are within 5% of your daily target.</p>
-    <a class="btn btn-p mt" href="/my-dashboard">&#128202; {{ t('my_dashboard') }} &rarr;</a>
+    <a class="btn btn-p mt" href="/my-dashboard">📊 {{ t('my_dashboard') }} &rarr;</a>
   </div>
 
-  <div id="comboBox" class="card mt hidden" style="background:linear-gradient(135deg,#ecfaea,#f9fff8);border:1.5px solid #bce2b8;padding:.95rem 1.15rem"></div>
+  <div id="setsSection" class="mt hidden">
+    <div class="row between wrapf" style="gap:.5rem;margin-bottom:.45rem">
+      <h3 style="margin:0">🎯 Gap-Filling Sets <small class="mut" id="setsCnt"></small></h3>
+      <button type="button" class="btn btn-p btn-sm hidden" id="addGlobalSelBtn">+ Add Selected (<span id="globalSelCnt">0</span>)</button>
+    </div>
+    <div class="sets-grid" id="setsBox"></div>
+    <div class="center mt hidden" id="moreSetsWrap">
+      <button type="button" class="pill-nav" id="moreSetsBtn">Show more sets ⌄</button>
+    </div>
+  </div>
 
-  <div class="row between mt"><h3>&#10022; Meal Suggestions</h3><small class="mut" id="cnt"></small></div>
+  <div class="row between mt"><h3>✦ Meal Suggestions</h3><small class="mut" id="cnt"></small></div>
   <p class="mut" id="note" style="font-size:.82rem"></p>
   <div class="cards4" id="cards"></div>
   <div class="row mt" style="justify-content:flex-end">
-    <a class="btn btn-p" href="/my-dashboard">&#128202; Go to Dashboard &rarr;</a>
+    <a class="btn btn-p" href="/my-dashboard">📊 Go to Dashboard &rarr;</a>
   </div>
 </div>
 {% endblock %}
@@ -52,6 +61,10 @@
 <script>
 const mealTime = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
 const QTY_OPTS = [0.5, 1, 1.5, 2, 2.5, 3, 4];
+
+const NUT_LABELS = {kcal:'Calories', protein:'Protein', carbs:'Carbs', fats:'Fats', fiber:'Fiber', vitc:'Vitamin C', calcium:'Calcium', iron:'Iron'};
+const NUT_UNITS = {kcal:'kcal', protein:'g', carbs:'g', fats:'g', fiber:'g', vitc:'mg', calcium:'mg', iron:'mg'};
+let loadedSets = [], setOffset = 0, hasMoreSets = false, totalSetsCount = 0;
 
 function refreshPendingBar(r){
   const labels = {kcal:'Calories', protein:'Protein', carbs:'Carbohydrates', fats:'Fats', fiber:'Fiber'};
@@ -69,32 +82,127 @@ async function addItems(items){
   }catch(e){ toast(e.message); }
 }
 
+function updateGlobalSel(){
+  const checked = $$('.setItemChk:checked');
+  const btn = $('#addGlobalSelBtn');
+  if(!btn) return;
+  $('#globalSelCnt').textContent = checked.length;
+  btn.classList.toggle('hidden', checked.length === 0);
+}
+
+function renderSets(sets){
+  const sec = $('#setsSection');
+  const box = $('#setsBox');
+  if(!sets || !sets.length){
+    sec.classList.add('hidden');
+    box.innerHTML = '';
+    $('#moreSetsWrap').classList.add('hidden');
+    return;
+  }
+  sec.classList.remove('hidden');
+  $('#setsCnt').textContent = `(${sets.length} of ${totalSetsCount})`;
+  $('#moreSetsWrap').classList.toggle('hidden', !hasMoreSets);
+  let multiIdx = 0, shownOtherHead = false;
+  box.innerHTML = sets.map((s, idx)=>{
+    const isSingle = s.type === 'single';
+    if(!isSingle) multiIdx += 1;
+    let groupHead = '';
+    if(s.group === 'other' && !shownOtherHead){
+      shownOtherHead = true;
+      groupHead = '<div style="font-weight:800;font-size:.9rem;color:#374151;margin:.5rem 0 .2rem">Other cuisines</div>';
+    }
+    const title = isSingle ? 'Complete Single-Food Match' : `Set #${multiIdx} (${s.size} Foods)`;
+    const badgeStyle = s.is_partial
+      ? 'background:#fef3c7;color:#92400e'
+      : 'background:#dcfce7;color:#166534';
+    const remKeys = Object.keys(s.remaining || {});
+    const remHtml = (s.is_partial && remKeys.length)
+      ? `<div style="margin-top:.35rem;font-size:.8rem;color:#92400e"><b>Remaining:</b> ${remKeys.map(k=>`${esc(NUT_LABELS[k]||k)} ${s.remaining[k]} ${esc(NUT_UNITS[k]||'')}`).join(' &bull; ')}</div>`
+      : '';
+    const itemsHtml = s.items.map(it=>{
+      const covPills = Object.entries(it.coverage || {}).map(([k, pct])=>`<span class="set-cov-pill">${esc(NUT_LABELS[k]||k)}: ${pct}%</span>`).join('');
+      const fib = (it.fiber !== null && it.fiber !== undefined) ? ` &bull; Fib ${it.fiber}g` : '';
+      const cuiTag = it.cuisine ? `<span class="pill" style="font-size:.7rem;padding:.06rem .42rem;margin-left:.3rem;background:#eff6ff;color:#1d4ed8">${esc(it.cuisine)}</span>` : '';
+      return `<div class="set-item-row">
+        <label>
+          <input type="checkbox" class="setItemChk" data-id="${esc(it.id)}" data-qty="${it.qty || 1}" checked>
+          <div class="grow">
+            <div><b>${esc(it.name)}</b>${cuiTag} <small class="mut">&bull; Portion: ${it.qty || 1}x (${esc(it.unit)})</small></div>
+            <small class="mut">🔥 ${it.kcal} kcal &bull; P ${it.protein}g &bull; C ${it.carbs}g &bull; F ${it.fats}g${fib}</small>
+            <div class="set-cov-badges">${covPills}</div>
+          </div>
+        </label>
+      </div>`;
+    }).join('');
+    return `${groupHead}<div class="card set-card" data-set-idx="${idx}">
+      <div class="row between wrapf" style="gap:.5rem">
+        <div>
+          <b>${esc(title)}</b>
+          <span class="pill" style="font-size:.74rem;padding:.12rem .55rem;margin-left:.35rem;${badgeStyle}">${esc(s.status)} &bull; ${s.coverage_pct}%</span>
+          <div class="mut" style="font-size:.8rem;margin-top:.15rem">Total: ${Math.round(s.total_kcal)} kcal &bull; Fats: ${s.total_fats}g &bull; Excess: +${Math.round(s.excess_kcal)} kcal, +${s.excess_fats}g fat</div>
+        </div>
+        <button type="button" class="btn btn-p btn-sm addSetBtn">+ Add Selected</button>
+      </div>
+      ${remHtml}
+      <div style="margin-top:.35rem">${itemsHtml}</div>
+    </div>`;
+  }).join('');
+
+  $$('.setItemChk').forEach(chk=>{ chk.onchange = updateGlobalSel; });
+  updateGlobalSel();
+
+  $$('.addSetBtn').forEach(btn=>{
+    btn.onclick = ()=>{
+      const card = btn.closest('.set-card');
+      const items = $$('.setItemChk:checked', card).map(c=>({id: c.dataset.id, qty: parseFloat(c.dataset.qty) || 1}));
+      if(!items.length){ toast('Select at least 1 food from the set'); return; }
+      busy(btn, ()=>addItems(items));
+    };
+  });
+  $('#addGlobalSelBtn').onclick = ()=>{
+    const seen = new Set();
+    const items = [];
+    $$('.setItemChk:checked').forEach(c=>{
+      if(!seen.has(c.dataset.id)){
+        seen.add(c.dataset.id);
+        items.push({id: c.dataset.id, qty: parseFloat(c.dataset.qty) || 1});
+      }
+    });
+    if(!items.length){ toast('Select at least 1 food'); return; }
+    busy($('#addGlobalSelBtn'), ()=>addItems(items));
+  };
+}
+
+async function loadMoreSets(){
+  const cuVal = $('#cu').value.replace(/^Cuisine:\s*/,'');
+  const r = await api('/api/recommendations?cuisine='+encodeURIComponent(cuVal)+'&budget='+$('#bu').value+'&offset='+setOffset+'&limit=10');
+  loadedSets = loadedSets.concat(r.sets || []);
+  setOffset = loadedSets.length;
+  hasMoreSets = !!r.has_more;
+  totalSetsCount = r.total_sets || loadedSets.length;
+  renderSets(loadedSets);
+}
+
 async function load(){
   try{
     const cuVal = $('#cu').value.replace(/^Cuisine:\s*/,'');
-    const r = await api('/api/recommendations?cuisine='+encodeURIComponent(cuVal)+'&budget='+$('#bu').value);
+    setOffset = 0;
+    const r = await api('/api/recommendations?cuisine='+encodeURIComponent(cuVal)+'&budget='+$('#bu').value+'&offset=0&limit=10');
     refreshPendingBar(r);
     $('#doneBox').classList.toggle('hidden', !r.goal_completed);
-    $('#comboBox').classList.toggle('hidden', r.goal_completed || !(r.combos && r.combos.length));
     $('#cards').innerHTML = '';
     if(r.goal_completed){
+      $('#setsSection').classList.add('hidden');
       $('#cnt').textContent = '0 Options Needed';
       $('#note').textContent = r.note || '';
       return;
     }
 
-    if(r.combos && r.combos.length){
-      const c = r.combos[0];
-      const names = c.items.map(it=>`${esc(it.name)} (${esc(it.unit)})`).join(' + ');
-      $('#comboBox').innerHTML = `<div class="row wrapf between" style="gap:.8rem">
-        <div>
-          <b>&#129367; Suggested Combination (${c.covers_pct}% of pending ${esc(r.primary)})</b><br>
-          <small class="mut">${names} &bull; Total ${Math.round(c.total_kcal)} kcal</small>
-        </div>
-        <button type="button" class="btn btn-p btn-sm" id="addComboBtn">+ Add Combo to Meal Log</button>
-      </div>`;
-      $('#addComboBtn').onclick = ()=>busy($('#addComboBtn'), ()=>addItems(c.items.map(it=>({id:it.id, qty:it.qty}))));
-    }
+    loadedSets = r.sets || [];
+    setOffset = loadedSets.length;
+    hasMoreSets = !!r.has_more;
+    totalSetsCount = r.total_sets || loadedSets.length;
+    renderSets(loadedSets);
 
     $('#cnt').textContent = r.foods.length + ' Options Found';
     $('#note').textContent = r.note || 'Numbers per serving come directly from your NutritionHeal CSV dataset.';
@@ -104,12 +212,12 @@ async function load(){
       const fibTxt = (f.fiber !== null && f.fiber !== undefined) ? ` &bull; Fib ${f.fiber}g` : '';
       return `<div class="card meal" data-id="${esc(f.id)}">
         <div class="ph">${foodPhoto(f.id, f.emoji, f.img)}
-          <button type="button" class="heart ${f.fav?'on':''}" data-id="${esc(f.id)}" aria-label="Favourite">${f.fav?'&#9829;':'&#9825;'}</button>
+          <button type="button" class="heart ${f.fav?'on':''}" data-id="${esc(f.id)}" aria-label="Favourite">${f.fav?'♥':'♡'}</button>
         </div>
         <div class="in">
           <b>${esc(f.name)}</b><br>
           <small class="mut">${esc(f.unit)} &bull; ${esc(f.state_section)}</small><br>
-          <small class="mut">&#128293; ${f.kcal} kcal &bull; P ${f.protein}g &bull; C ${f.carbs}g &bull; F ${f.fats}g${fibTxt}</small>
+          <small class="mut">🔥 ${f.kcal} kcal &bull; P ${f.protein}g &bull; C ${f.carbs}g &bull; F ${f.fats}g${fibTxt}</small>
           <div style="margin:.4rem 0;padding:.35rem .5rem;border-radius:8px;background:#eef9ec;color:#0b7a1c;font-size:.78rem;font-weight:700">${esc(covTxt)}</div>
           <div class="row between" style="gap:.4rem;margin-top:.4rem">
             <select class="qtySel" aria-label="Quantity" style="padding:.35rem .45rem;border-radius:10px;border:1px solid #d4ebd4;font:inherit;font-size:.82rem">${qOpts}</select>
@@ -123,7 +231,7 @@ async function load(){
       ev.stopPropagation();
       try{
         const x = await api('/api/favorites',{food_id:h.dataset.id});
-        h.classList.toggle('on',x.fav); h.innerHTML = x.fav?'&#9829;':'&#9825;';
+        h.classList.toggle('on',x.fav); h.innerHTML = x.fav?'♥':'♡';
       }catch(e){ toast(e.message); }
     });
     $$('.addDishBtn').forEach(btn=>btn.onclick=()=>{
@@ -134,6 +242,7 @@ async function load(){
   }catch(e){ toast(e.message); }
 }
 $('#cu').onchange = $('#bu').onchange = load;
+if($('#moreSetsBtn')) $('#moreSetsBtn').onclick = ()=>busy($('#moreSetsBtn'), loadMoreSets);
 load();
 </script>
 {% endblock %}

@@ -16,7 +16,7 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
       {{ t('sign_in') }}
     </a>
-    <button class="iconbtn land-burger" onclick="document.getElementById('landDrawer').classList.toggle('open')" aria-label="Menu">&#9776;</button>
+    <button class="iconbtn land-burger" onclick="document.getElementById('landDrawer').classList.toggle('open')" aria-label="Menu">☰</button>
   </div>
 </div>
 
@@ -25,18 +25,18 @@
   <a href="#features">{{ t('nav_features') }}</a>
   <a href="#about">{{ t('nav_about') }}</a>
   <a href="#contact">{{ t('nav_contact') }}</a>
-  <a href="/auth" style="color:var(--g1)">&#128100; {{ t('sign_in') }}</a>
+  <a href="/auth" style="color:var(--g1)">👤 {{ t('sign_in') }}</a>
 </div>
 
 <section class="hero wrap">
   <div>
-    <span class="badge"><span style="color:#eab308">&#10022;</span> Eat Smart &bull; Live Healthy &#127807;</span>
+    <span class="badge"><span style="color:#eab308">✦</span> Eat Smart &bull; Live Healthy 🌿</span>
     <h1><b>Nutrition</b><span>Heal</span></h1>
     <p class="hero-sub">Your Personal Nutrition &amp; Wellness Companion</p>
     <div class="hero-cta">
       <div class="mt"><a class="btn btn-p btn-block" href="/auth?mode=signup">{{ t('get_started') }} &rarr;</a></div>
       <div class="mt"><button type="button" class="btn btn-block" onclick="document.getElementById('mDemo').classList.add('open')">
-        <span style="width:24px;height:24px;border-radius:50%;background:#188a1c;color:#fff;display:inline-grid;place-items:center;font-size:.75rem">&#9654;</span>
+        <span style="width:24px;height:24px;border-radius:50%;background:#188a1c;color:#fff;display:inline-grid;place-items:center;font-size:.75rem">▶</span>
         {{ t('watch_demo') }}
       </button></div>
     </div>
@@ -63,32 +63,32 @@
     <div class="hero-bowl-circle">
       <img src="{{ url_for('static', filename='img/hero-bowl.jpg') }}" alt="Fresh wholesome nutrition bowl">
     </div>
-    <div class="script-note hero-note-bot">A Healthier You,<br>A Happier Tomorrow &#9825;</div>
+    <div class="script-note hero-note-bot">A Healthier You,<br>A Happier Tomorrow ♡</div>
   </div>
 </section>
 
 <section id="features" class="wrap" style="margin-top:2rem">
   <h2>{{ t('nav_features') }}</h2>
   <div class="feat">
-    <div class="card"><div style="font-size:2rem">&#128202;</div><h3>{{ t('nutritional_analysis') }}</h3><p class="mut">Find gaps in what you eat and get meal ideas to cover them.</p></div>
-    <div class="card"><div style="font-size:2rem">&#128247;</div><h3>Food Camera</h3><p class="mut">Snap your plate or search a dish to log it in seconds.</p></div>
-    <div class="card"><div style="font-size:2rem">&#9201;</div><h3>{{ t('fasting_mode') }}</h3><p class="mut">Simple intermittent-fasting timer with popular plans.</p></div>
-    <div class="card"><div style="font-size:2rem">&#127858;</div><h3>{{ t('recipes') }}</h3><p class="mut">Indian cuisines filtered by your diet and allergies.</p></div>
-    <div class="card"><div style="font-size:2rem">&#127828;</div><h3>{{ t('remedy') }}</h3><p class="mut">Ate something heavy? Get a gentle balancing plan.</p></div>
-    <div class="card"><div style="font-size:2rem">&#127760;</div><h3>4 Languages</h3><p class="mut">English, Hindi, Marathi and Gujarati.</p></div>
+    <div class="card"><div style="font-size:2rem">📊</div><h3>{{ t('nutritional_analysis') }}</h3><p class="mut">Find gaps in what you eat and get meal ideas to cover them.</p></div>
+    <div class="card"><div style="font-size:2rem">📷</div><h3>Food Camera</h3><p class="mut">Snap your plate or search a dish to log it in seconds.</p></div>
+    <div class="card"><div style="font-size:2rem">⏱</div><h3>{{ t('fasting_mode') }}</h3><p class="mut">Simple intermittent-fasting timer with popular plans.</p></div>
+    <div class="card"><div style="font-size:2rem">🍲</div><h3>{{ t('recipes') }}</h3><p class="mut">Indian cuisines filtered by your diet and allergies.</p></div>
+    <div class="card"><div style="font-size:2rem">🍔</div><h3>{{ t('remedy') }}</h3><p class="mut">Ate something heavy? Get a gentle balancing plan.</p></div>
+    <div class="card"><div style="font-size:2rem">🌐</div><h3>4 Languages</h3><p class="mut">English, Hindi, Marathi and Gujarati.</p></div>
   </div>
 </section>
 <section id="about" class="wrap"><div class="card"><h2>{{ t('nav_about') }}</h2>
   <p>NutritionHeal helps you understand your daily nutrition and make small, practical improvements. It offers general wellness information and is not a substitute for advice from a doctor or registered dietitian.</p></div></section>
 <section id="contact" class="wrap"><div class="card"><h2>{{ t('nav_contact') }}</h2><p><a href="mailto:{{ contact_email }}"><b>{{ contact_email }}</b></a></p></div></section>
-<footer class="center mut" style="padding:2rem">A Healthier You, A Happier Tomorrow &#9825;</footer>
+<footer class="center mut" style="padding:2rem">A Healthier You, A Happier Tomorrow ♡</footer>
 
 <div class="modal" id="mDemo"><div class="sheet" style="max-width:560px">
   <button class="x" onclick="document.getElementById('mDemo').classList.remove('open')" aria-label="Close">&times;</button>
   <h2 style="margin:0">NutritionHeal Quick Tour</h2>
   <p class="mut" style="margin:.3rem 0 0">See how NutritionHeal tracks your Indian meals, finds nutrient gaps, and suggests affordable dishes.</p>
   <div class="demo-video-box">
-    <div style="font-size:2.6rem">&#9654;</div>
+    <div style="font-size:2.6rem">▶</div>
     <h3 style="margin:.4rem 0">Interactive Product Walkthrough</h3>
     <p style="opacity:.9;font-size:.9rem;margin:0 0 1rem">Jump right into a live pre-filled NutritionHeal dashboard to explore every screen.</p>
     <a class="btn" href="/demo">Try Live Demo Now &rarr;</a>

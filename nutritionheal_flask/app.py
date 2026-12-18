@@ -1260,8 +1260,22 @@ def api_recs():
     foods, note, gap_res = recommend(u, None, request.args.get("cuisine", ""), request.args.get("budget", "medium"),
                                      flow().get("prefs"))
     s = summary(u)
+    try:
+        offset = max(0, int(request.args.get("offset", 0)))
+    except ValueError:
+        offset = 0
+    try:
+        limit = max(1, min(50, int(request.args.get("limit", 10))))
+    except ValueError:
+        limit = 10
+    all_sets = gap_res.get("all_sets", [])
+    page_sets = all_sets[offset:offset + limit]
     return jsonify(
         foods=foods,
+        sets=page_sets,
+        total_sets=len(all_sets),
+        has_more=(offset + limit < len(all_sets)),
+        active_gaps=gap_res.get("active_gaps", []),
         note=note,
         combos=gap_res["combos"],
         primary=gap_res["primary"],

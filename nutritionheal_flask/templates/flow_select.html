@@ -8,7 +8,7 @@
   {{ stepper(step, 2 if step < 3 else 3) }}
   <div class="center">
     <div class="row" style="justify-content:center;gap:.55rem">
-      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.2rem">{% if step == 1 %}&#128104;&#8205;&#127859;{% else %}&#127860;{% endif %}</span>
+      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.2rem">{% if step == 1 %}👨‍🍳{% else %}🍴{% endif %}</span>
       <h1 style="margin:0">{{ title }}</h1>
     </div>
     <p class="mut" style="margin-top:.35rem">{{ sub }}</p>
@@ -28,13 +28,13 @@
   {% else %}
   <div class="card mt" id="prefs">
     <div class="prefrow">
-      <div class="pref-label"><span style="color:var(--g1)">&#127807;</span> {{ t('food_type_lbl') }}</div>
+      <div class="pref-label"><span style="color:var(--g1)">🌿</span> {{ t('food_type_lbl') }}</div>
       <div style="min-width:0">
         <div class="chips pref-chips-desktop chips-always" id="prefDietChips" data-k="meal_type">
-          {% set diet_ico = {'Vegetarian':'&#127807;','Non-Vegetarian':'&#127831;','Eggetarian':'&#129370;','Vegan':'&#127793;','Jain':'&#128591;'} %}
+          {% set diet_ico = {'Vegetarian':'🌿','Non-Vegetarian':'🍗','Eggetarian':'🥚','Vegan':'🌱','Jain':'🙏'} %}
           {% for v in nd.DIETS %}
           <span class="chip {{ 'sel' if v in (prefs.meal_type or []) }}" data-v="{{ v }}" role="checkbox" aria-checked="{{ 'true' if v in (prefs.meal_type or []) else 'false' }}">
-            <span>{{ diet_ico.get(v, '&#127807;')|safe }}</span> {{ t('diet_' + v) }}
+            <span>{{ diet_ico.get(v, '🌿')|safe }}</span> {{ t('diet_' + v) }}
           </span>
           {% endfor %}
         </div>
@@ -49,23 +49,23 @@
       </div>
     </div>
     <div class="prefrow">
-      <div class="pref-label"><span style="color:var(--g1)">&#128104;&#8205;&#127859;</span> Food Preference</div>
+      <div class="pref-label"><span style="color:var(--g1)">👨‍🍳</span> Food Preference</div>
       <div class="chips pref-chips-desktop" data-k="food_pref">
-        {% set fp_ico = {'Homemade Food':'&#127968;','Restaurant-style Food':'&#127869;','Quick & Easy Meals':'&#9889;','Traditional Indian Meals':'&#127858;'} %}
-        {% for v in nd.FOOD_PREF %}<span class="chip {{ 'sel' if prefs.food_pref == v }}" data-v="{{ v }}"><span>{{ fp_ico.get(v, '&#127858;')|safe }}</span> {{ v }}</span>{% endfor %}
+        {% set fp_ico = {'Homemade Food':'🏠','Restaurant-style Food':'🍽','Quick & Easy Meals':'⚡','Traditional Indian Meals':'🍲'} %}
+        {% for v in nd.FOOD_PREF %}<span class="chip {{ 'sel' if prefs.food_pref == v }}" data-v="{{ v }}"><span>{{ fp_ico.get(v, '🍲')|safe }}</span> {{ v }}</span>{% endfor %}
       </div>
       <div class="mob-pref-selects field" style="margin:0">
-        <label style="font-size:.82rem;margin:0 0 .25rem">&#128104;&#8205;&#127859; Food Preference</label>
+        <label style="font-size:.82rem;margin:0 0 .25rem">👨‍🍳 Food Preference</label>
         <select class="mob-sel" data-k="food_pref">{% for v in nd.FOOD_PREF %}<option {{ 'selected' if prefs.food_pref == v }}>{{ v }}</option>{% endfor %}</select>
       </div>
     </div>
     <div class="prefrow" style="margin-bottom:0">
-      <div class="pref-label"><span style="color:var(--g1)">&#9201;</span> Cooking Time</div>
+      <div class="pref-label"><span style="color:var(--g1)">⏱</span> Cooking Time</div>
       <div class="chips pref-chips-desktop" data-k="cooking_time">
-        {% for v in nd.COOK_TIME %}<span class="chip {{ 'sel' if prefs.cooking_time == v }}" data-v="{{ v }}"><span>{{ '&#8734;' if 'No Time' in v else '&#128338;' }}</span> {{ v }}</span>{% endfor %}
+        {% for v in nd.COOK_TIME %}<span class="chip {{ 'sel' if prefs.cooking_time == v }}" data-v="{{ v }}"><span>{{ '∞' if 'No Time' in v else '🕒' }}</span> {{ v }}</span>{% endfor %}
       </div>
       <div class="mob-pref-selects field" style="margin:0">
-        <label style="font-size:.82rem;margin:0 0 .25rem">&#9201; Cooking Time</label>
+        <label style="font-size:.82rem;margin:0 0 .25rem">⏱ Cooking Time</label>
         <select class="mob-sel" data-k="cooking_time">{% for v in nd.COOK_TIME %}<option {{ 'selected' if prefs.cooking_time == v }}>{{ v }}</option>{% endfor %}</select>
       </div>
     </div>
