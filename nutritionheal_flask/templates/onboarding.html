@@ -79,10 +79,10 @@
         <div class="field">
           <label>{{ t('food_type_lbl') }}</label>
           <div class="chips" id="dietChips" style="gap:.5rem">
-            {% set diet_ico = {'Vegetarian':'&#127807;','Non-Vegetarian':'&#127831;','Eggetarian':'&#129370;','Vegan':'&#127793;','Jain':'&#128591;'} %}
+            {% set diet_ico = {'Vegetarian':'🌿','Non-Vegetarian':'🍗','Eggetarian':'🥚','Vegan':'🌱','Jain':'🙏'} %}
             {% for g in nd.DIETS %}
             <span class="chip {{ 'sel' if g in (p.diet or []) }}" data-v="{{ g }}" tabindex="0" role="checkbox" aria-checked="{{ 'true' if g in (p.diet or []) else 'false' }}">
-              <span>{{ diet_ico.get(g, '&#127807;')|safe }}</span> {{ t('diet_' + g) }}
+              <span>{{ diet_ico.get(g, '🌿')|safe }}</span> {{ t('diet_' + g) }}
             </span>
             {% endfor %}
           </div>
@@ -132,7 +132,7 @@
           <button class="btn btn-p btn-next" id="next">{{ t('next') }} &rarr;</button>
         </div>
       </div>
-      <p class="center hint mt" style="margin-bottom:0">&#127807; You can update these details anytime</p>
+      <p class="center hint mt" style="margin-bottom:0">🌿 You can update these details anytime</p>
     </div>
   </div>
 </div>
