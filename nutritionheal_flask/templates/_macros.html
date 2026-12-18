@@ -19,7 +19,7 @@
 {% macro flowhead(back, home_pill=False, show_mark=False, back_label='') -%}
 <div class="flowhead">
   {% if home_pill %}
-    <a class="pill-nav" href="/dashboard">🏠 Home</a>
+    <a class="pill-nav" href="/dashboard">&#127968; Home</a>
   {% elif back_label %}
     <a class="pill-nav" href="{{ back }}">&larr; {{ back_label }}</a>
   {% else %}
@@ -28,7 +28,7 @@
   {{ logo(show_mark=show_mark) }}
   <div class="row">
     {{ langsel() }}
-    {% if not home_pill %}<a class="iconbtn" href="/dashboard" aria-label="Home">🏠</a>{% endif %}
+    {% if not home_pill %}<a class="iconbtn" href="/dashboard" aria-label="Home">&#127968;</a>{% endif %}
   </div>
 </div>
 {%- endmacro %}

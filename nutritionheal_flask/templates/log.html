@@ -12,12 +12,12 @@
 
   <div class="log-split mt">
     <div class="drop">
-      <div class="em">🖼</div>
+      <div class="em">&#128444;</div>
       <h3 style="margin-top:.5rem" data-i18n="upload_photo">{{ t('upload_photo') }}</h3>
       <p class="mut" style="font-size:.88rem" data-i18n="upload_sub">{{ t('upload_sub') }}</p>
       <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
-      <button type="button" class="btn mt" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">⬆ <span data-i18n="choose_photo">{{ t('choose_photo') }}</span></button>
-      <p class="mt" style="margin-bottom:0"><a href="/analysis/camera" id="camLink" style="color:var(--g1);font-weight:700">📷 <span data-i18n="open_camera">{{ t('open_camera') }}</span></a></p>
+      <button type="button" class="btn mt" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">&#11014; <span data-i18n="choose_photo">{{ t('choose_photo') }}</span></button>
+      <p class="mt" style="margin-bottom:0"><a href="/analysis/camera" id="camLink" style="color:var(--g1);font-weight:700">&#128247; <span data-i18n="open_camera">{{ t('open_camera') }}</span></a></p>
       <div id="photoNotice" class="hidden" role="status" style="margin-top:.75rem;padding:.6rem .8rem;border-radius:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.86rem;font-weight:600"></div>
     </div>
 
@@ -40,7 +40,7 @@
 
       <div class="field row" style="margin-bottom:.5rem">
         <div class="inp-wrap grow" style="min-width:0">
-          <span class="inp-ico">🔍</span>
+          <span class="inp-ico">&#128269;</span>
           <input id="q" data-i18n-ph="search_placeholder" placeholder="{{ t('search_placeholder') }}" autocomplete="off">
         </div>
         <button type="button" class="btn btn-p btn-sm" id="go" aria-label="Search" style="border-radius:14px;padding:.72rem 1rem">&rarr;</button>
@@ -51,11 +51,6 @@
         <span class="mut" style="min-width:0;flex:1;line-height:1.35"><span data-i18n="diet_only_short">{{ t('diet_only_short') }}</span> ({{ user.diet_label or 'All' }})</span>
       </label>
 
-      <div class="log-cont-wrap" id="contWrap">
-        <button class="btn btn-p btn-block" id="cont" disabled aria-disabled="true" style="width:100%;display:flex">{{ t('continue_selected').replace('{n}', '0') }} &rarr;</button>
-        <small class="mut" id="contHint" data-i18n="select_to_continue" style="display:block;text-align:center;margin-top:.3rem;font-size:.8rem">{{ t('select_to_continue') }}</small>
-      </div>
-
       <div class="card" style="padding:.95rem">
         <div class="row between wrapf" style="margin-bottom:.45rem;gap:.25rem">
           <b id="matchTitle" data-i18n="closest_matches">{{ t('closest_matches') }}</b>
@@ -65,7 +60,7 @@
         <div id="suggHead" class="hidden mut" style="font-size:.82rem;font-weight:700;margin-bottom:.3rem" data-i18n="closest_suggestions">{{ t('closest_suggestions') }}:</div>
         <ul class="list" id="list" style="max-height:360px;overflow-y:auto"></ul>
         <div class="center mt" id="moreWrap">
-          <button type="button" class="pill-nav" id="moreBtn"><span data-i18n="view_more">{{ t('view_more') }}</span> ⌄</button>
+          <button type="button" class="pill-nav" id="moreBtn"><span data-i18n="view_more">{{ t('view_more') }}</span> &#8964;</button>
         </div>
       </div>
     </div>
@@ -73,10 +68,18 @@
 
   <div class="card mt hidden" id="basketWrap" style="max-width:740px;margin:1rem auto 0;padding:.9rem 1.1rem;background:#f4fbf3;border:1.5px solid #c7e6c4">
     <div class="row between wrapf" style="margin-bottom:.45rem;gap:.4rem">
-      <b>🍴 <span data-i18n="selected_dishes">{{ t('selected_dishes') }}</span> (<span id="selCount">0</span>)</b>
+      <b>&#127860; <span data-i18n="selected_dishes">{{ t('selected_dishes') }}</span> (<span id="selCount">0</span>)</b>
       <small class="mut"><b id="selKcal">0</b> <span data-i18n="kcal_total">{{ t('kcal_total') }}</span> &bull; <button type="button" id="clearSel" style="background:none;border:none;color:#b91c1c;font-weight:700;cursor:pointer;padding:0" data-i18n="clear_all">{{ t('clear_all') }}</button></small>
     </div>
     <div class="row wrapf" id="selChips" style="gap:.4rem"></div>
+  </div>
+
+  <div class="mob-sticky-bar">
+    <div id="stickySelMeta" class="hidden row between" style="margin-bottom:.4rem;font-size:.86rem;font-weight:700;color:var(--g1)">
+      <span><span id="stickyCount">0</span> <span data-i18n="selected_short">{{ t('selected_short') }}</span></span>
+      <span id="stickyKcal">0 kcal</span>
+    </div>
+    <button class="btn btn-p btn-block mt" id="cont" style="max-width:460px;margin:0 auto;display:flex"><span data-i18n="continue">{{ t('continue') }}</span> &rarr;</button>
   </div>
 </div>
 {% endblock %}
@@ -101,30 +104,14 @@ function applyUiTranslations(){
   if(optAll){
     optAll.textContent = SEL_CUISINE ? `${tr('all_cuisines_lbl')} (${SEL_CUISINE})` : tr('all_cuisines_lbl');
   }
-  $('#moreBtn').innerHTML = `${tr(curLimit > 10 && !hasMore ? 'show_fewer' : 'view_more')} ${curLimit > 10 && !hasMore ? '⌃' : '⌄'}`;
-  updateContinueBtn();
-}
-
-function updateContinueBtn(){
-  const n = chosen.size;
-  const cont = $('#cont');
-  const hint = $('#contHint');
-  if(cont){
-    cont.disabled = (n === 0);
-    cont.setAttribute('aria-disabled', n === 0 ? 'true' : 'false');
-    cont.textContent = `${tr('continue_selected').replace('{n}', n)} \u2192`;
-  }
-  if(hint){
-    hint.textContent = tr('select_to_continue');
-    hint.style.display = (n === 0) ? 'block' : 'none';
-  }
+  $('#moreBtn').innerHTML = `${tr(curLimit > 10 && !hasMore ? 'show_fewer' : 'view_more')} ${curLimit > 10 && !hasMore ? '&#8963;' : '&#8964;'}`;
 }
 
 function renderBasket(){
   const wrap = $('#basketWrap'), chips = $('#selChips');
   const items = [...chosen.values()];
-  updateContinueBtn();
   wrap.classList.toggle('hidden', !items.length);
+  $('#stickySelMeta').classList.toggle('hidden', !items.length);
   if(!items.length) return;
   let tk = 0;
   chips.innerHTML = items.map(f=>{
@@ -136,6 +123,8 @@ function renderBasket(){
   }).join('');
   $('#selCount').textContent = items.length;
   $('#selKcal').textContent = Math.round(tk);
+  $('#stickyCount').textContent = items.length;
+  $('#stickyKcal').textContent = `${Math.round(tk)} kcal`;
   $$('[data-rm]').forEach(b=>b.onclick=()=>{
     chosen.delete(b.dataset.rm);
     draw();
@@ -195,7 +184,7 @@ function draw(){
   });
   const canMore = shown.length > 0 && (hasMore || curLimit > 10);
   $('#moreWrap').classList.toggle('hidden', !canMore);
-  $('#moreBtn').innerHTML = `${tr(hasMore ? 'view_more' : 'show_fewer')} ${hasMore ? '⌄' : '⌃'}`;
+  $('#moreBtn').innerHTML = `${tr(hasMore ? 'view_more' : 'show_fewer')} ${hasMore ? '&#8964;' : '&#8963;'}`;
 }
 
 async function load(){
