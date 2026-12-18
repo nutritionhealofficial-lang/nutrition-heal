@@ -1,6 +1,7 @@
 """Tests for multi-select food types, neutral dish placeholder, 4 budgets, and mobile CSS isolation."""
 
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -73,6 +74,46 @@ class TestMultiFoodTypesAndAssets(unittest.TestCase):
             self.client.post("/api/lang", json={"lang": lang}, headers=self.headers)
             html = self.client.get("/analysis/log").get_data(as_text=True)
             self.assertIn("Nutrition<b>Heal</b>", html)
+
+    def test_zero_html_entities_across_languages_and_mobile_pending_layout(self):
+        ent_pat = re.compile(r"&#\d{3,};|&#x[0-9a-fA-F]+;")
+        for lang in ("en", "hi", "mr", "gu"):
+            self.client.post("/api/lang", json={"lang": lang}, headers=self.headers)
+            for path in ("/my-dashboard", "/analysis/log", "/analysis/gap", "/analysis/recommendations"):
+                html = self.client.get(path).get_data(as_text=True)
+                self.assertIsNone(ent_pat.search(html), f"Found &# entity in {path} ({lang})")
+
+        dash = self.client.get("/my-dashboard").get_data(as_text=True)
+        for ico in ("🌿", "🍊", "🥛", "🩸"):
+            self.assertIn(ico, dash)
+        self.assertIn("What's Pending?", dash)
+
+        rv_css = self.client.get("/static/css/style.css")
+        css = rv_css.get_data(as_text=True)
+        rv_css.close()
+        mob_idx = css.rfind("@media (max-width: 768px)")
+        self.assertNotEqual(mob_idx, -1)
+        mob_css = css[mob_idx:]
+        self.assertIn(".gapgrid { grid-template-columns: 1fr !important;", mob_css)
+
+    def test_log_meal_continue_button_position_and_sticky_mobile(self):
+        html = self.client.get("/analysis/log").get_data(as_text=True)
+        self.assertEqual(html.count('id="cont"'), 1)
+        idx_diet = html.find('id="dietOnly"')
+        idx_cont = html.find('id="cont"')
+        idx_match = html.find('id="matchTitle"')
+        self.assertTrue(0 < idx_diet < idx_cont < idx_match)
+        self.assertIn('disabled', html[idx_cont - 40:idx_cont + 80])
+        self.assertIn('id="contHint"', html)
+
+        rv_css = self.client.get("/static/css/style.css")
+        css = rv_css.get_data(as_text=True)
+        rv_css.close()
+        mob_idx = css.rfind("@media (max-width: 768px)")
+        mob_css = css[mob_idx:]
+        self.assertIn(".log-cont-wrap {", mob_css)
+        self.assertIn("position: sticky;", mob_css)
+        self.assertIn("background: #ffffff;", mob_css)
 
 
 if __name__ == "__main__":

@@ -163,6 +163,88 @@ class TestGapAnalysisAndAccuracy(unittest.TestCase):
         self.assertEqual(sm["consumed"]["kcal"], exp_kcal)
         self.assertEqual(sm["consumed"]["protein"], exp_pro)
 
+    def test_8_five_pending_nutrients_kcal_cap_and_multiple_sets(self):
+        tg = self.client.get("/api/summary").get_json()["targets"]
+        # 5 pending nutrients: protein, carbs, fats, fiber, vitc (kcal has 650 kcal remaining)
+        with A.app.app_context():
+            A.run(
+                "INSERT INTO meals(user_id, day, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (self.uid, A.today(), "l", "Calcium Iron Base", "[]", tg["kcal"] - 650.0, tg["protein"] - 35.0, tg["carbs"] - 80.0, tg["fats"] - 18.0, tg["fiber"] - 10.0, tg["vitc"] - 30.0, tg["calcium"], tg["iron"]),
+            )
+        r = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=budget&offset=0&limit=10").get_json()
+        self.assertGreaterEqual(len(r["active_gaps"]), 5, r["active_gaps"])
+        self.assertTrue(len(r["sets"]) >= 2, r)
+
+        kcal_cap = 650.0 * 1.10
+        seen_ids, seen_names = set(), set()
+        for s in r["sets"]:
+            self.assertLessEqual(s["total_kcal"], kcal_cap + 0.2, s)
+            self.assertLessEqual(s["size"], 4, s)
+            for it in s["items"]:
+                self.assertIn(it["qty"], (1, 2), it)
+                self.assertNotIn(it["id"], seen_ids)
+                self.assertNotIn(it["name_en"].lower().strip(), seen_names)
+                seen_ids.add(it["id"])
+                seen_names.add(it["name_en"].lower().strip())
+
+        if r["has_more"]:
+            r2 = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=budget&offset=10&limit=10").get_json()
+            self.assertTrue(len(r2["sets"]) >= 1)
+            for s in r2["sets"]:
+                for it in s["items"]:
+                    self.assertNotIn(it["id"], seen_ids)
+
+    def test_9_diet_order_exclusions_and_selected_cuisine_first(self):
+        # Verify diet_ok & diet_priority for all 5 diet modes
+        veg_dairy = {"diet": "veg", "jain": False}
+        vegan_jain = {"diet": "vegan", "jain": True}
+        vegan_nonjain = {"diet": "vegan", "jain": False}
+        egg_dish = {"diet": "egg", "jain": False}
+        nonveg_dish = {"diet": "nonveg", "jain": False}
+
+        # Jain: Jain only
+        self.assertTrue(nd.diet_ok(vegan_jain, "Jain"))
+        self.assertFalse(nd.diet_ok(vegan_nonjain, "Jain"))
+        self.assertFalse(nd.diet_ok(veg_dairy, "Jain"))
+        self.assertFalse(nd.diet_ok(egg_dish, "Jain"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Jain"))
+
+        # Vegan: vegan only
+        self.assertTrue(nd.diet_ok(vegan_nonjain, "Vegan"))
+        self.assertFalse(nd.diet_ok(veg_dairy, "Vegan"))
+        self.assertFalse(nd.diet_ok(egg_dish, "Vegan"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Vegan"))
+
+        # Vegetarian: veg -> vegan -> Jain
+        self.assertTrue(nd.diet_ok(veg_dairy, "Vegetarian"))
+        self.assertTrue(nd.diet_ok(vegan_nonjain, "Vegetarian"))
+        self.assertFalse(nd.diet_ok(egg_dish, "Vegetarian"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Vegetarian"))
+        self.assertLess(nd.diet_priority(veg_dairy, "Vegetarian"), nd.diet_priority(vegan_nonjain, "Vegetarian"))
+        self.assertLess(nd.diet_priority(vegan_nonjain, "Vegetarian"), nd.diet_priority(vegan_jain, "Vegetarian"))
+
+        # Eggetarian: egg -> veg -> vegan -> Jain (never non-veg)
+        self.assertTrue(nd.diet_ok(egg_dish, "Eggetarian"))
+        self.assertTrue(nd.diet_ok(veg_dairy, "Eggetarian"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Eggetarian"))
+        self.assertLess(nd.diet_priority(egg_dish, "Eggetarian"), nd.diet_priority(veg_dairy, "Eggetarian"))
+
+        # Non-Vegetarian: non-veg -> veg -> vegan -> Jain
+        self.assertTrue(nd.diet_ok(nonveg_dish, "Non-Vegetarian"))
+        self.assertLess(nd.diet_priority(nonveg_dish, "Non-Vegetarian"), nd.diet_priority(veg_dairy, "Non-Vegetarian"))
+
+        # Selected-cuisine-first grouping: all 'selected' sets appear before any 'other' sets
+        self.client.post("/api/meals", json={"meal_time": "b", "items": [{"id": "poha", "qty": 1}]}, headers=self._headers())
+        r = self.client.get("/api/recommendations?cuisine=Chinese&budget=budget").get_json()
+        groups = [s["group"] for s in r["sets"]]
+        seen_other = False
+        for g in groups:
+            if g == "other":
+                seen_other = True
+            else:
+                self.assertFalse(seen_other, f"Selected cuisine set appeared after 'other': {groups}")
+
 
 if __name__ == "__main__":
     unittest.main()

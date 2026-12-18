@@ -379,6 +379,15 @@ select.lang{border:0;background:transparent;font:700 .88rem inherit;color:var(--
   .auth{align-content:start}
 }
 
+.sets-grid{display:grid;grid-template-columns:1fr;gap:.85rem}
+.set-card{border:1.5px solid #d4ebd4;background:linear-gradient(135deg,#f6fcf5,#ffffff);padding:.95rem 1.05rem}
+.set-item-row{display:flex;align-items:center;gap:.65rem;padding:.5rem .6rem;border-radius:12px;background:#fff;border:1px solid #e6f2e5;margin-top:.45rem}
+.set-item-row label{display:flex;align-items:center;gap:.6rem;flex:1;min-width:0;cursor:pointer}
+.set-cov-badges{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.25rem}
+.set-cov-pill{background:#eef9ec;color:#0b7a1c;border-radius:999px;padding:.1rem .45rem;font-size:.72rem;font-weight:700}
+
+.log-cont-wrap{margin:.6rem 0}
+
 @media (max-width: 768px) {
   html, body { max-width: 100%; overflow-x: hidden; font-size: 15px; }
   *, *::before, *::after { max-width: 100%; }
@@ -417,7 +426,10 @@ select.lang{border:0;background:transparent;font:700 .88rem inherit;color:var(--
   .tools { grid-template-columns: 1fr !important; gap: .6rem; overflow-x: hidden; }
   .tool, .tool.med, .tool.wide { grid-column: span 1 !important; min-height: 48px; flex-direction: row; align-items: center; }
   .ring { --s: 116px; width: min(var(--s, 116px), 126px) !important; }
-  .gapgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .gapgrid { grid-template-columns: 1fr !important; gap: .45rem; }
+  .gapgrid > div { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: .55rem .75rem; gap: .5rem; }
+  .gapgrid > div > span { white-space: nowrap; }
+  .gapgrid b { display: inline; margin-top: 0; font-size: .92rem; white-space: nowrap; }
   .macros4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .mydash-macro-box { grid-template-columns: 1fr; }
   .modal { padding: .55rem; }
@@ -443,4 +455,14 @@ select.lang{border:0;background:transparent;font:700 .88rem inherit;color:var(--
   }
   .mob-sticky-bar .btn { width: 100%; }
   .mob-hide { display: none !important; }
+  .log-cont-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    background: #ffffff;
+    padding: .5rem 0;
+    margin: .45rem 0 .6rem;
+    border-bottom: 1px solid #e6f2e5;
+  }
+  .log-cont-wrap #cont { width: 100%; max-width: 100% !important; }
 }
