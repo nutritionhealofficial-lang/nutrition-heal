@@ -1,6 +1,7 @@
 """Single-source-of-truth CSV dataset loader, onboarding targets, and pending-driven gap analysis."""
 
 import csv
+import itertools
 import json
 import os
 import re
@@ -780,6 +781,171 @@ def _pick_rec_qty(food, primary, pending):
     return best
 
 
+def _eval_gap_set(items, pending, tg, active_gaps, lang="en", food_img_fn=None):
+    """Evaluate combined coverage of a 1+ food set in normal portions (qty=1)."""
+    totals_map = {k: sum((f.get(k) or 0.0) for f in items) for k in CORE_TRACKED}
+    rem = {g: max(0.0, pending[g] - totals_map[g]) for g in active_gaps}
+    cov_ratios = [min(1.0, totals_map[g] / max(pending[g], 1e-6)) for g in active_gaps]
+    overall_cov = sum(cov_ratios) / len(active_gaps) if active_gaps else 1.0
+    is_complete = all(rem[g] <= 0.05 * tg[g] for g in active_gaps)
+    excess_kcal = max(0.0, totals_map["kcal"] - pending["kcal"])
+    excess_fats = max(0.0, totals_map["fats"] - pending["fats"])
+
+    dto_items = []
+    for f in items:
+        cov_dict = {}
+        for g in active_gaps:
+            p_rem = max(pending[g], 1e-6)
+            cov_dict[g] = round(min(100.0, ((f.get(g) or 0.0) / p_rem) * 100.0), 1)
+        dto_items.append({
+            "id": f["id"],
+            "name": localized_name(f, lang),
+            "name_en": f["name"],
+            "unit": f["unit"],
+            "qty": 1,
+            "kcal": round(f["kcal"], 1),
+            "protein": round(f["protein"], 1),
+            "carbs": round(f["carbs"], 1),
+            "fats": round(f["fats"], 1),
+            "fiber": round(f["fiber"], 1) if f.get("fiber") is not None else None,
+            "price": f["price"],
+            "state_section": f["state_section"],
+            "emoji": f["emoji"],
+            "img": food_img_fn(f["id"]) if food_img_fn else "",
+            "coverage": cov_dict,
+        })
+
+    remaining_incomplete = {
+        g: (round(rem[g]) if g == "kcal" else round(rem[g], 1))
+        for g in active_gaps if rem[g] > 0.05 * tg[g]
+    }
+    return {
+        "type": "single" if len(items) == 1 else "set",
+        "size": len(items),
+        "status": "Complete" if is_complete else "Partial",
+        "is_partial": not is_complete,
+        "coverage_pct": round(overall_cov * 100.0, 1),
+        "total_kcal": round(totals_map["kcal"], 1),
+        "total_fats": round(totals_map["fats"], 1),
+        "excess_kcal": round(excess_kcal, 1),
+        "excess_fats": round(excess_fats, 1),
+        "remaining": remaining_incomplete,
+        "items": dto_items,
+        "_cov": overall_cov,
+        "_complete": is_complete,
+    }
+
+
+def _build_gap_sets(set_pool, pending, tg, active_gaps, lang="en", food_img_fn=None):
+    """Build ordered gap-filling sets:
+    1) Single foods covering ALL pending nutrients (if any).
+    2) Multi-food sets of size N = len(active_gaps), no duplicate foods across sets.
+    Ranked by best coverage first, then lowest excess calories and fat.
+    """
+    if not active_gaps or not set_pool:
+        return []
+
+    n_gaps = len(active_gaps)
+    used_ids = set()
+    used_names = set()
+
+    # Deduplicate pool by normalized name while preserving order
+    dedup_pool = []
+    seen_pool_names = set()
+    for f in set_pool:
+        kn = f["name"].lower().strip()
+        if kn not in seen_pool_names:
+            seen_pool_names.add(kn)
+            dedup_pool.append(f)
+
+    # 1) Single foods covering ALL pending nutrients in normal portions
+    single_cands = []
+    for f in dedup_pool:
+        ev = _eval_gap_set([f], pending, tg, active_gaps, lang=lang, food_img_fn=food_img_fn)
+        if ev["_complete"]:
+            single_cands.append((ev, f))
+
+    single_cands.sort(key=lambda x: (-round(x[0]["_cov"], 4), x[0]["excess_kcal"], x[0]["excess_fats"]))
+    single_sets = []
+    for ev, f in single_cands[:3]:
+        used_ids.add(f["id"])
+        used_names.add(f["name"].lower().strip())
+        ev.pop("_cov", None)
+        ev.pop("_complete", None)
+        single_sets.append(ev)
+
+    # 2) Multi-food sets of size N = len(active_gaps) (or size 1 partial sets if N == 1)
+    if n_gaps == 1:
+        g = active_gaps[0]
+        part_cands = []
+        for f in dedup_pool:
+            if f["id"] in used_ids or f["name"].lower().strip() in used_names:
+                continue
+            if (f.get(g) or 0.0) <= 0:
+                continue
+            ev = _eval_gap_set([f], pending, tg, active_gaps, lang=lang, food_img_fn=food_img_fn)
+            part_cands.append((ev, f))
+        part_cands.sort(key=lambda x: (-round(x[0]["_cov"], 4), x[0]["excess_kcal"], x[0]["excess_fats"]))
+        multi_sets = []
+        for ev, f in part_cands[:5]:
+            used_ids.add(f["id"])
+            used_names.add(f["name"].lower().strip())
+            ev.pop("_cov", None)
+            ev.pop("_complete", None)
+            multi_sets.append(ev)
+        return single_sets + multi_sets
+
+    # Per-gap top candidates for N >= 2
+    per_gap_k = 8 if n_gaps <= 3 else (5 if n_gaps == 4 else 4)
+    gap_lists = []
+    for g in active_gaps:
+        p_rem = max(pending[g], 1e-6)
+        rel = [f for f in dedup_pool if f["id"] not in used_ids and _relevant_for_gap(f, g, pending)]
+        if len(rel) < per_gap_k:
+            extra = [f for f in dedup_pool if f["id"] not in used_ids and f not in rel and (f.get(g) or 0.0) > 0]
+            rel = rel + extra
+        rel.sort(key=lambda f: (
+            -min(1.0, (f.get(g) or 0.0) / p_rem),
+            max(0.0, f["kcal"] - pending["kcal"]),
+            max(0.0, f["fats"] - pending["fats"]),
+        ))
+        gap_lists.append(rel[:per_gap_k])
+
+    if any(not gl for gl in gap_lists):
+        return single_sets
+
+    combo_cands = []
+    seen_combo_keys = set()
+    for prod in itertools.product(*gap_lists):
+        ids = [f["id"] for f in prod]
+        names = [f["name"].lower().strip() for f in prod]
+        if len(set(ids)) < n_gaps or len(set(names)) < n_gaps:
+            continue
+        ckey = tuple(sorted(ids))
+        if ckey in seen_combo_keys:
+            continue
+        seen_combo_keys.add(ckey)
+        ev = _eval_gap_set(prod, pending, tg, active_gaps, lang=lang, food_img_fn=food_img_fn)
+        combo_cands.append((ev, prod))
+
+    combo_cands.sort(key=lambda x: (-round(x[0]["_cov"], 4), x[0]["excess_kcal"], x[0]["excess_fats"]))
+
+    multi_sets = []
+    for ev, prod in combo_cands:
+        if any(f["id"] in used_ids or f["name"].lower().strip() in used_names for f in prod):
+            continue
+        for f in prod:
+            used_ids.add(f["id"])
+            used_names.add(f["name"].lower().strip())
+        ev.pop("_cov", None)
+        ev.pop("_complete", None)
+        multi_sets.append(ev)
+        if len(multi_sets) >= 5:
+            break
+
+    return single_sets + multi_sets
+
+
 def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, fav_ids=None, lang="en", food_img_fn=None):
     """Always recompute pending nutrition fresh, find primary/secondary gaps, and score dataset dishes."""
     tg = targets(profile)
@@ -800,7 +966,9 @@ def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, 
             "pend_pct": pend_pct,
             "primary": primary,
             "secondary": secondary,
+            "active_gaps": [],
             "foods": [],
+            "sets": [],
             "combos": [],
             "note": "Today's goal completed! All core nutrients are within 5% of your daily target.",
         }
@@ -812,13 +980,30 @@ def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, 
     lo, hi = BUDGETS.get(budget or "", (None, 101, 250) if budget == "medium" else (None, 0, 10 ** 6))[1:]
     cui_names = set(REC_CUISINES.get(cuisine_group or "", []))
 
-    # Strictly follow diet preference, allergies, cooked/edible status, and primary relevance threshold
-    rel_pool = [
+    # Strictly follow diet preference, allergies, cooked/edible status
+    base_pool = [
         f for f in FOODS
         if not f["component"] and not f.get("raw")
         and diet_ok(f, diet) and allergy_ok(f, profile.get("allergies"))
-        and _relevant_for_gap(f, primary, pending)
     ]
+
+    # Pool for gap-filling sets (respects cuisine, cook time, budget with graceful fallback)
+    sp_cui = [f for f in base_pool if not cui_names or (set(f["cuisines"]) & cui_names)]
+    sp_cook = [f for f in sp_cui if f["cook"] <= max_cook]
+    sp_budget = [f for f in sp_cook if lo <= f["price"] <= hi]
+    if len(sp_budget) >= max(len(active_gaps), 5):
+        set_pool = sp_budget
+    elif len(sp_cook) >= max(len(active_gaps), 5):
+        set_pool = sp_cook
+    elif len(sp_cui) >= max(len(active_gaps), 5):
+        set_pool = sp_cui
+    else:
+        set_pool = sp_cui + [f for f in base_pool if f not in sp_cui]
+
+    gap_sets = _build_gap_sets(set_pool, pending, tg, active_gaps, lang=lang, food_img_fn=food_img_fn)
+
+    # Primary-gap relevance pool for individual dish cards
+    rel_pool = [f for f in base_pool if _relevant_for_gap(f, primary, pending)]
 
     note = ""
     cui_matches = [f for f in rel_pool if not cui_names or (set(f["cuisines"]) & cui_names)]
@@ -946,7 +1131,9 @@ def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, 
         "pend_pct": pend_pct,
         "primary": primary,
         "secondary": secondary,
+        "active_gaps": active_gaps,
         "foods": top_foods,
+        "sets": gap_sets,
         "combos": combos,
         "note": note,
     }

@@ -74,6 +74,24 @@ class TestMultiFoodTypesAndAssets(unittest.TestCase):
             html = self.client.get("/analysis/log").get_data(as_text=True)
             self.assertIn("Nutrition<b>Heal</b>", html)
 
+    def test_mobile_dashboard_side_by_side_charts_no_duplicate_no_clipping(self):
+        dash = self.client.get("/my-dashboard").get_data(as_text=True)
+        self.assertIn('id="dashCharts"', dash)
+        self.assertIn('class="dash-charts-grid', dash)
+        self.assertIn('id="achievedChartCard"', dash)
+        self.assertIn('id="pendingChartCard"', dash)
+        self.assertNotIn("Nutrient Status", dash)
+
+        rv_css = self.client.get("/static/css/style.css")
+        css = rv_css.get_data(as_text=True)
+        rv_css.close()
+        mob_idx = css.rfind("@media (max-width: 768px)")
+        self.assertNotEqual(mob_idx, -1)
+        mob_css = css[mob_idx:]
+        self.assertIn("overflow-x: hidden", mob_css)
+        self.assertIn("min-width: 0", mob_css)
+        self.assertIn(".dash-charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important;", mob_css)
+
 
 if __name__ == "__main__":
     unittest.main()
