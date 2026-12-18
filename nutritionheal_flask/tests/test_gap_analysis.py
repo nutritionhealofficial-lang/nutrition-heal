@@ -163,110 +163,87 @@ class TestGapAnalysisAndAccuracy(unittest.TestCase):
         self.assertEqual(sm["consumed"]["kcal"], exp_kcal)
         self.assertEqual(sm["consumed"]["protein"], exp_pro)
 
-    def test_8_carbs_and_protein_pending_add_protein_only_updates_protein_carbs_exact_remaining(self):
+    def test_8_five_pending_nutrients_kcal_cap_and_multiple_sets(self):
         tg = self.client.get("/api/summary").get_json()["targets"]
-        # Leave carbs and protein pending (kcal, fats, fiber already covered)
+        # 5 pending nutrients: protein, carbs, fats, fiber, vitc (kcal has 650 kcal remaining)
         with A.app.app_context():
             A.run(
                 "INSERT INTO meals(user_id, day, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron) "
                 "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (self.uid, A.today(), "l", "Base Meal", "[]", tg["kcal"], tg["protein"] - 25.0, tg["carbs"] - 60.0, tg["fats"], tg["fiber"], 60.0, 600.0, 6.0),
+                (self.uid, A.today(), "l", "Calcium Iron Base", "[]", tg["kcal"] - 650.0, tg["protein"] - 35.0, tg["carbs"] - 80.0, tg["fats"] - 18.0, tg["fiber"] - 10.0, tg["vitc"] - 30.0, tg["calcium"], tg["iron"]),
             )
-        sm_before = self.client.get("/api/summary").get_json()
-        self.assertEqual(set(sm_before["active_gaps"]), {"protein", "carbs"}, sm_before)
-        self.assertAlmostEqual(sm_before["left"]["carbs"], 60.0, places=1)
-        self.assertAlmostEqual(sm_before["left"]["protein"], 25.0, places=1)
-        # Guardrail: achieved_pct must NEVER be 100 while protein & carbs are pending
-        self.assertLess(sm_before["achieved_pct"], 100)
+        r = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=budget&offset=0&limit=10").get_json()
+        self.assertGreaterEqual(len(r["active_gaps"]), 5, r["active_gaps"])
+        self.assertTrue(len(r["sets"]) >= 2, r)
 
-        # Add a protein-only (0g carbs) food
-        zero_carb_pro = next(f for f in nd.FOODS if not f["component"] and not f.get("raw") and f["protein"] >= 5.0 and f["carbs"] == 0.0)
-        self.client.post("/api/meals", json={"meal_time": "s", "items": [{"id": zero_carb_pro["id"], "qty": 1}]}, headers=self._headers())
-
-        sm_after = self.client.get("/api/summary").get_json()
-        exp_pro_left = max(0.0, round(sm_before["left_raw"]["protein"] - zero_carb_pro["protein"], 1))
-        self.assertAlmostEqual(sm_after["left"]["protein"], exp_pro_left, places=1)
-        self.assertAlmostEqual(sm_after["left"]["carbs"], sm_before["left"]["carbs"], places=1)
-        self.assertIn("carbs", sm_after["active_gaps"])
-        self.assertLess(sm_after["achieved_pct"], 100)
-
-    def test_9_three_pending_nutrients_set_generation_and_ranking(self):
-        tg = self.client.get("/api/summary").get_json()["targets"]
-        # Leave exactly 3 nutrients pending: protein, carbs, fiber (kcal & fats covered)
-        with A.app.app_context():
-            A.run(
-                "INSERT INTO meals(user_id, day, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (self.uid, A.today(), "l", "Fat Calorie Meal", "[]", tg["kcal"], tg["protein"] - 30.0, tg["carbs"] - 80.0, tg["fats"], tg["fiber"] - 10.0, 60.0, 600.0, 6.0),
-            )
-        r = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=budget").get_json()
-        self.assertEqual(set(r["active_gaps"]), {"protein", "carbs", "fiber"}, r)
-        sets = r["sets"]
-        self.assertTrue(len(sets) >= 1, r)
-
-        # Ordering: any single-food complete matches first, then multi-food sets of size 3
-        seen_multi = False
-        seen_food_ids = set()
-        seen_food_names = set()
-        multi_sets = []
-        for s in sets:
-            if s["type"] == "single":
-                self.assertFalse(seen_multi, "Single-food complete match must precede multi-food sets")
-                self.assertEqual(s["status"], "Complete")
-                self.assertEqual(s["size"], 1)
-            else:
-                seen_multi = True
-                self.assertEqual(s["size"], 3, s)
-                multi_sets.append(s)
+        kcal_cap = 650.0 * 1.10
+        seen_ids, seen_names = set(), set()
+        for s in r["sets"]:
+            self.assertLessEqual(s["total_kcal"], kcal_cap + 0.2, s)
+            self.assertLessEqual(s["size"], 4, s)
             for it in s["items"]:
-                self.assertNotIn(it["id"], seen_food_ids, "Duplicate food id across sets")
-                self.assertNotIn(it["name_en"].lower().strip(), seen_food_names, "Duplicate food name across sets")
-                seen_food_ids.add(it["id"])
-                seen_food_names.add(it["name_en"].lower().strip())
-                self.assertTrue(it["unit"])
-                self.assertIn("coverage", it)
-            if s["is_partial"]:
-                self.assertEqual(s["status"], "Partial")
-                self.assertTrue(s["remaining"])
+                self.assertIn(it["qty"], (1, 2), it)
+                self.assertNotIn(it["id"], seen_ids)
+                self.assertNotIn(it["name_en"].lower().strip(), seen_names)
+                seen_ids.add(it["id"])
+                seen_names.add(it["name_en"].lower().strip())
 
-        # Ranking check across multi-food sets: best coverage first, then lowest excess kcal & fats
-        for i in range(len(multi_sets) - 1):
-            a, b = multi_sets[i], multi_sets[i + 1]
-            key_a = (-round(a["coverage_pct"], 2), a["excess_kcal"], a["excess_fats"])
-            key_b = (-round(b["coverage_pct"], 2), b["excess_kcal"], b["excess_fats"])
-            self.assertLessEqual(key_a, key_b, (a, b))
+        if r["has_more"]:
+            r2 = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=budget&offset=10&limit=10").get_json()
+            self.assertTrue(len(r2["sets"]) >= 1)
+            for s in r2["sets"]:
+                for it in s["items"]:
+                    self.assertNotIn(it["id"], seen_ids)
 
-    def test_10_dashboard_achieved_mean_guardrail_excess_and_nothing_pending(self):
-        tg = self.client.get("/api/summary").get_json()["targets"]
-        # Massive excess in kcal, carbs, fats, fiber, but protein is still 0 (pending!)
-        with A.app.app_context():
-            A.run(
-                "INSERT INTO meals(user_id, day, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (self.uid, A.today(), "l", "Excess No Protein", "[]", tg["kcal"] + 500.0, 0.0, tg["carbs"] + 50.0, tg["fats"] + 20.0, tg["fiber"] + 5.0, 60.0, 600.0, 6.0),
-            )
-        sm = self.client.get("/api/summary").get_json()
-        # Mean of [100, 0, 100, 100, 100] = 80%
-        self.assertEqual(sm["achieved_pct"], 80)
-        self.assertFalse(sm["goal_completed"])
-        self.assertTrue(any(e["key"] == "kcal" and e["excess"] == 500 for e in sm["excess_rows"]))
+    def test_9_diet_order_exclusions_and_selected_cuisine_first(self):
+        # Verify diet_ok & diet_priority for all 5 diet modes
+        veg_dairy = {"diet": "veg", "jain": False}
+        vegan_jain = {"diet": "vegan", "jain": True}
+        vegan_nonjain = {"diet": "vegan", "jain": False}
+        egg_dish = {"diet": "egg", "jain": False}
+        nonveg_dish = {"diet": "nonveg", "jain": False}
 
-        dash = self.client.get("/my-dashboard").get_data(as_text=True)
-        self.assertIn('id="achievedPieChart"', dash)
-        self.assertIn('id="pendingPieChart"', dash)
-        self.assertIn('id="excessBox"', dash)
-        self.assertNotIn("Nutrient Status", dash)
+        # Jain: Jain only
+        self.assertTrue(nd.diet_ok(vegan_jain, "Jain"))
+        self.assertFalse(nd.diet_ok(vegan_nonjain, "Jain"))
+        self.assertFalse(nd.diet_ok(veg_dairy, "Jain"))
+        self.assertFalse(nd.diet_ok(egg_dish, "Jain"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Jain"))
 
-        # Now complete protein too -> goal_completed=True, Pending chart hidden, "Nothing pending" shown
-        with A.app.app_context():
-            A.run(
-                "INSERT INTO meals(user_id, day, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (self.uid, A.today(), "d", "Protein Topup", "[]", 0.0, tg["protein"], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-            )
-        dash_done = self.client.get("/my-dashboard").get_data(as_text=True)
-        self.assertIn("Nothing pending", dash_done)
-        self.assertNotIn('id="pendingPieChart"', dash_done)
+        # Vegan: vegan only
+        self.assertTrue(nd.diet_ok(vegan_nonjain, "Vegan"))
+        self.assertFalse(nd.diet_ok(veg_dairy, "Vegan"))
+        self.assertFalse(nd.diet_ok(egg_dish, "Vegan"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Vegan"))
+
+        # Vegetarian: veg -> vegan -> Jain
+        self.assertTrue(nd.diet_ok(veg_dairy, "Vegetarian"))
+        self.assertTrue(nd.diet_ok(vegan_nonjain, "Vegetarian"))
+        self.assertFalse(nd.diet_ok(egg_dish, "Vegetarian"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Vegetarian"))
+        self.assertLess(nd.diet_priority(veg_dairy, "Vegetarian"), nd.diet_priority(vegan_nonjain, "Vegetarian"))
+        self.assertLess(nd.diet_priority(vegan_nonjain, "Vegetarian"), nd.diet_priority(vegan_jain, "Vegetarian"))
+
+        # Eggetarian: egg -> veg -> vegan -> Jain (never non-veg)
+        self.assertTrue(nd.diet_ok(egg_dish, "Eggetarian"))
+        self.assertTrue(nd.diet_ok(veg_dairy, "Eggetarian"))
+        self.assertFalse(nd.diet_ok(nonveg_dish, "Eggetarian"))
+        self.assertLess(nd.diet_priority(egg_dish, "Eggetarian"), nd.diet_priority(veg_dairy, "Eggetarian"))
+
+        # Non-Vegetarian: non-veg -> veg -> vegan -> Jain
+        self.assertTrue(nd.diet_ok(nonveg_dish, "Non-Vegetarian"))
+        self.assertLess(nd.diet_priority(nonveg_dish, "Non-Vegetarian"), nd.diet_priority(veg_dairy, "Non-Vegetarian"))
+
+        # Selected-cuisine-first grouping: all 'selected' sets appear before any 'other' sets
+        self.client.post("/api/meals", json={"meal_time": "b", "items": [{"id": "poha", "qty": 1}]}, headers=self._headers())
+        r = self.client.get("/api/recommendations?cuisine=Chinese&budget=budget").get_json()
+        groups = [s["group"] for s in r["sets"]]
+        seen_other = False
+        for g in groups:
+            if g == "other":
+                seen_other = True
+            else:
+                self.assertFalse(seen_other, f"Selected cuisine set appeared after 'other': {groups}")
 
 
 if __name__ == "__main__":

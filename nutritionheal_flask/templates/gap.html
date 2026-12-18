@@ -7,7 +7,7 @@
 <div class="flowbody">
   <div class="center">
     <div class="row" style="justify-content:center;gap:.55rem">
-      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">&#127860;</span>
+      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">🍴</span>
       <h1 style="margin:0">Personalize Your Meal Suggestion</h1>
     </div>
     <p class="mut" style="margin-top:.3rem">Recommendations are computed fresh from today's pending nutrition on your dashboard.</p>
@@ -15,17 +15,17 @@
 
   {% if goal_completed %}
   <div class="card center mt" style="background:#e8f7e6;border:1.5px solid #9ee59a;padding:1.4rem">
-    <h2 style="margin:0;color:#0b7a1c">&#10003; {{ t('goal_completed') }}</h2>
+    <h2 style="margin:0;color:#0b7a1c">✓ {{ t('goal_completed') }}</h2>
     <p class="mut" style="margin:.4rem 0 0">All core nutrients are within 5% of your daily target.</p>
-    <a class="btn btn-p mt" href="/my-dashboard">&#128202; {{ t('my_dashboard') }} &rarr;</a>
+    <a class="btn btn-p mt" href="/my-dashboard">📊 {{ t('my_dashboard') }} &rarr;</a>
   </div>
   {% else %}
   <details class="card mt gap-summary-mob" style="background:linear-gradient(135deg,#e9fae7,#f8fff7);padding:.85rem 1rem">
     <summary class="row between" style="cursor:pointer;font-weight:800">
-      <span>&#127919; Today's Pending Nutrition (Focus: {{ nd.LABEL[primary_gap] }})</span><span>&#8964;</span>
+      <span>🎯 Today's Pending Nutrition (Focus: {{ nd.LABEL[primary_gap] }})</span><span>⌄</span>
     </summary>
     <div class="mt">
-      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
+      {% set g_ico = {'kcal':'🔥','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
       {% for r in rows %}
       <div class="status">
         <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}{% if r.key == primary_gap %} <small class="pill" style="padding:.08rem .4rem;font-size:.7rem;background:#d1fae5;color:#065f46">Primary</small>{% endif %}</span>
@@ -37,9 +37,9 @@
 
   <div class="split mt" style="grid-template-columns:1fr 2fr">
     <div class="card gap-desk-card" style="background:linear-gradient(135deg,#e9fae7,#f8fff7)">
-      <h3 style="margin-top:0">&#127919; Today's Pending Nutrition</h3>
+      <h3 style="margin-top:0">🎯 Today's Pending Nutrition</h3>
       <p class="mut" style="font-size:.82rem;margin-top:-.3rem">Primary focus: <b style="color:var(--g1)">{{ nd.LABEL[primary_gap] }}</b></p>
-      {% set g_ico = {'kcal':'&#128293;','protein':'&#128170;','carbs':'&#127806;','fats':'&#128167;','fiber':'&#127807;'} %}
+      {% set g_ico = {'kcal':'🔥','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
       {% for r in rows %}
       <div class="status">
         <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}{% if r.key == primary_gap %} <small class="pill" style="padding:.08rem .4rem;font-size:.7rem;background:#d1fae5;color:#065f46">Primary</small>{% endif %}</span>
@@ -67,14 +67,14 @@
       <div class="mt" style="padding-top:1rem;border-top:1px solid #edf5ed">
         <b><span class="pill" style="padding:.15rem .55rem;margin-right:.4rem">2</span> Set Your Budget</b>
         <div class="mut" style="font-size:.82rem;margin-top:.2rem">Get meal suggestions within your preferred price range.</div>
-        {% set b_ico = {'budget':'&#128091;','everyday':'&#129689;','special':'&#127869;','premium':'&#128081;'} %}
+        {% set b_ico = {'budget':'👛','everyday':'🪙','special':'🍽','premium':'👑'} %}
         <div class="opts-4 mt" id="bu" style="grid-template-columns:repeat(2,1fr)">
           {% for k, b in budgets.items() %}
           <div class="opt {{ 'sel' if k == 'budget' }}" data-v="{{ k }}" tabindex="0" role="button">
             <div>
-              <span style="font-size:1.3rem;margin-right:.25rem">{{ b_ico.get(k,'&#128181;')|safe }}</span>
+              <span style="font-size:1.3rem;margin-right:.25rem">{{ b_ico.get(k,'💵')|safe }}</span>
               <b>{{ t('budget_' + k) if t('budget_' + k) != 'budget_' + k else b[0] }}</b><br>
-              <small class="mut">(&#8377;{{ b[1] }} &ndash; {{ ('&#8377;%d'|format(b[2]))|safe if b[2] < 100000 else 'above' }})</small>
+              <small class="mut">(₹{{ b[1] }} &ndash; {{ ('₹%d'|format(b[2]))|safe if b[2] < 100000 else 'above' }})</small>
             </div>
           </div>
           {% endfor %}
@@ -84,7 +84,7 @@
   </div>
 
   <div class="mob-sticky-bar">
-    <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">&#10022; Show Recommended Meals &rarr;</button>
+    <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">✦ Show Recommended Meals &rarr;</button>
   </div>
   {% endif %}
 </div>

@@ -10,120 +10,73 @@
 </div>
 
 <div class="flowbody">
-  <div class="center dash-head-compact">
-    <h1 style="margin:0">&#128202; {{ t('my_dashboard') }} <span class="pill upd">&#10003; Updated</span></h1>
-    <p class="mut" style="margin:.2rem 0 0;font-size:.88rem">Today's nutrition summary ({{ s.meals_today }} logged).</p>
+  <div class="center">
+    <h1>📊 {{ t('my_dashboard') }} <span class="pill upd">✓ Updated</span></h1>
+    <p class="mut">Consumed &amp; pending nutrition based on your body profile and today's meals ({{ s.meals_today }} logged).</p>
+    <div class="row wrapf" style="justify-content:center;gap:.4rem;margin-top:.45rem">
+      <span class="pill" style="font-size:.78rem">{{ user.age or 25 }} yrs &bull; {{ user.gender or 'Other' }} &bull; {{ user.height or 168 }} cm &bull; {{ user.weight or 65 }} kg</span>
+      <span class="pill" style="font-size:.78rem">Goal: {{ user.goal or 'Maintain Health' }}{% if user.target_weight %} &rarr; {{ user.target_weight }} kg{% endif %}</span>
+      <span class="pill" style="font-size:.78rem">{{ user.activity or 'Lightly Active' }} &bull; {{ user.diet_label or 'Vegetarian' }}</span>
+      <span class="pill" style="font-size:.78rem">💧 Water: {{ user.water or '—' }} / {{ s.targets.water }} L</span>
+      {% if user.allergies and user.allergies|lower not in ('none','no','nil','na','n/a','') %}<span class="pill" style="font-size:.78rem">Allergies: {{ user.allergies }}</span>{% endif %}
+      {% if user.notes %}<span class="pill" style="font-size:.78rem">Focus: {{ user.notes }}</span>{% endif %}
+    </div>
   </div>
 
-  <div class="dash-charts-grid mt" id="dashCharts">
-    <div class="card dash-chart-card" id="achievedChartCard">
-      <div class="dash-chart-title">Achieved</div>
-      <div class="dash-pie-wrap">
-        <svg viewBox="0 0 42 42" class="dash-pie-svg" id="achievedPieChart" aria-label="Achieved nutrition pie chart">
-          <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="#e5e7eb" stroke-width="7"></circle>
-          <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="#188a1c" stroke-width="7"
-                  pathLength="100" stroke-dasharray="{{ s.achieved_pct }} 100"
-                  transform="rotate(-90 21 21)"></circle>
-          <text x="21" y="22.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#188a1c">{{ s.achieved_pct }}%</text>
-        </svg>
-        <div class="dash-pie-legend">
-          <div class="dash-leg-row"><span class="dash-dot" style="background:#188a1c"></span><span>Completed</span><b>{{ s.achieved_pct }}%</b></div>
-          <div class="dash-leg-row"><span class="dash-dot" style="background:#d1d5db"></span><span>Remaining</span><b>{{ 100 - s.achieved_pct }}%</b></div>
-        </div>
-      </div>
+  <div class="card row wrapf mt" style="gap:1.5rem;align-items:center">
+    <div class="ring" style="--p:{{ s.covered }};--s:152px">
+      <div style="font-size:1.55rem">{{ s.covered }}%<br><small class="mut" style="font-size:.66rem">Daily Goal<br>Covered</small></div>
     </div>
-
-    <div class="card dash-chart-card" id="pendingChartCard">
-      <div class="dash-chart-title">Pending</div>
-      {% if s.goal_completed or not s.pending_slices %}
-      <div class="dash-nothing-pending" id="nothingPendingMsg">&#10003; Nothing pending</div>
-      {% else %}
-      <div class="dash-pie-wrap">
-        <svg viewBox="0 0 42 42" class="dash-pie-svg" id="pendingPieChart" aria-label="Pending nutrition pie chart">
-          <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="#f3f4f6" stroke-width="10"></circle>
-          {% for sl in s.pending_slices %}
-          <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="{{ sl.color }}" stroke-width="10"
-                  pathLength="100" stroke-dasharray="{{ sl.slice_pct }} 100" stroke-dashoffset="-{{ sl.start_pct }}"
-                  transform="rotate(-90 21 21)">
-            <title>{{ sl.label }}: {{ sl.pend_pct }}% ({{ sl.amount }})</title>
-          </circle>
-          {% endfor %}
-        </svg>
-        <div class="dash-pie-legend">
-          {% for sl in s.pending_slices %}
-          <div class="dash-leg-row">
-            <span class="dash-dot" style="background:{{ sl.color }}"></span>
-            <span>{{ sl.label }} <small class="mut">({{ sl.pend_pct|round(0)|int }}%)</small></span>
-            <b>{{ sl.amount }}</b>
+    <div class="grow" style="min-width:260px">
+      <div class="row between">
+        <h3 style="margin-top:0">Today's Nutrition Progress</h3>
+        <small class="mut"><b>{{ s.left.kcal|int }} kcal</b> pending</small>
+      </div>
+      <div class="mydash-macros4">
+        {% for k, ico, col in [('kcal','🔥','#188a1c'),('protein','💪','#188a1c'),('carbs','🌾','#188a1c'),('fats','💧','#188a1c')] %}
+        <div class="mydash-macro-box">
+          <div>{{ ico|safe }} <b>{{ 'Carbs' if k == 'carbs' else nd.LABEL[k] }}</b></div>
+          <div class="mut" style="margin:.2rem 0">{{ s.consumed[k]|round(0)|int if k == 'kcal' else s.consumed[k]|round(1) }} / {{ s.targets[k]|round(0)|int }} {{ nd.UNIT[k] }}</div>
+          <div class="bar" style="--c:{{ col }}"><i style="width:{{ s.pct[k] }}%"></i></div>
+          <div class="row between" style="margin-top:.2rem">
+            <small class="mut">{{ s.left[k]|round(0)|int if k == 'kcal' else s.left[k]|round(1) }} {{ nd.UNIT[k] }} left</small>
+            <b>{{ s.pct[k] }}%</b>
           </div>
-          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="split mt">
+    <div class="card">
+      <h3 style="margin-top:0">Nutrient Status</h3>
+      <div class="row" style="gap:1.4rem;align-items:center">
+        <div class="ring" style="width:98px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#188a1c calc({{ s.covered }}*1%),#f5c400 0)">
+          <div style="width:68%;aspect-ratio:1;border-radius:50%;background:#fff"></div>
+        </div>
+        <div>
+          <div class="ok" style="margin-bottom:.45rem">● Completed &nbsp; <b>{{ s.covered }}%</b></div>
+          <div style="color:#d97706;font-weight:700"><span style="color:#f5c400">●</span> Pending &nbsp; <b>{{ 100 - s.covered }}%</b></div>
         </div>
       </div>
-      {% endif %}
     </div>
-  </div>
 
-  {% if s.excess_rows %}
-  <div class="card mt dash-excess-box" id="excessBox" style="padding:.65rem .95rem;background:#fff7ed;border:1px solid #fed7aa">
-    <div class="row wrapf" style="gap:.45rem;align-items:center">
-      <b style="color:#9a3412;font-size:.84rem">Excess:</b>
-      {% for ex in s.excess_rows %}
-      <span class="pill" style="background:#ffedd5;color:#9a3412;font-size:.76rem;padding:.15rem .5rem">{{ ex.label }} +{{ ex.excess }} {{ ex.unit }}</span>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <div class="row mt wrapf" style="margin-top:.85rem;max-width:560px;margin-left:auto;margin-right:auto;gap:.7rem;justify-content:center">
-    {% if s.goal_completed %}
-    <div class="pill grow center" id="goalDoneMsg" style="background:#e8f7e6;color:#0b7a1c;font-weight:800;padding:.7rem 1rem;font-size:.95rem">&#10003; {{ t('goal_completed') }}</div>
-    {% else %}
-    <a class="btn btn-p grow" id="fillGapBtn" href="/analysis/gap">&#127919; {{ t('fill_gap') }} &rarr;</a>
-    {% endif %}
-    <a class="btn grow" href="/dashboard">&#127968; {{ t('nav_home') }} &rarr;</a>
-  </div>
-
-  <div class="card mt">
-    <div class="row between">
-      <h3 style="margin-top:0">Today's Nutrition Progress</h3>
-      <small class="mut"><b>{{ s.left.kcal|int }} kcal</b> pending</small>
-    </div>
-    <div class="mydash-macros4">
-      {% for k, ico, col in [('kcal','&#128293;','#188a1c'),('protein','&#128170;','#188a1c'),('carbs','&#127807;','#188a1c'),('fats','&#128167;','#188a1c')] %}
-      <div class="mydash-macro-box">
-        <div>{{ ico|safe }} <b>{{ 'Carbs' if k == 'carbs' else nd.LABEL[k] }}</b></div>
-        <div class="mut" style="margin:.2rem 0">{{ s.consumed[k]|round(0)|int if k == 'kcal' else s.consumed[k]|round(1) }} / {{ s.targets[k]|round(0)|int }} {{ nd.UNIT[k] }}</div>
-        <div class="bar" style="--c:{{ col }}"><i style="width:{{ s.pct[k] }}%"></i></div>
-        <div class="row between" style="margin-top:.2rem">
-          <small class="mut">{{ s.left[k]|round(0)|int if k == 'kcal' else s.left[k]|round(1) }} {{ nd.UNIT[k] }} left</small>
-          <b>{{ s.pct[k] }}%</b>
-        </div>
+    <div class="card">
+      <h3 style="margin-top:0">What's Pending?</h3>
+      <div class="gapgrid" id="whatsPendingList">
+        <div><span>🌿 Fiber</span><b>{{ s.left['fiber']|round(1) }} g left</b></div>
+        <div><span>🍊 Vitamin C</span><b>{{ s.left['vitc']|round(0)|int }} mg left</b></div>
+        <div><span>🥛 Calcium</span><b>{{ s.left['calcium']|round(0)|int }} mg left</b></div>
+        <div><span>🩸 Iron</span><b>{{ s.left['iron']|round(1) }} mg left</b></div>
       </div>
-      {% endfor %}
-    </div>
-  </div>
-
-  <div class="card mt">
-    <h3 style="margin-top:0">Micronutrients &amp; Fiber Pending</h3>
-    <div class="gapgrid">
-      <div>&#127807; Fiber<b>{{ s.left['fiber']|round(1) }} g left</b></div>
-      <div>&#128138; Vitamin C<b>{{ s.left['vitc']|round(0)|int }} mg left</b></div>
-      <div><span class="gap-badge-ca">Ca</span>Calcium<b>{{ s.left['calcium']|round(0)|int }} mg left</b></div>
-      <div><span class="gap-badge-ca">Fe</span>Iron<b>{{ s.left['iron']|round(1) }} mg left</b></div>
-    </div>
-    <div class="row wrapf mt" style="justify-content:center;gap:.4rem">
-      <span class="pill" style="font-size:.76rem">{{ user.age or 25 }} yrs &bull; {{ user.gender or 'Other' }} &bull; {{ user.height or 168 }} cm &bull; {{ user.weight or 65 }} kg</span>
-      <span class="pill" style="font-size:.76rem">Goal: {{ user.goal or 'Maintain Health' }}{% if user.target_weight %} &rarr; {{ user.target_weight }} kg{% endif %}</span>
-      <span class="pill" style="font-size:.76rem">{{ user.activity or 'Lightly Active' }} &bull; {{ user.diet_label or 'Vegetarian' }}</span>
-      <span class="pill" style="font-size:.76rem">&#128167; Water: {{ user.water or '—' }} / {{ s.targets.water }} L</span>
-      {% if user.allergies and user.allergies|lower not in ('none','no','nil','na','n/a','') %}<span class="pill" style="font-size:.76rem">Allergies: {{ user.allergies }}</span>{% endif %}
     </div>
   </div>
 
   {% if s.today_meals %}
   <details class="card mt" open>
     <summary class="row between" style="cursor:pointer;font-weight:800">
-      <span>&#127860; Today's Logged Meals ({{ s.meals_today }})</span>
+      <span>🍴 Today's Logged Meals ({{ s.meals_today }})</span>
       <a href="/analysis/log" style="color:var(--g1);font-size:.88rem">+ Log Meal</a>
     </summary>
     <ul class="list mt" id="todayMeals">
@@ -142,10 +95,10 @@
 
   <div class="card mt row between mydash-banner">
     <div class="row">
-      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%">&#10003;</span>
+      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%">✓</span>
       <div>
-        <b style="font-size:1.08rem">{{ 'Great Progress!' if s.achieved_pct >= 50 else 'Good start!' }}</b><br>
-        <span class="mut">You've achieved {{ s.achieved_pct }}% of your daily nutrition goal ({{ s.consumed.kcal|int }} / {{ s.targets.kcal|int }} kcal).</span>
+        <b style="font-size:1.08rem">{{ 'Great Progress!' if s.covered >= 50 else 'Good start!' }}</b><br>
+        <span class="mut">You've covered {{ s.covered }}% of your daily nutrition goal ({{ s.consumed.kcal|int }} / {{ s.targets.kcal|int }} kcal). Keep going to complete the remaining {{ 100 - s.covered }}%!</span>
       </div>
     </div>
     <svg viewBox="0 0 110 80" width="94" height="68" aria-hidden="true" style="flex-shrink:0">
@@ -153,6 +106,15 @@
       <ellipse cx="62" cy="40" rx="28" ry="15" fill="#188a1c"/><circle cx="50" cy="36" r="8" fill="#ef4444"/><circle cx="72" cy="37" r="7" fill="#f97316"/><circle cx="62" cy="33" r="7" fill="#facc15"/><circle cx="58" cy="41" r="6" fill="#22c55e"/>
       <path d="M30 42 C30 62 46 68 62 68 C78 68 94 62 94 42 Z" fill="#ffffff" stroke="#d4ebd4" stroke-width="2"/>
     </svg>
+  </div>
+
+  <div class="row mt wrapf" style="margin-top:1.2rem;max-width:560px;margin-left:auto;margin-right:auto;gap:.7rem;justify-content:center">
+    {% if s.goal_completed %}
+    <div class="pill grow center" id="goalDoneMsg" style="background:#e8f7e6;color:#0b7a1c;font-weight:800;padding:.8rem 1rem;font-size:.98rem">✓ {{ t('goal_completed') }}</div>
+    {% else %}
+    <a class="btn btn-p grow" id="fillGapBtn" href="/analysis/gap">🎯 {{ t('fill_gap') }} &rarr;</a>
+    {% endif %}
+    <a class="btn grow" href="/dashboard">🏠 {{ t('nav_home') }} &rarr;</a>
   </div>
 </div>
 {% endblock %}

@@ -7,7 +7,7 @@
 <div class="flowbody">
   <div class="center">
     <div class="row" style="justify-content:center;gap:.5rem">
-      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.15rem">&#9635;</span>
+      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.15rem">▣</span>
       <h1 style="margin:0">{{ t('detected_title') }}</h1>
     </div>
     <p class="mut" style="margin-top:.3rem">{{ t('detected_sub') }}</p>
@@ -19,7 +19,7 @@
         <img src="{{ hero_photo }}" alt="{{ title }}" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">
       </div>
       <div id="aiTotalBadge" class="hidden" style="margin-top:.7rem;padding:.35rem .65rem;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.82rem;font-weight:700">
-        &#9432; {{ t('includes_ai') }}
+        ⓘ {{ t('includes_ai') }}
       </div>
       {% if skipped_items %}
       <div id="skippedNote" style="margin-top:.55rem;padding:.45rem .7rem;border-radius:10px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:.8rem;font-weight:600;text-align:left">
@@ -27,17 +27,17 @@
       </div>
       {% endif %}
       <div class="macros4">
-        <div>&#128293;<br><b>&asymp; <span id="tK">0</span> kcal</b><br><small class="mut">Calories</small></div>
-        <div>&#128170;<br><b>&asymp; <span id="tP">0</span> g</b><br><small class="mut">Protein</small></div>
-        <div>&#127811;<br><b>&asymp; <span id="tC">0</span> g</b><br><small class="mut">Carbs</small></div>
-        <div>&#128167;<br><b>&asymp; <span id="tF">0</span> g</b><br><small class="mut">Fats</small></div>
+        <div>🔥<br><b>&asymp; <span id="tK">0</span> kcal</b><br><small class="mut">Calories</small></div>
+        <div>💪<br><b>&asymp; <span id="tP">0</span> g</b><br><small class="mut">Protein</small></div>
+        <div>🌾<br><b>&asymp; <span id="tC">0</span> g</b><br><small class="mut">Carbs</small></div>
+        <div>💧<br><b>&asymp; <span id="tF">0</span> g</b><br><small class="mut">Fats</small></div>
       </div>
     </div>
 
     <div class="card" style="min-width:0">
       <h3 style="margin-top:0">{{ t('detected_meal') }}</h3>
       <div class="pill" style="font-size:.95rem;width:100%;display:flex;align-items:center;gap:.55rem;padding:.5rem .85rem;white-space:normal">
-        <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem;flex-shrink:0">&#127860;</span>
+        <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem;flex-shrink:0">🍴</span>
         <span id="plateTitle">{{ title }}</span>
       </div>
 
@@ -45,7 +45,7 @@
       <div id="itemList"></div>
 
       <div style="margin-top:1rem;padding-top:.85rem;border-top:1px solid #e3efe3">
-        <label style="display:block;font-weight:700;font-size:.85rem;margin-bottom:.35rem">&#43; {{ t('add_missing_item') }}</label>
+        <label style="display:block;font-weight:700;font-size:.85rem;margin-bottom:.35rem">+ {{ t('add_missing_item') }}</label>
         <div class="field row" style="margin:0">
           <input id="addQ" placeholder="{{ t('search_placeholder') }}..." autocomplete="off">
         </div>
@@ -56,7 +56,7 @@
 
   <div class="mob-sticky-bar">
     <div class="row mt wrapf" style="margin-top:1.1rem;gap:.65rem">
-      <a class="btn grow" href="/analysis/camera">&#8635; {{ t('scan_again') }}</a>
+      <a class="btn grow" href="/analysis/camera">↻ {{ t('scan_again') }}</a>
       <button class="btn btn-p grow" id="next">{{ t('next') }} &rarr;</button>
     </div>
   </div>

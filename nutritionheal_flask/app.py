@@ -297,52 +297,11 @@ def summary(u):
             "fiber": r1(r["fiber"]),
             "has_ai_estimate": has_ai,
         })
-    pct_exact = {k: min(100.0, (c[k] / tg[k] * 100.0)) if tg[k] else 100.0 for k in nd.CORE_TRACKED}
-    achieved_pct = round(sum(pct_exact.values()) / len(nd.CORE_TRACKED))
-    if not goal_completed:
-        achieved_pct = min(99, achieved_pct)
-    else:
-        achieved_pct = 100
-
-    excess_rows = []
-    for k in nd.CORE_TRACKED:
-        if tg[k] and c[k] > tg[k]:
-            ex = round(c[k] - tg[k]) if k == "kcal" else r1(c[k] - tg[k])
-            if ex > 0:
-                excess_rows.append({
-                    "key": k,
-                    "label": "Carbs" if k == "carbs" else nd.LABEL[k],
-                    "unit": nd.UNIT[k],
-                    "excess": ex,
-                })
-
-    slice_colors = {"kcal": "#f97316", "protein": "#2563eb", "carbs": "#eab308", "fats": "#ec4899", "fiber": "#10b981"}
-    active_pending = [r for r in pending_rows if r["key"] in active_gaps]
-    tot_pend_pct = sum(r["pend_pct"] for r in active_pending) or 1.0
-    pending_slices = []
-    cur_start = 0.0
-    for idx, r in enumerate(active_pending):
-        spct = round(r["pend_pct"] / tot_pend_pct * 100.0, 2)
-        if idx == len(active_pending) - 1:
-            spct = round(max(0.0, 100.0 - cur_start), 2)
-        amt = f"{round(r['gap'])} {r['unit']}" if r["key"] == "kcal" else f"{r['gap']} {r['unit']}"
-        pending_slices.append({
-            "key": r["key"],
-            "label": "Carbs" if r["key"] == "carbs" else r["label"],
-            "amount": amt,
-            "pend_pct": round(r["pend_pct"], 1),
-            "slice_pct": spct,
-            "start_pct": round(cur_start, 2),
-            "color": slice_colors.get(r["key"], "#64748b"),
-        })
-        cur_start += spct
-
     water_cur = nd.WATER_MID_L.get(u.get("water"), 1.5)
     return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
-            "pct": pct, "left": left, "left_raw": left_raw, "covered": achieved_pct, "achieved_pct": achieved_pct,
+            "pct": pct, "left": left, "left_raw": left_raw, "covered": pct["kcal"],
             "goal_completed": goal_completed, "primary_gap": primary_gap, "active_gaps": active_gaps,
-            "pending_rows": pending_rows, "pending_slices": pending_slices, "excess_rows": excess_rows,
-            "has_ai_estimate": any_ai,
+            "pending_rows": pending_rows, "has_ai_estimate": any_ai,
             "water_current": water_cur, "water_left": r1(max(0.0, tg["water"] - water_cur)),
             "meals_today": len(today_meals), "today_meals": today_meals}
 
@@ -1301,9 +1260,21 @@ def api_recs():
     foods, note, gap_res = recommend(u, None, request.args.get("cuisine", ""), request.args.get("budget", "medium"),
                                      flow().get("prefs"))
     s = summary(u)
+    try:
+        offset = max(0, int(request.args.get("offset", 0)))
+    except ValueError:
+        offset = 0
+    try:
+        limit = max(1, min(50, int(request.args.get("limit", 10))))
+    except ValueError:
+        limit = 10
+    all_sets = gap_res.get("all_sets", [])
+    page_sets = all_sets[offset:offset + limit]
     return jsonify(
         foods=foods,
-        sets=gap_res.get("sets", []),
+        sets=page_sets,
+        total_sets=len(all_sets),
+        has_more=(offset + limit < len(all_sets)),
         active_gaps=gap_res.get("active_gaps", []),
         note=note,
         combos=gap_res["combos"],
