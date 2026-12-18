@@ -6,6 +6,7 @@ import re
 import secrets
 import smtplib
 import ssl
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -1056,9 +1057,32 @@ def flow_camera():
     return render_template("camera.html")
 
 
+_SCAN_RATE = {}
+_SCAN_LIMIT = 15
+_SCAN_WINDOW = 60.0
+
+
+def _scan_rate_ok(uid):
+    now = time.monotonic()
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "local").split(",")[0].strip()
+    key = f"u:{uid}|ip:{ip}"
+    hits = [t for t in _SCAN_RATE.get(key, []) if now - t < _SCAN_WINDOW]
+    if len(hits) >= _SCAN_LIMIT:
+        _SCAN_RATE[key] = hits
+        return False
+    hits.append(now)
+    _SCAN_RATE[key] = hits
+    return True
+
+
 @app.post("/api/scan")
 @login_required()
 def api_scan():
+    t0 = time.monotonic()
+    u = me()
+    if not _scan_rate_ok(u["id"]):
+        return jsonify(status="error", code="rate_limit", error="Scan limit reached, try later",
+                       message="Scan limit reached, try later"), 429
     f = request.files.get("image")
     data = f.read() if f else b""
     if not data:
@@ -1069,8 +1093,20 @@ def api_scan():
     if not ok:
         return jsonify(error="Please upload a JPG, PNG or WEBP image"), 400
 
-    fl = flow()
-    res = vision.scan_plate(data, f.filename or "", nd)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".img") as tf:
+            tf.write(data)
+            tmp_path = tf.name
+        fl = flow()
+        res = vision.scan_plate(data, f.filename or "", nd)
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+    app.logger.info("[api_scan] mode=%s ok=%s code=%s ms=%d", res.get("mode"), res.get("ok"), res.get("code"), int((time.monotonic() - t0) * 1000))
 
     if res["mode"] == "error":
         return jsonify(status="error", code=res["code"], error=res["message"], message=res["message"]), res["status_http"]
@@ -1157,6 +1193,8 @@ def flow_detected():
                 "calcium": i.get("calcium", 0),
                 "iron": i.get("iron", 0),
                 "uncertain": bool(i.get("uncertain")),
+                "confidence": i.get("confidence", 0.75),
+                "low_confidence": bool(i.get("low_confidence")),
                 "db_candidates": i.get("db_candidates") or [],
                 "source_label": translate("approx_ai", lang),
                 "img": url_for("static", filename="img/foods/default_dish.svg"),
@@ -1171,6 +1209,8 @@ def flow_detected():
             base["name"] = i.get("custom_name") or nd.localized_name(base, lang)
             base["detected_name"] = i.get("detected_name", "")
             base["uncertain"] = bool(i.get("uncertain"))
+            base["confidence"] = i.get("confidence", 0.9)
+            base["low_confidence"] = bool(i.get("low_confidence"))
             base["db_candidates"] = i.get("db_candidates") or []
             base["source_label"] = translate("verified_db", lang)
             base["img"] = food_img(fid)
