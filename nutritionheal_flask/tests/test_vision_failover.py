@@ -286,6 +286,108 @@ class SingleCallGeminiScanTest(unittest.TestCase):
         )
         self.assertEqual(r.status_code, 400)
 
+    def test_thali_photo_closest_dataset_name_null_micros_and_low_confidence(self):
+        thali_payload = {
+            "status": "ok",
+            "items": [
+                {
+                    "name": "Chapati",
+                    "closest_dataset_name": "Roti",
+                    "estimated_grams": 70,
+                    "confidence": 0.92,
+                    "per_100g": {"calories": 240, "protein": 8.0, "carbs": 45.0, "fat": 3.0, "fiber": 4.0, "calcium": None, "iron": None, "vitamin_c": None},
+                },
+                {
+                    "name": "Homemade Dal Tadka",
+                    "closest_dataset_name": "Dal",
+                    "estimated_grams": 150,
+                    "confidence": 0.88,
+                    "per_100g": {"calories": 120, "protein": 6.5, "carbs": 16.0, "fat": 3.5, "fiber": 3.0, "calcium": None, "iron": 1.4, "vitamin_c": None},
+                },
+                {
+                    "name": "Exotic Millet Kheer",
+                    "closest_dataset_name": None,
+                    "estimated_grams": 120,
+                    "confidence": 0.52,
+                    "per_100g": {"calories": 145, "protein": 4.0, "carbs": 22.0, "fat": 4.5, "fiber": None, "calcium": 80.0, "iron": None, "vitamin_c": None},
+                },
+            ],
+        }
+        with mock.patch("urllib.request.urlopen", return_value=_make_gemini_http_response(thali_payload)):
+            r = self.client.post(
+                "/api/scan",
+                data={"image": (io.BytesIO(SAMPLE_JPEG), "thali.jpg")},
+                content_type="multipart/form-data",
+                headers=self.headers,
+            )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["status"], "ok")
+        det_html = self.client.get("/analysis/detected").get_data(as_text=True)
+        self.assertIn("Exotic Millet Kheer", det_html)
+        self.assertIn("Low confidence", det_html)
+
+    def test_model_discovery_picks_valid_vision_model_once(self):
+        os.environ.pop("GEMINI_MODEL", None)
+        vision._DISCOVERED_MODELS = None
+        models_resp = mock.MagicMock()
+        models_resp.read.return_value = json.dumps({
+            "models": [
+                {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-2.0-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/embedding-001", "supportedGenerationMethods": ["embedContent"]},
+            ]
+        }).encode("utf-8")
+        models_resp.__enter__.return_value = models_resp
+        models_resp.__exit__.return_value = False
+        with mock.patch("urllib.request.urlopen", return_value=models_resp) as m_open:
+            picked = vision.discover_vision_models("AQ.TestKey1234567890")
+            picked2 = vision.discover_vision_models("AQ.TestKey1234567890")
+        self.assertEqual(m_open.call_count, 1)
+        self.assertEqual(picked[0], "gemini-2.5-flash")
+        self.assertEqual(picked, picked2)
+
+    def test_camera_ui_mobile_dvh_and_i18n(self):
+        for lang in ("en", "hi", "mr", "gu"):
+            self.client.post("/api/lang", json={"lang": lang}, headers=self.headers)
+            cam = self.client.get("/analysis/camera").get_data(as_text=True)
+            self.assertIn("facingMode", cam)
+            self.assertIn("enumerateDevices", cam)
+            self.assertIn("previewBar", cam)
+            self.assertIn("usePhotoBtn", cam)
+            self.assertIn("retakeBtn", cam)
+            self.assertIn("stopStream", cam)
+
+        rv_css = self.client.get("/static/css/style.css")
+        css = rv_css.get_data(as_text=True)
+        rv_css.close()
+        self.assertIn("100dvh", css)
+        self.assertIn("safe-area-inset-bottom", css)
+
+    def test_scan_rate_limit(self):
+        app_mod._SCAN_RATE.clear()
+        old_lim = app_mod._SCAN_LIMIT
+        app_mod._SCAN_LIMIT = 2
+        try:
+            os.environ["DEV_DISABLE_GEMINI"] = "1"
+            for _ in range(2):
+                r = self.client.post(
+                    "/api/scan",
+                    data={"image": (io.BytesIO(SAMPLE_JPEG), "veg_pulao.jpg")},
+                    content_type="multipart/form-data",
+                    headers=self.headers,
+                )
+                self.assertEqual(r.status_code, 200)
+            r3 = self.client.post(
+                "/api/scan",
+                data={"image": (io.BytesIO(SAMPLE_JPEG), "veg_pulao.jpg")},
+                content_type="multipart/form-data",
+                headers=self.headers,
+            )
+            self.assertEqual(r3.status_code, 429)
+        finally:
+            app_mod._SCAN_LIMIT = old_lim
+            app_mod._SCAN_RATE.clear()
+
 
 if __name__ == "__main__":
     unittest.main()

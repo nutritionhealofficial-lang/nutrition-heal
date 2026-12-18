@@ -8,14 +8,30 @@ const getAuthBase = () => {
   return '/api/auth';
 };
 
-async function api(url, data, method) {
+async function api(url, data, method, opts) {
   const o = {method: method || (data ? 'POST' : 'GET'), headers: {'X-CSRF-Token': csrf()}};
   if (data instanceof FormData) o.body = data;
   else if (data) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(data); }
-  const r = await fetch(url, o); let j = {};
-  try { j = await r.json(); } catch (e) {}
-  if (!r.ok) throw Object.assign(new Error(j.error || j.message || 'Something went wrong'), {status: r.status, data: j});
-  return j;
+  const timeoutMs = (opts && opts.timeoutMs) || (url.indexOf('/api/scan') !== -1 ? 60000 : 0);
+  const ctrl = timeoutMs && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer = null;
+  if (ctrl) {
+    o.signal = ctrl.signal;
+    timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  }
+  try {
+    const r = await fetch(url, o); let j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw Object.assign(new Error(j.error || j.message || 'Something went wrong'), {status: r.status, data: j});
+    return j;
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      throw Object.assign(new Error('Scan timed out. Please try again or search manually.'), {status: 504, code: 'timeout'});
+    }
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 async function authApi(path, data, method) {
