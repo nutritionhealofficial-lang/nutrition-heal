@@ -1284,6 +1284,7 @@ def flow_gap():
 @app.get("/analysis/recommendations")
 @login_required()
 def flow_recs():
+    import gap_pricing
     u = me()
     s = summary(u)
     sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
@@ -1291,7 +1292,72 @@ def flow_recs():
     return render_template("recs.html", s=s, rows=s["pending_rows"], primary_gap=s["primary_gap"],
                            goal_completed=s["goal_completed"], groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
                            group=request.args.get("cuisine", default_grp),
-                           budget=request.args.get("budget", "budget"))
+                           budget=request.args.get("budget", "budget"),
+                           prices_available=gap_pricing.is_available())
+
+
+@app.get("/api/gap/combos")
+@login_required()
+def api_gap_combos():
+    u = me()
+    cuisine = request.args.get("cuisine", "").strip()
+    if cuisine.startswith("Cuisine:"):
+        cuisine = cuisine.split(":", 1)[1].strip()
+    budget = request.args.get("budget", "budget").strip()
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        page = 1
+    lang = session.get("lang", "en")
+    res = nd.build_gap_combos(
+        u, consumed(u["id"]), cuisine_group=cuisine or None, budget=budget,
+        page=page, per_page=10, prefs=flow().get("prefs"), lang=lang, time_limit=2.0,
+    )
+    res["summary"] = summary(u)
+    return jsonify(res)
+
+
+@app.post("/api/gap/log")
+@login_required()
+def api_gap_log():
+    import hashlib
+    d = body()
+    raw_items = d.get("items") or []
+    norm_items = []
+    for it in raw_items:
+        if not isinstance(it, dict):
+            continue
+        fid = it.get("dish_id") or it.get("id")
+        try:
+            qty = float(it.get("qty", 1))
+        except (ValueError, TypeError):
+            qty = 1.0
+        qty = max(0.5, min(2.0, round(qty * 2) / 2))
+        if fid in nd.FOODS_BY_ID:
+            norm_items.append({"id": fid, "qty": qty})
+    if not norm_items:
+        return jsonify(error="No valid dishes selected"), 400
+
+    # Idempotency guard against double-taps
+    idem_key = (d.get("idempotency_key") or "").strip()
+    if not idem_key:
+        sig = json.dumps(sorted([(x["id"], x["qty"]) for x in norm_items]))
+        idem_key = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:16]
+    recent = session.get("gap_log_keys") or {}
+    now_ts = time.time()
+    # prune older than 10s
+    recent = {k: v for k, v in recent.items() if now_ts - v < 10.0}
+    if idem_key in recent:
+        session["gap_log_keys"] = recent
+        return jsonify(ok=True, duplicate=True, summary=summary(me()))
+
+    mt = d.get("meal_time") or flow().get("meal_time") or "o"
+    if mt not in nd.MEAL_SHARE:
+        mt = "o"
+    mid = _save_meal(me()["id"], mt, norm_items)
+    recent[idem_key] = now_ts
+    session["gap_log_keys"] = recent
+    return jsonify(ok=True, duplicate=False, id=mid, summary=summary(me()))
 
 
 @app.get("/api/recommendations")

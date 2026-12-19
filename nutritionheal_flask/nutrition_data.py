@@ -41,9 +41,9 @@ CUISINE_TO_GROUP = {"Punjabi": "North Indian", "Rajasthani": "North Indian", "Ka
                     "Other": "Others"}
 BUDGETS = {
     "budget": ("Budget Friendly", 0, 100),
-    "everyday": ("Everyday", 101, 180),
-    "special": ("Special", 181, 300),
-    "premium": ("Premium", 301, 10 ** 6),
+    "everyday": ("Everyday", 101, 250),
+    "special": ("Special", 251, 499),
+    "premium": ("Premium", 500, 10 ** 6),
 }
 
 NUT = ["kcal", "protein", "carbs", "fats", "fiber", "vitc", "calcium", "iron"]
@@ -1322,3 +1322,298 @@ JUNK = {  # remedy tips (general wellness guidance, not medical advice)
     "Instant noodles / Chips": ["Drink water and add a potassium-rich food such as banana or coconut water.",
                                 "Next meal: home-cooked khichdi or dal with vegetables.",
                                 "Avoid more salty snacks today."]}
+
+
+def _normalize_budget_band(budget):
+    b = (budget or "").strip().lower()
+    if b in ("0-100", "budget"):
+        return "budget", 0, 100
+    if b in ("101-250", "everyday", "medium"):
+        return "everyday", 101, 250
+    if b in ("251-499", "special", "high"):
+        return "special", 251, 499
+    if b in ("500+", "premium"):
+        return "premium", 500, 10 ** 6
+    return "budget", 0, 100
+
+
+def build_gap_combos(profile, consumed, cuisine_group=None, budget="budget", page=1, per_page=10,
+                     prefs=None, lang="en", time_limit=2.0):
+    """Build Nutrition Combos for GET /api/gap/combos with pricing, diet order, and budget fallback."""
+    import gap_pricing
+
+    t0 = time.monotonic()
+    prices_avail = gap_pricing.is_available()
+    join_stats = gap_pricing.compute_join_stats(FOODS) if prices_avail else {"matched": 0, "unmatched": len(FOODS), "unmatched_examples": []}
+
+    tg = targets(profile)
+    pending = {k: max(0.0, tg[k] - float(consumed.get(k, 0.0))) for k in NUT}
+    pend_pct = {k: (pending[k] / tg[k] if tg.get(k, 0.0) > 0.0 else 0.0) for k in CORE_TRACKED}
+    pend_pct_gap = {k: (pending[k] / tg[k] if tg.get(k, 0.0) > 0.0 else 0.0) for k in GAP_NUTRIENTS}
+
+    goal_completed = all(pend_pct[k] <= 0.05 for k in CORE_TRACKED) and all(pend_pct_gap[k] <= 0.05 for k in GAP_NUTRIENTS)
+    active_core = sorted([k for k in CORE_TRACKED if pend_pct[k] > 0.05], key=lambda k: -pend_pct[k])
+    active_gaps = sorted([k for k in GAP_NUTRIENTS if pend_pct_gap[k] > 0.05], key=lambda k: -pend_pct_gap[k])
+    priority = active_core[0] if active_core else max(CORE_TRACKED, key=lambda k: pend_pct[k])
+
+    budget_key, b_lo, b_hi = _normalize_budget_band(budget)
+    if goal_completed or not active_gaps:
+        return {
+            "goal_completed": True,
+            "priority": priority,
+            "priority_label": LABEL[priority],
+            "remaining": {k: round(pending[k], 1) for k in NUT},
+            "targets": {k: round(tg[k], 1) for k in NUT},
+            "consumed": {k: round(float(consumed.get(k, 0.0)), 1) for k in NUT},
+            "prices_available": prices_avail,
+            "budget_key": budget_key,
+            "budget_fallback": False,
+            "total_combos": 0,
+            "page": page,
+            "per_page": per_page,
+            "has_more": False,
+            "combos": [],
+            "join_stats": join_stats,
+            "unclassifiable_dishes": list(UNCLASSIFIABLE_DISHES),
+        }
+
+    diet = (prefs or {}).get("meal_type") or profile.get("diet")
+    cui_names = set(REC_CUISINES.get(cuisine_group or "", []))
+    kcal_cap = pending["kcal"] * 1.10 if pending["kcal"] > 0 else 10 ** 6
+
+    base_pool = []
+    for f in FOODS:
+        if f.get("component") or f.get("raw"):
+            continue
+        if f.get("diet") not in ("veg", "vegan", "egg", "nonveg"):
+            if f["id"] not in UNCLASSIFIABLE_DISHES:
+                UNCLASSIFIABLE_DISHES.append(f["id"])
+            continue
+        if not (diet_ok(f, diet) and allergy_ok(f, profile.get("allergies"))):
+            continue
+        if f["kcal"] <= 0 or f["kcal"] > kcal_cap:
+            continue
+        pr = gap_pricing.get_food_price(f, cuisine_group=cuisine_group, qty=1.0) if prices_avail else None
+        if prices_avail and budget and pr is None:
+            # Exclude needs_review=1 or unpriced dishes from budget-limited combos
+            continue
+        base_pool.append((f, pr))
+
+    def _eval_combo(items_with_qty, group_tag):
+        totals = {k: 0.0 for k in NUT}
+        foods_dto = []
+        total_price = 0 if prices_avail else None
+        for f, q in items_with_qty:
+            pr = gap_pricing.get_food_price(f, cuisine_group=cuisine_group, qty=q) if prices_avail else None
+            if prices_avail and pr is not None:
+                total_price += pr["price"]
+            covers = []
+            for k in GAP_NUTRIENTS:
+                amt = (f.get(k) or 0.0) * q
+                totals[k] += amt
+                if pending.get(k, 0.0) > 0 and (amt / pending[k]) >= 0.08:
+                    covers.append((k, amt / pending[k]))
+            covers.sort(key=lambda x: -x[1])
+            totals["kcal"] += (f.get("kcal") or 0.0) * q
+            foods_dto.append({
+                "id": f["id"],
+                "name": localized_name(f, lang),
+                "name_en": f["name"],
+                "portion": f["unit"],
+                "qty": q,
+                "cuisine": f["cuisines"][0] if f.get("cuisines") else f.get("state_section", ""),
+                "price": pr["price"] if pr else None,
+                "low": pr["low"] if pr else None,
+                "high": pr["high"] if pr else None,
+                "range": pr["range"] if pr else "",
+                "confidence": pr["confidence"] if pr else "",
+                "is_estimated": pr["is_estimated"] if pr else False,
+                "nutrition": {
+                    "kcal": round((f.get("kcal") or 0.0) * q, 1),
+                    "protein": round((f.get("protein") or 0.0) * q, 1),
+                    "carbs": round((f.get("carbs") or 0.0) * q, 1),
+                    "fats": round((f.get("fats") or 0.0) * q, 1),
+                    "fiber": round((f.get("fiber") or 0.0) * q, 1),
+                    "vitc": round((f.get("vitc") or 0.0) * q, 1),
+                    "calcium": round((f.get("calcium") or 0.0) * q, 1),
+                    "iron": round((f.get("iron") or 0.0) * q, 1),
+                },
+                "base_nutrition": {
+                    "kcal": round(f.get("kcal") or 0.0, 1),
+                    "protein": round(f.get("protein") or 0.0, 1),
+                    "carbs": round(f.get("carbs") or 0.0, 1),
+                    "fats": round(f.get("fats") or 0.0, 1),
+                    "fiber": round(f.get("fiber") or 0.0, 1),
+                },
+                "base_price": (gap_pricing.get_food_price(f, cuisine_group=cuisine_group, qty=1.0) or {}).get("price") if prices_avail else None,
+                "covers": [LABEL[k] if k != "carbs" else "Carbs" for k, _ in covers[:3]],
+            })
+
+        cov_vals = [min(1.0, totals[k] / pending[k]) for k in active_gaps if pending[k] > 0]
+        coverage_pct = round((sum(cov_vals) / len(cov_vals)) * 100.0, 1) if cov_vals else 100.0
+        key_nutrients = []
+        for k in active_gaps:
+            if pending[k] > 0 and (totals[k] / pending[k]) >= 0.15:
+                key_nutrients.append((totals[k] / pending[k], LABEL[k] if k != "carbs" else "Carbs"))
+        key_nutrients.sort(key=lambda x: -x[0])
+        key_nut_labels = [lbl for _, lbl in key_nutrients[:4]]
+
+        remainder = {k: round(max(0.0, pending[k] - totals[k]), 1) for k in active_gaps if pending[k] - totals[k] > 0.05}
+        excess_kcal = round(max(0.0, totals["kcal"] - pending["kcal"]), 1)
+        excess_fats = round(max(0.0, totals["fats"] - pending["fats"]), 1)
+        if prices_avail and total_price is not None:
+            if total_price <= b_hi:
+                budget_status = "within"
+                above_by = 0
+            else:
+                budget_status = "above"
+                above_by = round(total_price - b_hi)
+        else:
+            budget_status = "none"
+            above_by = 0
+
+        return {
+            "foods": foods_dto,
+            "size": len(foods_dto),
+            "group": group_tag,
+            "coverage_pct": coverage_pct,
+            "key_nutrients": key_nut_labels,
+            "total_kcal": round(totals["kcal"], 1),
+            "total_fats": round(totals["fats"], 1),
+            "total_price": total_price,
+            "budget_status": budget_status,
+            "above_by": above_by,
+            "excess_kcal": excess_kcal,
+            "excess_fats": excess_fats,
+            "partial": bool(remainder),
+            "remainder": remainder,
+            "_diet_prio": max(diet_priority(f, diet) for f, _ in items_with_qty),
+        }
+
+    def _mine_pool(pool_pairs, group_tag, used_ids, target_count=30):
+        max_sz = min(len(active_gaps), 4)
+        local_combos = []
+        # 1) Single-dish full covers
+        singles = []
+        for f, pr in pool_pairs:
+            if time.monotonic() - t0 >= time_limit:
+                break
+            if f["id"] in used_ids:
+                continue
+            for q in (1.0, 1.5, 2.0, 0.5):
+                if f["kcal"] * q > kcal_cap:
+                    continue
+                ev = _eval_combo([(f, q)], group_tag)
+                if not ev["partial"]:
+                    singles.append((ev, f["id"]))
+                    break
+        singles.sort(key=lambda x: (x[0]["_diet_prio"], x[0]["excess_kcal"], x[0]["excess_fats"], x[0]["total_price"] or 0))
+        for ev, fid in singles:
+            if fid in used_ids:
+                continue
+            used_ids.add(fid)
+            ev.pop("_diet_prio", None)
+            local_combos.append(ev)
+
+        if max_sz == 1:
+            return local_combos
+
+        # 2) Multi-dish greedy sets (2..min(N, 4) foods, unique across combos)
+        ranked = sorted(
+            pool_pairs,
+            key=lambda x: (
+                diet_priority(x[0], diet),
+                -sum(min(1.0, (x[0].get(g) or 0.0) / max(pending[g], 1e-6)) for g in active_gaps),
+                x[0]["kcal"],
+            ),
+        )
+        attempts = 0
+        for seed_f, _ in ranked:
+            if len(local_combos) >= target_count or time.monotonic() - t0 >= time_limit or attempts >= 80:
+                break
+            if seed_f["id"] in used_ids:
+                continue
+            attempts += 1
+            chosen = [(seed_f, 1.0)]
+            chosen_ids = {seed_f["id"]}
+            cur_kcal = seed_f["kcal"]
+            cur_tot = {k: (seed_f.get(k) or 0.0) for k in GAP_NUTRIENTS}
+            while len(chosen) < max_sz:
+                if time.monotonic() - t0 >= time_limit:
+                    break
+                best_cand = None
+                best_score = -1.0
+                for cand_f, _ in ranked[:120]:
+                    if cand_f["id"] in used_ids or cand_f["id"] in chosen_ids:
+                        continue
+                    if cur_kcal + cand_f["kcal"] > kcal_cap:
+                        continue
+                    gain = 0.0
+                    for g in active_gaps:
+                        if pending[g] <= 0 or cur_tot[g] >= pending[g]:
+                            continue
+                        rem = pending[g] - cur_tot[g]
+                        gain += min(1.0, (cand_f.get(g) or 0.0) / rem)
+                    if gain > best_score and gain > 0.05:
+                        best_score = gain
+                        best_cand = cand_f
+                if best_cand is None:
+                    break
+                chosen.append((best_cand, 1.0))
+                chosen_ids.add(best_cand["id"])
+                cur_kcal += best_cand["kcal"]
+                for k in GAP_NUTRIENTS:
+                    cur_tot[k] += (best_cand.get(k) or 0.0)
+                if all(cur_tot[g] >= pending[g] * 0.98 for g in active_gaps):
+                    break
+            if len(chosen) >= 2:
+                ev = _eval_combo(chosen, group_tag)
+                ev.pop("_diet_prio", None)
+                for f, _ in chosen:
+                    used_ids.add(f["id"])
+                local_combos.append(ev)
+
+        local_combos.sort(key=lambda c: (-c["coverage_pct"], c["excess_kcal"], c["excess_fats"], c["total_price"] or 0))
+        return local_combos
+
+    sel_pool = [(f, pr) for f, pr in base_pool if not cui_names or (set(f.get("cuisines") or []) & cui_names)]
+    oth_pool = [(f, pr) for f, pr in base_pool if cui_names and not (set(f.get("cuisines") or []) & cui_names)]
+
+    used = set()
+    all_combos = _mine_pool(sel_pool, "selected", used, target_count=max(20, page * per_page))
+    if len(all_combos) < max(10, page * per_page) and oth_pool and (time.monotonic() - t0 < time_limit):
+        all_combos.extend(_mine_pool(oth_pool, "other", used, target_count=20))
+
+    # Budget preference + nearest-band fallback (never empty screen if combos exist)
+    within = [c for c in all_combos if c["budget_status"] != "above"]
+    above = [c for c in all_combos if c["budget_status"] == "above"]
+    budget_fallback = False
+    if prices_avail and not within and above:
+        budget_fallback = True
+        ordered = sorted(above, key=lambda c: (c["above_by"], -c["coverage_pct"], c["excess_kcal"], c["excess_fats"]))
+    else:
+        ordered = within + above
+
+    start = max(0, (page - 1) * per_page)
+    page_combos = ordered[start:start + per_page]
+    for idx, c in enumerate(page_combos, start + 1):
+        c["combo_num"] = idx
+
+    return {
+        "goal_completed": False,
+        "priority": priority,
+        "priority_label": LABEL[priority],
+        "remaining": {k: round(pending[k], 1) for k in NUT},
+        "targets": {k: round(tg[k], 1) for k in NUT},
+        "consumed": {k: round(float(consumed.get(k, 0.0)), 1) for k in NUT},
+        "prices_available": prices_avail,
+        "budget_key": budget_key,
+        "budget_fallback": budget_fallback,
+        "total_combos": len(ordered),
+        "page": page,
+        "per_page": per_page,
+        "has_more": (start + per_page) < len(ordered),
+        "combos": page_combos,
+        "join_stats": join_stats,
+        "unclassifiable_dishes": list(UNCLASSIFIABLE_DISHES),
+    }
