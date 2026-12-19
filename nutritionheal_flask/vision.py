@@ -8,6 +8,7 @@ Env vars:
 import base64
 import binascii
 import json
+import logging
 import os
 import re
 
@@ -15,8 +16,15 @@ import requests
 
 from indic_search import CULINARY_SYNONYMS, norm_text, script_to_latin
 
+logger = logging.getLogger(__name__)
+
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_GROQ_VISION_MODEL = "qwen/qwen3.6-27b"
+FALLBACK_VISION_MODELS = (
+    "qwen/qwen3.8-27b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+)
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 _DATA_URL_RE = re.compile(r"^data:image/[a-zA-Z0-9.+-]+;base64,([A-Za-z0-9+/=\s]+)$", re.IGNORECASE)
@@ -109,12 +117,19 @@ COMMON_DISH_ALIASES = {
 
 def get_groq_key():
     """Return GROQ_API_KEY from environment without exposing or logging it."""
-    return os.environ.get("GROQ_API_KEY", "").strip()
+    return os.environ.get("GROQ_API_KEY", "").strip().strip('"').strip("'").strip()
 
 
 def get_groq_model():
     """Return configured Groq vision model ID."""
     return os.environ.get("GROQ_VISION_MODEL", "").strip() or DEFAULT_GROQ_VISION_MODEL
+
+
+def _scrub_secret(text, api_key=""):
+    out = re.sub(r"gsk_[A-Za-z0-9_-]+", "[REDACTED_KEY]", str(text or ""))
+    if api_key and api_key in out:
+        out = out.replace(api_key, "[REDACTED_KEY]")
+    return out[:300]
 
 
 def validate_data_url(data_url):
@@ -214,7 +229,9 @@ def match_food_to_db(raw_name, nd_mod):
 
 
 def _parse_json_content(raw_text):
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw_text or "").strip(), flags=re.IGNORECASE | re.DOTALL)
+    # Strip Qwen reasoning blocks (<think>...</think>) and markdown code fences before extracting JSON
+    no_think = re.sub(r"(?is)<think>.*?</think>", "", raw_text or "").strip()
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", no_think, flags=re.IGNORECASE | re.DOTALL)
     try:
         parsed = json.loads(cleaned)
     except Exception:
@@ -309,8 +326,66 @@ def _build_items(parsed, nd_mod):
     return {"is_food": True, "items": resolved, "skipped_items": skipped}
 
 
+def _candidate_models():
+    primary = get_groq_model()
+    seen = []
+    for m in (primary, *FALLBACK_VISION_MODELS):
+        if m and m not in seen:
+            seen.append(m)
+    return seen
+
+
+def _call_groq_once(api_key, model, clean_url, prompt, use_json_mode=True):
+    payload = {
+        "model": model,
+        "temperature": 0.2,
+        "max_completion_tokens": 1024,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": clean_url}},
+                ],
+            }
+        ],
+    }
+    if use_json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    return requests.post(
+        GROQ_CHAT_URL,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        json=payload,
+        timeout=60,
+    )
+
+
+def _discover_vision_models(api_key):
+    """Query Groq /models once when hardcoded vision IDs are rejected, preferring Qwen/Llama-4 vision models."""
+    try:
+        r = requests.get(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=15,
+        )
+        r.raise_for_status()
+        data = r.json().get("data") or []
+    except Exception:
+        return []
+    ids = [str(m.get("id") or "") for m in data if isinstance(m, dict) and m.get("active", True)]
+    candidates = [
+        mid for mid in ids
+        if mid and any(k in mid.lower() for k in ("qwen3.8", "qwen3.6", "llama-4", "vision", "vl", "maverick", "scout"))
+        and not any(bad in mid.lower() for bad in ("whisper", "tts", "guard", "embed"))
+    ]
+    return candidates[:4]
+
+
 def scan_plate(image_data_url, nd_mod):
-    """Identify foods on a plate using Groq Vision API (single call, JSON output)."""
+    """Identify foods on a plate using Groq Vision API (JSON output with safe fallback)."""
     clean_url = validate_data_url(image_data_url)
     api_key = get_groq_key()
     if not api_key:
@@ -327,32 +402,53 @@ def scan_plate(image_data_url, nd_mod):
         '{"is_food": false, "items": []}.'
     )
 
-    payload = {
-        "model": get_groq_model(),
-        "temperature": 0.2,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": clean_url}},
-                ],
-            }
-        ],
-    }
+    last_exc = None
+    tried = set()
+    models_to_try = list(_candidate_models())
+    discovered_done = False
 
-    resp = requests.post(
-        GROQ_CHAT_URL,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json=payload,
-        timeout=60,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
-    parsed = _parse_json_content(content)
-    return _build_items(parsed, nd_mod)
+    idx = 0
+    while idx < len(models_to_try):
+        model = models_to_try[idx]
+        idx += 1
+        if model in tried:
+            continue
+        tried.add(model)
+
+        resp = _call_groq_once(api_key, model, clean_url, prompt, use_json_mode=True)
+        # Check HTTP errors explicitly so retired/unsupported model IDs can cleanly fail over
+        status = getattr(resp, "status_code", 200)
+        if isinstance(status, int) and status >= 400:
+            body_low = str(getattr(resp, "text", "") or "").lower()
+            if status == 400 and any(k in body_low for k in ("response_format", "json_object", "json_validate")):
+                logger.warning("Groq model=%s rejected json_object (%s); retrying without response_format", model, _scrub_secret(body_low, api_key))
+                resp = _call_groq_once(api_key, model, clean_url, prompt, use_json_mode=False)
+                status = getattr(resp, "status_code", 200)
+            if isinstance(status, int) and status >= 400:
+                body_txt = _scrub_secret(getattr(resp, "text", "") or "", api_key)
+                logger.warning("Groq request failed model=%s status=%s body=%s", model, status, body_txt)
+                if status in (401, 403, 429):
+                    resp.raise_for_status()
+                if status in (400, 404):
+                    try:
+                        resp.raise_for_status()
+                    except Exception as exc:
+                        last_exc = exc
+                        if not discovered_done and idx >= len(models_to_try):
+                            discovered_done = True
+                            for dm in _discover_vision_models(api_key):
+                                if dm not in tried:
+                                    models_to_try.append(dm)
+                        continue
+                resp.raise_for_status()
+        else:
+            resp.raise_for_status()
+
+        data = resp.json()
+        content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
+        parsed = _parse_json_content(content)
+        return _build_items(parsed, nd_mod)
+
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("No Groq vision model succeeded")

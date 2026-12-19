@@ -223,6 +223,49 @@ class GroqFoodCameraTest(unittest.TestCase):
         self.assertIn("qwen/qwen3.6-27b", render_txt)
         self.assertNotIn("GEMINI", render_txt)
 
+    def test_model_failover_json_mode_retry_and_think_stripping(self):
+        seen_attempts = []
+
+        def fake_post(url, headers=None, json=None, timeout=None):
+            m = json["model"]
+            has_rf = "response_format" in json
+            seen_attempts.append((m, has_rf))
+            if m == "qwen/qwen3.6-27b":
+                r = mock.MagicMock()
+                r.status_code = 404
+                r.text = '{"error":{"message":"model_not_found","code":"model_not_found"}}'
+                r.raise_for_status.side_effect = requests.HTTPError("404", response=r)
+                return r
+            if m == "qwen/qwen3.8-27b" and has_rf:
+                r = mock.MagicMock()
+                r.status_code = 400
+                r.text = '{"error":{"message":"response_format json_object is not supported with vision"}}'
+                r.raise_for_status.side_effect = requests.HTTPError("400", response=r)
+                return r
+            r = mock.MagicMock()
+            r.status_code = 200
+            r.raise_for_status.return_value = None
+            r.json.return_value = {
+                "choices": [{
+                    "message": {
+                        "content": '<think>Plate has idli and dosa.</think>\n{"is_food": true, "items": [{"name": "Idli", "confidence": 0.93, "cuisine": "South Indian", "estimated_portion": "2 pieces", "estimated_calories": 140}]}'
+                    }
+                }]
+            }
+            return r
+
+        os.environ["GROQ_API_KEY"] = ' "gsk_mock_quoted_key_123456" '
+        self.assertEqual(vision.get_groq_key(), "gsk_mock_quoted_key_123456")
+        with mock.patch("vision.requests.post", side_effect=fake_post):
+            res = self.client.post("/api/scan", json={"image": SAMPLE_DATA_URL}, headers=self.headers)
+        self.assertEqual(res.status_code, 200, res.get_json())
+        self.assertTrue(res.get_json()["is_food"])
+        self.assertEqual(seen_attempts, [
+            ("qwen/qwen3.6-27b", True),
+            ("qwen/qwen3.8-27b", True),
+            ("qwen/qwen3.8-27b", False),
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

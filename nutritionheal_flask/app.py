@@ -6,13 +6,14 @@ import re
 import secrets
 import smtplib
 import ssl
-import tempfile
 import time
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
 from email.message import EmailMessage
 from functools import wraps
+
+import requests
 
 from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -1097,8 +1098,27 @@ def api_scan():
     except ValueError:
         return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
 
+    if not vision.get_groq_key():
+        app.logger.error("Food camera scan failed: GROQ_API_KEY is missing or empty")
+        msg = "Food scanner is missing GROQ_API_KEY in server Environment settings."
+        return jsonify(status="error", code="missing_key", error=msg, message=msg), 500
+
     try:
         res = vision.scan_plate(clean_url, nd)
+    except requests.Timeout:
+        app.logger.exception("Food camera scan timed out")
+        msg = "Scan timed out. Please try again or search manually."
+        return jsonify(status="error", code="timeout", error=msg, message=msg), 500
+    except requests.HTTPError as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", 0)
+        app.logger.exception("Food camera scan HTTP failure status=%s", status)
+        if status == 429:
+            msg = translate("scan_limit_err", lang)
+        elif status in (401, 403):
+            msg = "Food scanner API key was rejected. Please verify GROQ_API_KEY on server."
+        else:
+            msg = translate("scan_failed_err", lang)
+        return jsonify(status="error", error=msg, message=msg), 500
     except Exception:
         app.logger.exception("Food camera scan failed")
         msg = translate("scan_failed_err", lang)
