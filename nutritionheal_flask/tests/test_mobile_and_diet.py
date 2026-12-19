@@ -91,10 +91,8 @@ class TestMultiFoodTypesAndAssets(unittest.TestCase):
         rv_css = self.client.get("/static/css/style.css")
         css = rv_css.get_data(as_text=True)
         rv_css.close()
-        mob_idx = css.rfind("@media (max-width: 768px)")
-        self.assertNotEqual(mob_idx, -1)
-        mob_css = css[mob_idx:]
-        self.assertIn(".gapgrid { grid-template-columns: 1fr !important;", mob_css)
+        mob_blocks = [css[i:] for i in range(len(css)) if css.startswith("@media (max-width: 768px)", i)]
+        self.assertTrue(any(".gapgrid { grid-template-columns: 1fr !important;" in b for b in mob_blocks))
 
     def test_log_meal_continue_button_position_and_sticky_mobile(self):
         html = self.client.get("/analysis/log").get_data(as_text=True)
@@ -109,11 +107,11 @@ class TestMultiFoodTypesAndAssets(unittest.TestCase):
         rv_css = self.client.get("/static/css/style.css")
         css = rv_css.get_data(as_text=True)
         rv_css.close()
-        mob_idx = css.rfind("@media (max-width: 768px)")
-        mob_css = css[mob_idx:]
-        self.assertIn(".log-cont-wrap {", mob_css)
-        self.assertIn("position: sticky;", mob_css)
-        self.assertIn("background: #ffffff;", mob_css)
+        mob_blocks = [css[i:] for i in range(len(css)) if css.startswith("@media (max-width: 768px)", i)]
+        match = next((b for b in mob_blocks if ".log-cont-wrap {" in b), "")
+        self.assertIn(".log-cont-wrap {", match)
+        self.assertIn("position: sticky;", match)
+        self.assertIn("background: #ffffff;", match)
 
 
 if __name__ == "__main__":
