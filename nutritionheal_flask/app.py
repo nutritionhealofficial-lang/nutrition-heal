@@ -47,14 +47,14 @@ if PROD and not os.environ.get("SECRET_KEY"):
     raise RuntimeError("Set SECRET_KEY in production")
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-secret-change-me"),
-    MAX_CONTENT_LENGTH=8 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=10 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=PROD,
     PERMANENT_SESSION_LIFETIME=timedelta(days=30))
 
 
 @app.errorhandler(413)
 def handle_large_file(_err):
-    return jsonify(error="Image file is too large (max 5 MB). Please choose a smaller photo."), 413
+    return jsonify(error="Image file is too large (max 10 MB). Please choose a smaller photo."), 413
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "nutritionheal.db"))
 SHOW_OTP = os.environ.get("DEV_SHOW_OTP", "0" if PROD else "1") == "1"
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hello@example.com")
@@ -222,27 +222,33 @@ def items_valid(items):
             name = str(it.get("name") or "").strip()[:80]
             if not name:
                 return None
+            raw_kcal = it.get("kcal", it.get("estimated_calories", 0))
             try:
-                grams = float(it.get("grams", 100.0))
+                kcal_val = float(raw_kcal)
             except (TypeError, ValueError):
                 return None
-            if not 5.0 <= grams <= 1500.0:
+            if kcal_val != kcal_val or not 0.0 <= kcal_val <= 3000.0:
                 return None
-            per100 = vision.validate_per_100g(it.get("per_100g"))
-            if per100 is None:
-                return None
-            scaled = vision.scale_per_100g(per100, grams)
             clean_ai = {
                 "source": "ai",
                 "id": str(it.get("id") or "ai_item")[:60],
                 "name": name,
                 "qty": qty,
-                "grams": round(grams, 1),
-                "unit": f"~{int(round(grams))} g",
-                "per_100g": per100,
+                "unit": str(it.get("unit") or it.get("estimated_portion") or "1 serving").strip()[:60] or "1 serving",
+                "estimated_portion": str(it.get("estimated_portion") or it.get("unit") or "1 serving").strip()[:60],
+                "cuisine": str(it.get("cuisine") or "").strip()[:50],
+                "estimated_calories": round(kcal_val, 1),
+                "kcal": round(kcal_val, 1),
                 "source_label": "Approx. (AI estimate)",
             }
-            clean_ai.update(scaled)
+            for mk in nd.NUT[1:]:
+                try:
+                    mv = float(it.get(mk, 0.0) or 0.0)
+                except (TypeError, ValueError):
+                    return None
+                if mv != mv or not 0.0 <= mv <= 1000.0:
+                    return None
+                clean_ai[mk] = round(mv, 2)
             out.append(clean_ai)
         else:
             fid = it.get("id")
@@ -1078,63 +1084,32 @@ def _scan_rate_ok(uid):
 @app.post("/api/scan")
 @login_required()
 def api_scan():
-    t0 = time.monotonic()
+    lang = session.get("lang", "en")
     u = me()
     if not _scan_rate_ok(u["id"]):
-        return jsonify(status="error", code="rate_limit", error="Scan limit reached, try later",
-                       message="Scan limit reached, try later"), 429
-    f = request.files.get("image")
-    data = f.read() if f else b""
-    if not data:
-        return jsonify(error="Please choose a food photo to scan"), 400
-    if len(data) > 5 * 1024 * 1024:
-        return jsonify(error="Image file is too large (max 5 MB). Please choose a smaller photo."), 413
-    ok = data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
-    if not ok:
-        return jsonify(error="Please upload a JPG, PNG or WEBP image"), 400
-
-    tmp_path = None
+        msg = translate("scan_limit_err", lang)
+        return jsonify(status="error", code="rate_limit", error=msg, message=msg), 429
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict) or not d.get("image"):
+        return jsonify(error="Please choose or capture a food photo to scan"), 400
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".img") as tf:
-            tf.write(data)
-            tmp_path = tf.name
-        fl = flow()
-        res = vision.scan_plate(data, f.filename or "", nd)
-    finally:
-        if tmp_path and os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-    app.logger.info("[api_scan] mode=%s ok=%s code=%s ms=%d", res.get("mode"), res.get("ok"), res.get("code"), int((time.monotonic() - t0) * 1000))
+        clean_url = vision.validate_data_url(d.get("image"))
+    except ValueError:
+        return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
 
-    if res["mode"] == "error":
-        app.logger.warning("[api_scan] error code=%s http=%s detail=%s", res.get("code"), res.get("status_http"), res.get("detail", ""))
-        return jsonify(status="error", code=res["code"], error=res["message"], message=res["message"]), res["status_http"]
+    try:
+        res = vision.scan_plate(clean_url, nd)
+    except Exception:
+        app.logger.exception("Food camera scan failed")
+        msg = translate("scan_failed_err", lang)
+        return jsonify(status="error", error=msg, message=msg), 500
 
-    if res["mode"] == "demo":
-        fl["attempts"] = fl.get("attempts", 0) + 1
-        cands = res["demo_cands"]
-        top = cands[0]
-        if top["confidence"] >= 0.75:
-            fl.update(items=[dict(it, source="db") for it in top["items"]], skipped_items=[], attempts=0)
-            save_flow()
-            return jsonify(status="ok", next=url_for("flow_detected"))
-        if fl["attempts"] >= 2:
-            fl.update(cands=[dict(key=c["key"], label=c["label"], items=c["items"]) for c in cands[:7]], attempts=0)
-            save_flow()
-            return jsonify(status="ambiguous", next=url_for("flow_choose"))
-        save_flow()
-        return jsonify(status="retry", message="We could not identify the food. Try again with better light.")
+    if not res.get("is_food") or (not res.get("items") and not res.get("skipped_items")):
+        return jsonify(status="no_food", is_food=False, items=[], message=translate("no_food_detected", lang))
 
-    # Single-call AI mode
-    if not res["ok"]:
-        save_flow()
-        return jsonify(status="retry", code=res["code"], message=res["message"])
-
-    fl.update(items=res["items"], skipped_items=res.get("skipped_items", []), attempts=0, cands=None)
+    flow().update(items=res["items"], skipped_items=res.get("skipped_items", []), cands=None)
     save_flow()
-    return jsonify(status="ok", next=url_for("flow_detected"))
+    return jsonify(status="ok", is_food=True, next=url_for("flow_detected"), items=res["items"])
 
 
 @app.get("/analysis/choose")
@@ -1182,10 +1157,12 @@ def flow_detected():
                 "name": i.get("name", "Estimated dish"),
                 "detected_name": i.get("detected_name", i.get("name", "")),
                 "qty": i.get("qty", 1),
-                "grams": i.get("grams", 100),
-                "unit": i.get("unit", f"~{int(round(i.get('grams', 100)))} g"),
-                "per_100g": i.get("per_100g", {}),
-                "kcal": i.get("kcal", 0),
+                "unit": i.get("unit", i.get("estimated_portion", "1 serving")),
+                "estimated_portion": i.get("estimated_portion", i.get("unit", "1 serving")),
+                "cuisine": i.get("cuisine", ""),
+                "confidence": i.get("confidence", 0.75),
+                "estimated_calories": i.get("estimated_calories", i.get("kcal", 0)),
+                "kcal": i.get("kcal", i.get("estimated_calories", 0)),
                 "protein": i.get("protein", 0),
                 "carbs": i.get("carbs", 0),
                 "fats": i.get("fats", 0),
@@ -1209,6 +1186,9 @@ def flow_detected():
             base["qty"] = i.get("qty", 1)
             base["name"] = i.get("custom_name") or nd.localized_name(base, lang)
             base["detected_name"] = i.get("detected_name", "")
+            base["confidence"] = i.get("confidence")
+            base["cuisine"] = i.get("cuisine", "")
+            base["estimated_portion"] = i.get("estimated_portion", "")
             base["uncertain"] = bool(i.get("uncertain"))
             base["confidence"] = i.get("confidence", 0.9)
             base["low_confidence"] = bool(i.get("low_confidence"))

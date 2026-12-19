@@ -31,7 +31,7 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
-      - key: GEMINI_API_KEY
+      - key: GROQ_VISION_MODEL
+        value: qwen/qwen3.6-27b
+      - key: GROQ_API_KEY
         sync: false

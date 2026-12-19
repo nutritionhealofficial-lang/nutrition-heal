@@ -12,10 +12,8 @@ python smoke_test.py                               # automated end-to-end check
 ```
 OTP codes appear on screen while `DEV_SHOW_OTP=1`. Set `SMTP_*` variables to send real emails.
 
-## Gemini AI Multi-Model Failover (Optional)
-`vision.py` supports 2–3 Gemini AI models (`GEMINI_MODELS=gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite`) and multiple API keys (`GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`) using Python's standard library `urllib` (no extra pip dependencies).
-- If a model or key expires, hits quota (`429`), or is unavailable (`404`/`5xx`), it automatically switches to the next configured model/key.
-- If no Gemini API keys are configured (or all keys fail/are offline), `vision.py` seamlessly falls back to the deterministic demo detector so offline flows and `smoke_test.py` always work.
+## Groq Food Vision
+`vision.py` uses Groq's OpenAI-compatible Chat Completions endpoint (`GROQ_API_KEY`, model `GROQ_VISION_MODEL=qwen/qwen3.6-27b`) via `requests` to identify food items from uploaded or captured plate photos.
 
 ## Screen map
 | Template page | Route |
@@ -40,4 +38,4 @@ OTP codes appear on screen while `DEV_SHOW_OTP=1`. Set `SMTP_*` variables to sen
 SQLite needs a persistent disk; otherwise move `db.py` to PostgreSQL.
 
 ## Known limits
-When no Gemini API keys are configured, food detection (`vision.py`) uses a deterministic demo stub; nutrition values are approximate sample data; Hindi/Marathi/Gujarati strings need native review; nutrition output is general wellness guidance, not medical advice.
+Set `GROQ_API_KEY` for food photo scanning; nutrition values in the database are compiled from Indian regional food datasets; Hindi/Marathi/Gujarati strings need native review; nutrition output is general wellness guidance, not medical advice.

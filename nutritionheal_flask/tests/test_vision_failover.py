@@ -1,12 +1,13 @@
-import io
+import base64
 import json
 import os
 import sys
 import tempfile
 import unittest
-import urllib.error
 from pathlib import Path
 from unittest import mock
+
+import requests
 
 FLASK_DIR = Path(__file__).resolve().parents[1]
 if str(FLASK_DIR) not in sys.path:
@@ -17,32 +18,30 @@ import app as app_mod  # noqa: E402
 import nutrition_data as nd  # noqa: E402
 import vision  # noqa: E402
 
-SAMPLE_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 128
+SAMPLE_DATA_URL = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\x00" * 128).decode("ascii")
 
 
-def _make_gemini_http_response(payload_dict):
-    body = json.dumps({
-        "candidates": [{"content": {"parts": [{"text": json.dumps(payload_dict)}]}}]
-    }).encode("utf-8")
+def _make_groq_response(payload_dict, status_code=200):
     resp = mock.MagicMock()
-    resp.read.return_value = body
-    resp.__enter__.return_value = resp
-    resp.__exit__.return_value = False
+    resp.status_code = status_code
+    resp.raise_for_status.return_value = None
+    resp.json.return_value = {
+        "choices": [{"message": {"content": json.dumps(payload_dict)}}]
+    }
     return resp
 
 
-class SingleCallGeminiScanTest(unittest.TestCase):
+class GroqFoodCameraTest(unittest.TestCase):
     def setUp(self):
-        self._old_env = {k: os.environ.get(k) for k in ("GEMINI_API_KEY", "GEMINI_MODEL", "DEV_DISABLE_GEMINI")}
-        os.environ.pop("DEV_DISABLE_GEMINI", None)
-        os.environ["GEMINI_API_KEY"] = "AQ.Ab8RN6MockTestAuthKey1234567890"
-        os.environ["GEMINI_MODEL"] = "gemini-3.8-flash"
+        self._old_env = {k: os.environ.get(k) for k in ("GROQ_API_KEY", "GROQ_VISION_MODEL")}
+        os.environ["GROQ_API_KEY"] = "gsk_mock_secret_test_key_never_leak"
+        os.environ["GROQ_VISION_MODEL"] = "qwen/qwen3.6-27b"
 
         app_mod.app.config["TESTING"] = True
         self.client = app_mod.app.test_client()
         self.client.get("/demo")
         with self.client.session_transaction() as ss:
-            ss.setdefault("csrf", "tok")
+            ss.setdefault("csrf", "tok_groq")
             self.headers = {"X-CSRF-Token": ss["csrf"]}
         self.client.post(
             "/api/profile",
@@ -57,234 +56,130 @@ class SingleCallGeminiScanTest(unittest.TestCase):
             else:
                 os.environ[k] = v
 
-    def test_scan_requires_login(self):
+    def test_scan_requires_login_and_csrf(self):
         anon = app_mod.app.test_client()
         with anon.session_transaction() as ss:
             ss["csrf"] = "anon_tok"
-        r = anon.post(
-            "/api/scan",
-            data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
-            content_type="multipart/form-data",
-            headers={"X-CSRF-Token": "anon_tok"},
-        )
+        r = anon.post("/api/scan", json={"image": SAMPLE_DATA_URL}, headers={"X-CSRF-Token": "anon_tok"})
         self.assertEqual(r.status_code, 401)
 
-    def test_single_gemini_call_uses_header_no_grounding_and_separates_db_vs_ai(self):
-        db_count_before = len(nd.FOODS)
-        db_ids_before = set(nd.FOODS_BY_ID.keys())
+        # Missing CSRF returns 400
+        r_nocsrf = self.client.post("/api/scan", json={"image": SAMPLE_DATA_URL})
+        self.assertEqual(r_nocsrf.status_code, 400)
 
-        gemini_payload = {
-            "status": "ok",
+    def test_groq_request_format_indian_dishes_db_matching_and_log_flow(self):
+        db_count_before = len(nd.FOODS)
+        groq_payload = {
+            "is_food": True,
             "items": [
                 {
-                    "name": "kela",
-                    "estimated_grams": 115,
-                    "confidence": 0.94,
-                    "per_100g": {"kcal": 999, "protein": 1, "carbs": 20, "fats": 0},
+                    "name": "Masala Dosa",
+                    "confidence": 0.95,
+                    "cuisine": "South Indian",
+                    "estimated_portion": "1 dosa (180g)",
+                    "estimated_calories": 380,
                 },
                 {
                     "name": "Roti",
-                    "estimated_grams": 80,
                     "confidence": 0.91,
-                    "per_100g": {"kcal": 250, "protein": 8, "carbs": 45, "fats": 3},
+                    "cuisine": "North Indian",
+                    "estimated_portion": "2 rotis",
+                    "estimated_calories": 210,
                 },
                 {
-                    "name": "Dragonfruit Chia Smoothie Bowl",
-                    "estimated_grams": 200,
-                    "confidence": 0.85,
-                    "per_100g": {
-                        "kcal": 110, "protein": 3.5, "carbs": 18.0, "fats": 2.5,
-                        "fiber": 4.0, "vitc": 12.0, "calcium": 65.0, "iron": 1.1,
-                    },
+                    "name": "Truffeled Avocado Toast",
+                    "confidence": 0.84,
+                    "cuisine": "Continental",
+                    "estimated_portion": "1 slice",
+                    "estimated_calories": 290,
                 },
             ],
         }
-        seen_requests = []
+        calls = []
 
-        def fake_urlopen(req, timeout=0):
-            seen_requests.append(req)
-            return _make_gemini_http_response(gemini_payload)
+        def fake_post(url, headers=None, json=None, timeout=None):
+            calls.append((url, headers, json, timeout))
+            return _make_groq_response(groq_payload)
 
-        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            r = self.client.post(
-                "/api/scan",
-                data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
-                content_type="multipart/form-data",
-                headers=self.headers,
-            )
+        with mock.patch("vision.requests.post", side_effect=fake_post):
+            r = self.client.post("/api/scan", json={"image": SAMPLE_DATA_URL}, headers=self.headers)
 
-        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.status_code, 200, r.get_json())
         body = r.get_json()
+        self.assertTrue(body["is_food"])
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["next"], "/analysis/detected")
 
-        # Strictly ONE Gemini request, auth header only, NO URL key, NO Search grounding
-        self.assertEqual(len(seen_requests), 1)
-        req = seen_requests[0]
-        self.assertIn("gemini-3.8-flash:generateContent", req.full_url)
-        self.assertNotIn("key=", req.full_url)
-        self.assertEqual(req.get_header("X-goog-api-key"), "AQ.Ab8RN6MockTestAuthKey1234567890")
-        sent = json.loads(req.data.decode("utf-8"))
-        self.assertNotIn("tools", sent)
-        self.assertNotIn("google_search", json.dumps(sent).lower())
+        # Verify exact Groq endpoint, Bearer header, model, temperature, response_format, content parts, 60s timeout
+        self.assertEqual(len(calls), 1)
+        url, hdrs, sent, tout = calls[0]
+        self.assertEqual(url, "https://api.groq.com/openai/v1/chat/completions")
+        self.assertEqual(hdrs["Authorization"], "Bearer gsk_mock_secret_test_key_never_leak")
+        self.assertEqual(sent["model"], "qwen/qwen3.6-27b")
+        self.assertEqual(sent["temperature"], 0.2)
+        self.assertEqual(sent["response_format"], {"type": "json_object"})
+        self.assertEqual(tout, 60)
+        parts = sent["messages"][0]["content"]
+        self.assertEqual(parts[1], {"type": "image_url", "image_url": {"url": SAMPLE_DATA_URL}})
 
-        # Check detected page renders both Verified DB items and Approx. (AI estimate) + Scan Again
+        # Detected page displays confidence, estimated calories, DB verified vs AI estimate, and Scan Again
         det_html = self.client.get("/analysis/detected").get_data(as_text=True)
+        self.assertIn("Masala Dosa", det_html)
         self.assertIn("Verified DB", det_html)
         self.assertIn("Approx. (AI estimate)", det_html)
-        self.assertIn("Dragonfruit Chia Smoothie Bowl", det_html)
+        self.assertIn("Truffeled Avocado Toast", det_html)
         self.assertIn("Scan Again", det_html)
 
-        # DB matches must use ONLY verified DB values, NOT Gemini per_100g (kela had 999 kcal sentinel)
-        # Unknown item stays out of nd.FOODS / nd.FOODS_BY_ID
-        self.assertEqual(len(nd.FOODS), db_count_before)
-        self.assertEqual(set(nd.FOODS_BY_ID.keys()), db_ids_before)
-
-        # Check flow session items & edit quantity -> save meal WITHOUT calling Gemini again
-        with self.client.session_transaction() as ss:
-            flow_items = list(ss.get("flow", {}).get("items", []))
-        self.assertEqual(flow_items[0]["source"], "db")
-        self.assertEqual(flow_items[0]["id"], "in_32")  # kela alias -> Banana
-        self.assertEqual(flow_items[1]["source"], "db")
-        self.assertEqual(flow_items[1]["id"], "pb_pb_001")  # Roti exact/alias
-        self.assertEqual(flow_items[2]["source"], "ai")
-        self.assertEqual(flow_items[2]["kcal"], 220.0)  # 200g of 110 kcal/100g
-
-        # User edits AI item name and grams -> saved cleanly to /api/meals
-        edited_ai = dict(flow_items[2], name="Pitaya Chia Bowl", grams=150, qty=1.0)
+        # Save confirmed/edited items to meal log without another Groq call
         save_items = [
-            {"source": "db", "id": "in_32", "qty": 1.0},
-            {"source": "db", "id": "pb_pb_001", "qty": 2.0},
-            edited_ai,
+            {"source": "db", "id": body["items"][0]["id"], "qty": 1.0},
+            {"source": "db", "id": body["items"][1]["id"], "qty": 2.0},
+            {"source": "ai", "id": "ai_toast", "name": "Avocado Toast", "qty": 1.0, "estimated_calories": 265, "kcal": 265},
         ]
-        r_save = self.client.post("/api/meals", json={"meal_time": "l", "items": save_items}, headers=self.headers)
+        r_save = self.client.post("/api/meals", json={"meal_time": "b", "items": save_items}, headers=self.headers)
         self.assertEqual(r_save.status_code, 200)
-        meal_res = r_save.get_json()
-        self.assertTrue(meal_res["ok"])
-        self.assertEqual(meal_res["next"], "/analysis/overview")
+        self.assertEqual(len(nd.FOODS), db_count_before)
 
         summary = self.client.get("/api/summary").get_json()
         self.assertTrue(summary["has_ai_estimate"])
-        self.assertTrue(any(m["has_ai_estimate"] and "Pitaya Chia Bowl" in m["name"] for m in summary["today_meals"]))
+        self.assertTrue(any(m["has_ai_estimate"] and "Avocado Toast" in m["name"] for m in summary["today_meals"]))
 
-        ov_html = self.client.get("/analysis/overview").get_data(as_text=True)
-        self.assertIn("Approx. (AI estimate)", ov_html)
-        self.assertIn("Pitaya Chia Bowl", ov_html)
-        self.assertEqual(len(nd.FOODS), db_count_before)
-
-    def test_realism_validation_blocks_negative_or_impossible_ai_values(self):
-        self.assertIsNone(vision.validate_per_100g({"kcal": -50, "protein": 5, "carbs": 5, "fats": 1}))
-        self.assertIsNone(vision.validate_per_100g({"kcal": 950, "protein": 10, "carbs": 10, "fats": 80}))
-        self.assertIsNone(vision.validate_per_100g({"kcal": 300, "protein": 50, "carbs": 50, "fats": 20}))
-        self.assertIsNone(vision.validate_per_100g({"kcal": 10, "protein": 0, "carbs": 0, "fats": 50}))
-        ok = vision.validate_per_100g({"kcal": 160, "protein": 12, "carbs": 18, "fats": 4})
-        self.assertIsNotNone(ok)
-
-        # Server-side items_valid drops malicious/unrealistic AI payloads
-        bad_client_items = [{
-            "source": "ai",
-            "id": "ai_bad",
-            "name": "Fake Dish",
-            "qty": 1,
-            "grams": 100,
-            "per_100g": {"kcal": -100, "protein": 200, "carbs": 0, "fats": 0},
-        }]
-        self.assertIsNone(app_mod.items_valid(bad_client_items))
-
-        # Unrealistic item returned by Gemini goes into skipped_items
-        payload = {
-            "status": "ok",
-            "items": [
-                {"name": "Banana", "estimated_grams": 100, "per_100g": {"kcal": 89, "protein": 1, "carbs": 23, "fats": 0}},
-                {"name": "Impossible Oil", "estimated_grams": 100, "per_100g": {"kcal": 50, "protein": 80, "carbs": 80, "fats": 50}},
-            ],
-        }
-        with mock.patch("urllib.request.urlopen", return_value=_make_gemini_http_response(payload)):
-            r = self.client.post(
-                "/api/scan",
-                data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
-                content_type="multipart/form-data",
-                headers=self.headers,
-            )
+    def test_no_food_returns_friendly_message(self):
+        payload = {"is_food": False, "items": []}
+        with mock.patch("vision.requests.post", return_value=_make_groq_response(payload)):
+            r = self.client.post("/api/scan", json={"image": SAMPLE_DATA_URL}, headers=self.headers)
         self.assertEqual(r.status_code, 200)
-        det_html = self.client.get("/analysis/detected").get_data(as_text=True)
-        self.assertIn("Impossible Oil", det_html)
+        j = r.get_json()
+        self.assertEqual(j["status"], "no_food")
+        self.assertFalse(j["is_food"])
+        self.assertIn("No food detected", j["message"])
 
-    def test_quota_429_timeout_bad_json_blurry_and_invalid_file_errors(self):
-        # 1. Quota 429
-        err_429 = urllib.error.HTTPError(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-            429, "Too Many Requests", {}, io.BytesIO(b'{"error":{"status":"RESOURCE_EXHAUSTED"}}'),
-        )
-        with mock.patch("urllib.request.urlopen", side_effect=err_429):
-            r = self.client.post(
-                "/api/scan",
-                data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
-                content_type="multipart/form-data",
-                headers=self.headers,
-            )
-        self.assertEqual(r.status_code, 429)
-        self.assertEqual(r.get_json()["message"], "Scan limit reached, try later")
+    def test_bad_input_400_and_upstream_failure_500_without_leaking_key(self):
+        for bad in ({}, {"image": ""}, {"image": "https://example.com/a.jpg"}, {"image": "data:text/plain;base64,SGk="}, {"image": "data:image/jpeg;base64,!!!"}):
+            r = self.client.post("/api/scan", json=bad, headers=self.headers)
+            self.assertEqual(r.status_code, 400, bad)
 
-        # 2. Timeout -> 504
-        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
-            r = self.client.post(
-                "/api/scan",
-                data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
-                content_type="multipart/form-data",
-                headers=self.headers,
-            )
-        self.assertEqual(r.status_code, 504)
-        self.assertEqual(r.get_json()["code"], "timeout")
+        # Simulated upstream failure containing API key in exception text must log server-side and return clean 500
+        err = requests.exceptions.RequestException("Upstream error for bearer gsk_mock_secret_test_key_never_leak")
+        with mock.patch("vision.requests.post", side_effect=err):
+            r = self.client.post("/api/scan", json={"image": SAMPLE_DATA_URL}, headers=self.headers)
+        self.assertEqual(r.status_code, 500)
+        txt = json.dumps(r.get_json())
+        self.assertNotIn("gsk_mock", txt)
+        self.assertNotIn("Upstream error", txt)
 
-        # 3. Bad JSON -> 502
-        bad_resp = mock.MagicMock()
-        bad_resp.read.return_value = json.dumps(
-            {"candidates": [{"content": {"parts": [{"text": "not json at all"}]}}]}
-        ).encode("utf-8")
-        bad_resp.__enter__.return_value = bad_resp
-        bad_resp.__exit__.return_value = False
-        with mock.patch("urllib.request.urlopen", return_value=bad_resp):
-            r = self.client.post(
-                "/api/scan",
-                data={"image": (io.BytesIO(SAMPLE_JPEG), "plate.jpg")},
-                content_type="multipart/form-data",
-                headers=self.headers,
-            )
-        self.assertEqual(r.status_code, 502)
-        self.assertEqual(r.get_json()["code"], "bad_json")
+        # Missing GROQ_API_KEY also cleanly returns 500 without leaking traceback
+        os.environ.pop("GROQ_API_KEY", None)
+        r2 = self.client.post("/api/scan", json={"image": SAMPLE_DATA_URL}, headers=self.headers)
+        self.assertEqual(r2.status_code, 500)
 
-        # 4. Blurry / non-food photo -> retry
-        blur_payload = {"status": "not_food", "reason": "Photo shows a keyboard, not food.", "items": []}
-        with mock.patch("urllib.request.urlopen", return_value=_make_gemini_http_response(blur_payload)):
-            r = self.client.post(
-                "/api/scan",
-                data={"image": (io.BytesIO(SAMPLE_JPEG), "keyboard.jpg")},
-                content_type="multipart/form-data",
-                headers=self.headers,
-            )
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["status"], "retry")
-        self.assertIn("not food", r.get_json()["message"].lower())
-
-        # 5. Oversized > 5 MB -> 413
-        big_jpg = b"\xff\xd8\xff\xe0" + b"0" * (5 * 1024 * 1024 + 50)
-        r = self.client.post(
-            "/api/scan",
-            data={"image": (io.BytesIO(big_jpg), "huge.jpg")},
-            content_type="multipart/form-data",
-            headers=self.headers,
-        )
-        self.assertEqual(r.status_code, 413)
-
-        # 6. Invalid bytes -> 400
-        r = self.client.post(
-            "/api/scan",
-            data={"image": (io.BytesIO(b"plain text file"), "bad.txt")},
-            content_type="multipart/form-data",
-            headers=self.headers,
-        )
-        self.assertEqual(r.status_code, 400)
+    def test_templates_use_capture_environment_and_1024_085_no_key_in_html(self):
+        for route in ("/analysis/log", "/analysis/camera"):
+            html = self.client.get(route).get_data(as_text=True)
+            self.assertIn('accept="image/*" capture="environment"', html, route)
+            self.assertNotIn("gsk_mock", html)
+            self.assertNotIn("GROQ_API_KEY", html)
+            self.assertIn("1024, 0.85", html)
 
     def test_thali_photo_closest_dataset_name_null_micros_and_low_confidence(self):
         thali_payload = {

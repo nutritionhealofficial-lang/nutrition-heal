@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% from "_macros.html" import flowhead with context %}
-{% block title %}{{ t('food_camera') }} - NutritionHeal{% endblock %}
+{% block title %}{{ t('food_camera_title') }} - NutritionHeal{% endblock %}
 {% block body_class %}bg-sky{% endblock %}
 {% block body %}
 {{ flowhead('/analysis/log') }}
 <div class="flowbody cam-page">
   <div class="center">
     <div class="row" style="justify-content:center;gap:.5rem">
-      <span class="tile-ico ti-g" style="width:36px;height:36px;border-radius:10px;font-size:1.1rem">📷</span>
-      <h1 style="margin:0">{{ t('food_camera') }}</h1>
+      <span class="tile-ico ti-g" style="width:36px;height:36px;border-radius:10px;font-size:1.1rem">&#128247;</span>
+      <h1 style="margin:0">{{ t('food_camera_title') }}</h1>
     </div>
-    <p class="mut" style="margin-top:.3rem">{{ t('cam_sub') }}</p>
+    <p class="mut" style="margin-top:.3rem">{{ t('food_camera_sub') }}</p>
   </div>
 
   <div class="cam mt">
@@ -19,38 +19,40 @@
     <img id="previewImg" class="cam-preview hidden" alt="Captured meal preview">
     <div class="cam-brackets"><span></span><span></span><span></span><span></span></div>
     <div class="cam-bar" id="liveBar">
-      <button type="button" id="galBtn" onclick="if(!isScanning)$('#file').click()" aria-label="{{ t('gallery') }}"><span style="font-size:1.4rem">🖼</span><span>{{ t('gallery') }}</span></button>
-      <button type="button" class="shutter" id="shot" aria-label="{{ t('capture') }}"></button>
-      <button type="button" id="flip" aria-label="{{ t('switch_cam') }}"><span style="font-size:1.4rem">🔄</span><span>{{ t('switch_cam') }}</span></button>
+      <button type="button" id="galBtn" aria-label="{{ t('choose_photo') }}"><span style="font-size:1.4rem">&#128444;</span><span>{{ t('choose_photo') }}</span></button>
+      <button type="button" class="shutter" id="shot" aria-label="{{ t('scan_take_photo') }}"></button>
+      <button type="button" id="flip" aria-label="Switch camera"><span style="font-size:1.4rem">&#128260;</span><span>Switch</span></button>
     </div>
     <div class="cam-bar cam-preview-bar hidden" id="previewBar">
-      <button type="button" class="btn btn-sm" id="retakeBtn" style="background:#fff;color:var(--ink);border-color:#d4ebd4">{{ t('retake') }}</button>
-      <button type="button" class="btn btn-p btn-sm" id="usePhotoBtn">{{ t('use_photo') }} &rarr;</button>
+      <button type="button" class="btn btn-sm" id="retakeBtn" style="background:#fff;color:var(--ink);border-color:#d4ebd4">Retake</button>
+      <button type="button" class="btn btn-p btn-sm" id="usePhotoBtn">{{ t('continue') }} &rarr;</button>
     </div>
   </div>
+
+  <div class="center mt">
+    <button type="button" class="btn btn-p" id="camUploadBtn">&#128247; {{ t('scan_take_photo') }}</button>
+  </div>
+
   <div id="scanMsg" class="card hidden mt center" role="status" style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:.85rem">
     <div id="scanMsgTxt" style="font-weight:700"></div>
-    <div class="row wrapf mt" style="justify-content:center;gap:.5rem">
-      <button type="button" class="btn btn-sm" id="scanAgainBtn" style="border-color:#92400e;color:#92400e">↻ {{ t('scan_again') }}</button>
-      <button type="button" class="btn btn-sm" id="errGalBtn" onclick="if(!isScanning)$('#file').click()">🖼 {{ t('gallery') }}</button>
+    <div id="scanActions" class="row wrapf mt" style="justify-content:center;gap:.5rem">
+      <button type="button" class="btn btn-sm" id="scanAgainBtn" style="border-color:#92400e;color:#92400e">&#8635; {{ t('scan_again') }}</button>
       <a class="btn btn-p btn-sm" href="/analysis/log">{{ t('search_placeholder') }} &rarr;</a>
     </div>
   </div>
+
   <p class="center mut hidden" id="nocam" style="margin-top:.6rem"></p>
-  <canvas id="c" class="hidden"></canvas><input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+  <canvas id="c" class="hidden"></canvas>
+  <input type="file" id="file" accept="image/*" capture="environment" class="hidden">
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
-let stream = null, facing = 'environment', isScanning = false, capturedBlob = null;
+let stream = null, facing = 'environment', isScanning = false, capturedDataUrl = '';
 const MSG = {
-  scanning: {{ t('scanning_photo')|tojson }},
-  limit: {{ t('scan_limit_err')|tojson }},
-  timeout: {{ t('scan_timeout_err')|tojson }},
-  unreadable: {{ t('scan_unreadable_err')|tojson }},
-  permDenied: {{ t('cam_perm_denied')|tojson }},
-  notFound: {{ t('cam_not_found')|tojson }},
-  httpsReq: {{ t('cam_https_req')|tojson }},
+  analyzing: {{ t('analyzing_plate')|tojson }},
+  noFood: {{ t('no_food_detected')|tojson }},
+  failed: {{ t('scan_failed_err')|tojson }},
 };
 
 function stopStream(){
@@ -80,11 +82,11 @@ function showCamFallback(msg){
 async function start(){
   stopStream();
   if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    showCamFallback(MSG.httpsReq);
+    showCamFallback('Live camera requires HTTPS — tap Take Photo / Upload above.');
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showCamFallback(MSG.notFound);
+    showCamFallback('Live camera unavailable — tap Take Photo / Upload above.');
     return;
   }
   try{
@@ -98,59 +100,65 @@ async function start(){
     $('#nocam').classList.add('hidden');
     $('#v').srcObject = stream;
     refreshCameraCount();
-  }catch(e){
-    const nm = (e && e.name) || '';
-    if(nm === 'NotAllowedError' || nm === 'PermissionDeniedError') showCamFallback(MSG.permDenied);
-    else showCamFallback(MSG.notFound);
+  }catch(_){
+    showCamFallback('Live camera unavailable — tap Take Photo / Upload above.');
   }
 }
 
-function showMsg(msg, isWarn = true){
+function showMsg(msg, isWarn = true, showBtns = true){
   $('#scanMsgTxt').textContent = msg;
   $('#scanMsg').style.background = isWarn ? '#fef3c7' : '#e8f7e6';
   $('#scanMsg').style.borderColor = isWarn ? '#f59e0b' : '#22c55e';
   $('#scanMsg').style.color = isWarn ? '#92400e' : '#0b7a1c';
+  $('#scanActions').classList.toggle('hidden', !showBtns);
   $('#scanMsg').classList.remove('hidden');
 }
 
+function setBusy(busyState){
+  isScanning = busyState;
+  $('#shot').disabled = busyState;
+  $('#galBtn').disabled = busyState;
+  $('#camUploadBtn').disabled = busyState;
+  $('#usePhotoBtn').disabled = busyState;
+  $('#retakeBtn').disabled = busyState;
+}
+
 function exitPreview(){
-  capturedBlob = null;
+  capturedDataUrl = '';
   $('#previewImg').classList.add('hidden');
   $('#previewBar').classList.add('hidden');
   $('#liveBar').classList.remove('hidden');
 }
 
-async function send(fileOrBlob, name){
-  if (isScanning) return;
-  isScanning = true;
-  $('#shot').disabled = true; $('#galBtn').disabled = true; $('#usePhotoBtn').disabled = true; $('#retakeBtn').disabled = true;
-  showMsg(MSG.scanning, false);
+async function sendDataUrl(dataUrl){
+  if (isScanning || !dataUrl) return;
+  setBusy(true);
+  showMsg(MSG.analyzing, false, false);
   try{
-    const shrunk = fileOrBlob instanceof File ? await shrinkImageForScan(fileOrBlob, 1024, 0.82) : fileOrBlob;
-    const fd = new FormData(); fd.append('image', shrunk, (shrunk && shrunk.name) || name);
-    const rd = new FileReader(); rd.onload = ()=>{ try{ sessionStorage.setItem('scanImg', rd.result); }catch(_){} }; rd.readAsDataURL(shrunk);
-    const r = await api('/api/scan', fd, 'POST', {timeoutMs: 60000});
-    if (r.status === 'retry' || r.status === 'error'){
-      const errMsg = r.code === 'timeout' ? MSG.timeout : (r.code === 'bad_json' ? MSG.unreadable : (r.message || MSG.limit));
-      showMsg(errMsg);
-      toast(errMsg);
-    }else{
+    try{ sessionStorage.setItem('scanImg', dataUrl); }catch(_){}
+    const r = await api('/api/scan', {image: dataUrl}, 'POST', {timeoutMs: 62000});
+    if (r.status === 'no_food' || r.is_food === false || r.status === 'error'){
+      const m = r.message || MSG.noFood;
+      showMsg(m, true, true);
+      toast(m);
+    }else if (r.next){
       stopStream();
       location = r.next;
     }
   }catch(e){
-    const m = (e && e.status === 429) ? MSG.limit : ((e && (e.status === 504 || e.code === 'timeout')) ? MSG.timeout : (e.message || MSG.unreadable));
-    showMsg(m);
+    const m = (e && e.message) || MSG.failed;
+    showMsg(m, true, true);
     toast(m);
   }finally{
-    isScanning = false;
-    $('#shot').disabled = false; $('#galBtn').disabled = false; $('#usePhotoBtn').disabled = false; $('#retakeBtn').disabled = false;
+    setBusy(false);
   }
 }
 
-$('#scanAgainBtn').onclick = ()=>{ $('#scanMsg').classList.add('hidden'); exitPreview(); start(); };
+$('#scanAgainBtn').onclick = ()=>{ $('#scanMsg').classList.add('hidden'); exitPreview(); if(!isScanning) $('#file').click(); };
 $('#retakeBtn').onclick = ()=>{ exitPreview(); start(); };
-$('#usePhotoBtn').onclick = ()=>{ if(capturedBlob && !isScanning) send(capturedBlob, 'capture.jpg'); };
+$('#usePhotoBtn').onclick = ()=>{ if(capturedDataUrl && !isScanning) sendDataUrl(capturedDataUrl); };
+$('#camUploadBtn').onclick = ()=>{ if(!isScanning) $('#file').click(); };
+$('#galBtn').onclick = ()=>{ if(!isScanning) $('#file').click(); };
 $('#shot').onclick = ()=>{
   if (isScanning) return;
   const v=$('#v'), c=$('#c');
@@ -159,23 +167,28 @@ $('#shot').onclick = ()=>{
   c.width = Math.max(1, Math.round(v.videoWidth * scale));
   c.height = Math.max(1, Math.round(v.videoHeight * scale));
   c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-  c.toBlob(b=>{
-    if(!b) return;
-    capturedBlob = b;
-    stopStream();
-    $('#previewImg').src = c.toDataURL('image/jpeg', 0.85);
-    $('#previewImg').classList.remove('hidden');
-    $('#liveBar').classList.add('hidden');
-    $('#previewBar').classList.remove('hidden');
-  }, 'image/jpeg', 0.82);
+  capturedDataUrl = c.toDataURL('image/jpeg', 0.85);
+  stopStream();
+  $('#previewImg').src = capturedDataUrl;
+  $('#previewImg').classList.remove('hidden');
+  $('#liveBar').classList.add('hidden');
+  $('#previewBar').classList.remove('hidden');
 };
 $('#flip').onclick = ()=>{ facing = facing==='environment'?'user':'environment'; start(); };
-$('#file').onchange = e=>{
-  const f = e.target.files[0]; e.target.value = '';
-  if(f) send(f, f.name);
+$('#file').onchange = async e=>{
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!f || isScanning) return;
+  try{
+    const dataUrl = await resizeImageToDataUrl(f, 1024, 0.85);
+    await sendDataUrl(dataUrl);
+  }catch(err){
+    const m = (err && err.message) || MSG.failed;
+    showMsg(m, true, true);
+    toast(m);
+  }
 };
 start();
 window.addEventListener('pagehide', stopStream);
-window.addEventListener('beforeunload', stopStream);
 </script>
 {% endblock %}

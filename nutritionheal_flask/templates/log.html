@@ -15,10 +15,14 @@
       <div class="em">🖼</div>
       <h3 style="margin-top:.5rem" data-i18n="upload_photo">{{ t('upload_photo') }}</h3>
       <p class="mut" style="font-size:.88rem" data-i18n="upload_sub">{{ t('upload_sub') }}</p>
-      <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
-      <button type="button" class="btn mt" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">⬆ <span data-i18n="choose_photo">{{ t('choose_photo') }}</span></button>
-      <p class="mt" style="margin-bottom:0"><a href="/analysis/camera" id="camLink" style="color:var(--g1);font-weight:700">📷 <span data-i18n="open_camera">{{ t('open_camera') }}</span></a></p>
-      <div id="photoNotice" class="hidden" role="status" style="margin-top:.75rem;padding:.6rem .8rem;border-radius:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.86rem;font-weight:600"></div>
+      <input type="file" id="camFile" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="file" accept="image/*" class="hidden">
+      <div class="row wrapf mt" style="justify-content:center;gap:.55rem">
+        <button type="button" class="btn btn-p" id="openCamBtn">&#128247; <span data-i18n="open_camera">{{ t('open_camera') }}</span></button>
+        <button type="button" class="btn" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">&#11014; <span data-i18n="choose_photo">{{ t('choose_photo') }}</span></button>
+      </div>
+      <p class="mt" style="margin-bottom:0;font-size:.82rem"><a href="/analysis/camera" id="camLink" style="color:var(--g1);font-weight:600">&#127909; <span data-i18n="food_camera_title">{{ t('food_camera_title') }}</span> &rarr;</a></p>
+      <div id="photoNotice" class="hidden" role="status" style="margin-top:.75rem;padding:.65rem .85rem;border-radius:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.86rem;font-weight:600"></div>
     </div>
 
     <div class="or-badge"><span class="iconbtn" style="font-size:.78rem;font-weight:800;width:38px;height:38px" data-i18n="or_label">{{ t('or_label') }}</span></div>
@@ -240,38 +244,39 @@ window.setLang = async function(l){
   await load();
 };
 
-$('#choosePhotoBtn').onclick = ()=>{ if(!isScanning) $('#file').click(); };
-$('#file').onchange = async e=>{
-  const file = e.target.files && e.target.files[0];
+async function handleScanFile(file, inputEl){
   if(!file || isScanning) return;
   isScanning = true;
+  $('#openCamBtn').disabled = true;
   $('#choosePhotoBtn').disabled = true;
-  showScanNotice(tr('scanning_photo'), false);
+  showScanNotice(tr('analyzing_plate'), false);
   try{
-    const shrunk = await shrinkImageForScan(file, 1024, 0.82);
-    const fd = new FormData();
-    fd.append('image', shrunk, shrunk.name || file.name || 'meal.jpg');
-    const rd = new FileReader();
-    rd.onload = ()=>{ try{ sessionStorage.setItem('scanImg', rd.result); }catch(_){} };
-    rd.readAsDataURL(shrunk);
-    const r = await api('/api/scan', fd);
-    if(r.status === 'retry' || r.status === 'error'){
-      const msg = r.message || tr('scan_limit_err');
+    const dataUrl = await resizeImageToDataUrl(file, 1024, 0.85);
+    try{ sessionStorage.setItem('scanImg', dataUrl); }catch(_){}
+    const r = await api('/api/scan', {image: dataUrl});
+    if(r.status === 'no_food' || r.is_food === false || r.status === 'error'){
+      const msg = r.message || tr('no_food_detected');
       showScanNotice(msg, true);
       toast(msg);
-    }else{
+    }else if(r.next){
       location = r.next;
     }
   }catch(err){
-    const msg = (err && err.status === 429) ? tr('scan_limit_err') : (err.message || 'Scan failed. Please try again.');
+    const msg = (err && err.message) || tr('scan_failed_err');
     showScanNotice(msg, true);
     toast(msg);
   }finally{
     isScanning = false;
+    $('#openCamBtn').disabled = false;
     $('#choosePhotoBtn').disabled = false;
-    e.target.value = '';
+    if(inputEl) inputEl.value = '';
   }
-};
+}
+
+$('#openCamBtn').onclick = ()=>{ if(!isScanning) $('#camFile').click(); };
+$('#choosePhotoBtn').onclick = ()=>{ if(!isScanning) $('#file').click(); };
+$('#camFile').onchange = e=>handleScanFile(e.target.files && e.target.files[0], e.target);
+$('#file').onchange = e=>handleScanFile(e.target.files && e.target.files[0], e.target);
 
 $('#stateSec').onchange = ()=>{ curLimit = 10; updateSubRegions(); load(); };
 $('#subReg').onchange = ()=>{ curLimit = 10; load(); };

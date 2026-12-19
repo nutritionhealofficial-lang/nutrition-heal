@@ -69,19 +69,11 @@ const meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
 const APPROX_LBL = {{ t('approx_ai')|tojson }};
 const VERIFIED_LBL = {{ t('verified_db')|tojson }};
 const LOW_CONF_LBL = {{ t('low_confidence')|tojson }};
+const CONF_LBL = {{ t('confidence_lbl')|tojson }};
+const EST_CAL_LBL = {{ t('est_cal_lbl')|tojson }};
 let addTimer = null;
 
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
-
-function recalcAiFromGrams(it, newGrams){
-  const g = Math.max(5, Math.min(1500, Number(newGrams) || 100));
-  it.grams = g;
-  it.unit = `~${Math.round(g)} g`;
-  const p100 = it.per_100g || {};
-  ['kcal','protein','carbs','fats','fiber','vitc','calcium','iron'].forEach(k=>{
-    it[k] = Number(p100[k] || 0) * (g / 100);
-  });
-}
 
 function render(){
   const t = {kcal:0, protein:0, carbs:0, fats:0};
@@ -112,8 +104,11 @@ function render(){
           <span class="mut">Match DB:</span>
           ${f.db_candidates.slice(0,3).map(c=>`<button type="button" class="pill-nav cand-pick" data-idx="${idx}" data-fid="${escAttr(c.id)}" style="font-size:.74rem;padding:.18rem .5rem;margin:.15rem .15rem 0 0">${esc(c.name)} (${c.kcal} kcal)</button>`).join('')}
         </div>` : '';
-    const gramEdit = isAi
-      ? `<label style="font-size:.76rem;color:var(--mut);display:inline-flex;align-items:center;gap:.25rem;margin-left:.35rem">g:<input type="number" class="gram-inp" data-idx="${idx}" min="5" max="1500" step="5" value="${Math.round(f.grams || 100)}" style="width:66px;padding:.2rem .35rem;border:1px solid #cfe5cf;border-radius:8px;font:inherit"></label>` : '';
+    const confBadge = (f.confidence !== null && f.confidence !== undefined && f.confidence !== '')
+      ? `<span class="pill" style="background:#eef2ff;color:#3730a3;font-size:.7rem;padding:.12rem .45rem">${Math.round(Number(f.confidence) * 100)}% ${esc(CONF_LBL)}</span>` : '';
+    const extraMeta = [f.cuisine, f.unit || f.estimated_portion || '1 serving'].filter(Boolean).join(' \u2022 ');
+    const kcalEdit = isAi
+      ? `<label style="font-size:.76rem;color:var(--mut);display:inline-flex;align-items:center;gap:.25rem;margin-left:.35rem">${esc(EST_CAL_LBL)}:<input type="number" class="kcal-inp" data-idx="${idx}" min="0" max="3000" step="5" value="${Math.round(f.kcal || 0)}" style="width:72px;padding:.2rem .35rem;border:1px solid #cfe5cf;border-radius:8px;font:inherit"></label>` : '';
     const qDisp = Number(f.qty) === Math.floor(f.qty) ? Math.floor(f.qty) : f.qty;
     return `<div class="qty mt" data-idx="${idx}" style="display:block;background:${isAi?'#fffbeb':'#eef9ec'};border:1px solid ${isAi?'#fde68a':'#d4ebd4'};padding:.65rem .75rem">
       <div class="row between wrapf" style="gap:.5rem">
@@ -121,7 +116,7 @@ function render(){
           <div class="dish-thumb" style="width:40px;height:40px"><img src="${escAttr(f.img || '/static/img/foods/default_dish.svg')}" alt=""></div>
           <div style="min-width:0;flex:1">
             <input type="text" class="name-inp" data-idx="${idx}" value="${escAttr(f.name)}" style="width:100%;font:inherit;font-weight:700;padding:.22rem .45rem;border:1px solid #d4ebd4;border-radius:8px;background:#fff">
-            <div style="margin-top:.2rem">${badge}${lowBadge} <small class="mut">${Math.round(f.kcal * f.qty)} kcal &bull; ${esc(f.unit || '1 serving')}</small>${gramEdit}</div>
+            <div style="margin-top:.25rem;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem">${badge}${lowBadge}${confBadge} <small class="mut">${Math.round(f.kcal * f.qty)} kcal &bull; ${esc(extraMeta)}</small>${kcalEdit}</div>
           </div>
         </div>
         <div class="row" style="gap:.35rem">
@@ -147,9 +142,11 @@ function render(){
       $('#plateTitle').textContent = ITEMS.map(f=>f.name).join(', ');
     }
   });
-  $$('.gram-inp').forEach(inp=>inp.onchange=()=>{
+  $$('.kcal-inp').forEach(inp=>inp.onchange=()=>{
     const it = ITEMS[+inp.dataset.idx];
-    recalcAiFromGrams(it, inp.value);
+    const k = Math.max(0, Math.min(3000, Number(inp.value) || 0));
+    it.kcal = k;
+    it.estimated_calories = k;
     render();
   });
   $$('.cand-pick').forEach(btn=>btn.onclick=async()=>{
@@ -202,7 +199,7 @@ if (img) $('#photo').innerHTML = `<img src="${img}" alt="Your meal" style="width
 $('#next').onclick = ()=>busy($('#next'), async()=>{
   if(!ITEMS.length){ toast({{ t('select_one_err')|tojson }}); return; }
   const payloadItems = ITEMS.map(f=>f.source === 'ai'
-    ? {source:'ai', id:f.id, name:f.name, qty:f.qty, grams:f.grams, per_100g:f.per_100g}
+    ? {source:'ai', id:f.id, name:f.name, qty:f.qty, kcal:f.kcal, estimated_calories:f.estimated_calories, estimated_portion:f.estimated_portion || f.unit, cuisine:f.cuisine || ''}
     : {source:'db', id:f.id, qty:f.qty, custom_name:f.custom_name || ''}
   );
   const r = await api('/api/meals', {meal_time: meal, items: payloadItems});

@@ -108,8 +108,10 @@ function foodPhoto(id, emoji, imgUrl) {
   return `<span>${emoji}</span><img src="/static/img/foods/${id}.jpg" alt="" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='/static/img/foods/'+encodeURIComponent('${id}')+'.svg';}else{this.src='/static/img/foods/default_dish.svg';}">`;
 }
 
-async function shrinkImageForScan(file, maxDim = 1024, quality = 0.82) {
-  if (!file || !file.type || !file.type.startsWith('image/')) return file;
+async function resizeImageToDataUrl(file, maxDim = 1024, quality = 0.85) {
+  if (!file || !file.type || !file.type.startsWith('image/')) {
+    throw new Error('Please choose a valid image file');
+  }
   try {
     const img = await new Promise((resolve, reject) => {
       const im = new Image();
@@ -120,21 +122,26 @@ async function shrinkImageForScan(file, maxDim = 1024, quality = 0.82) {
     });
     const w = img.naturalWidth || img.width || 0;
     const h = img.naturalHeight || img.height || 0;
-    if (!w || !h) return file;
-    const scale = Math.min(1, maxDim / Math.max(w, h));
-    if (scale >= 1 && file.size <= 1200 * 1024) return file;
-    const cw = Math.max(1, Math.round(w * scale));
-    const ch = Math.max(1, Math.round(h * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = cw;
-    canvas.height = ch;
-    canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
-    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
-    if (blob && blob.size > 0 && (blob.size < file.size || scale < 1)) {
-      return new File([blob], (file.name || 'scan').replace(/\.[^.]+$/, '') + '.jpg', {type: 'image/jpeg'});
+    if (w > 0 && h > 0) {
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const cw = Math.max(1, Math.round(w * scale));
+      const ch = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      if (dataUrl && dataUrl.startsWith('data:image/')) {
+        return dataUrl;
+      }
     }
   } catch (_) {}
-  return file;
+  return new Promise((resolve, reject) => {
+    const rd = new FileReader();
+    rd.onload = () => resolve(String(rd.result || ''));
+    rd.onerror = () => reject(new Error('Could not read image file'));
+    rd.readAsDataURL(file);
+  });
 }
 
 document.addEventListener('click', e => {
