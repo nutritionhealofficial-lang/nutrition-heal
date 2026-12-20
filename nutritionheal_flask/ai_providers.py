@@ -149,6 +149,12 @@ def _get_provider_key(cfg: dict) -> str:
 
 
 def _get_provider_models(cfg: dict) -> list[str]:
+    if cfg["id"] == "gemini":
+        raw = os.environ.get("GEMINI_MODELS", "").strip().strip('"').strip("'")
+        if raw:
+            models = [m.strip() for m in raw.split(",") if m.strip()]
+            if models:
+                return models
     model_env = cfg.get("model_env")
     if model_env:
         val = os.environ.get(model_env, "").strip().strip('"').strip("'")
