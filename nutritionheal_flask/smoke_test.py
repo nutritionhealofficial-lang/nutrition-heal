@@ -1,12 +1,16 @@
 """End-to-end smoke test: python smoke_test.py"""
+import base64
+import json
 import os
 import tempfile
+from unittest import mock
 
 os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "t.db")
 os.environ["DEV_SHOW_OTP"] = "1"
-os.environ["DEV_DISABLE_GEMINI"] = "1"
+os.environ["GROQ_API_KEY"] = "gsk_test_smoke_key_123456"
 
 import app as A
+import vision
 
 c = A.app.test_client()
 H = lambda: {"X-CSRF-Token": s()}
@@ -76,12 +80,21 @@ assert sm_multi["consumed"]["kcal"] > 300 and sm_multi["left"]["kcal"] < sm_mult
 assert post(f"/api/meals/{sm_multi['today_meals'][0]['id']}/delete", {}).status_code == 200
 assert post("/api/flow/items", {"items": [{"id": "roti", "qty": 2}, {"id": "sabji", "qty": 1}]}).status_code == 200
 get("/analysis/detected")
-# scan: named file -> confident detection
+# scan: valid data:image URL -> multi-provider detection + DB match (mocked offline)
 png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
-r = post("/api/scan", data={"image": (__import__("io").BytesIO(png), "veg_pulao.png")}, content_type="multipart/form-data")
-assert r.get_json()["status"] == "ok", r.get_json()
-assert post("/api/scan", data={"image": (__import__("io").BytesIO(b"nope"), "x.png")},
-            content_type="multipart/form-data").status_code == 400
+data_url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+vision.reset_scan_caches()
+fake_resp = mock.MagicMock()
+fake_resp.status_code = 200
+fake_resp.json.return_value = {
+    "choices": [{"message": {"content": json.dumps({
+        "food_name": "Veg Pulao", "confidence": 0.92, "is_food": True, "alternatives": ["Vegetable Pulao"],
+    })}}]
+}
+with mock.patch("ai_providers.requests.post", return_value=fake_resp):
+    r = post("/api/scan", {"image": data_url})
+assert r.status_code == 200 and r.get_json()["status"] == "ok" and r.get_json()["source"] == "database", r.get_json()
+assert post("/api/scan", {"image": "not-a-data-url"}).status_code == 400
 r = post("/api/meals", {"meal_time": "l", "items": [{"id": "veg_pulao", "qty": 1}]})
 assert r.status_code == 200
 for u in ("/analysis/overview", "/analysis/gap", "/analysis/recommendations?cuisine=North+Indian&budget=medium"):
@@ -89,14 +102,16 @@ for u in ("/analysis/overview", "/analysis/gap", "/analysis/recommendations?cuis
 r = c.get("/api/recommendations?cuisine=Indian+Street+Food&budget=budget").get_json()
 assert r["foods"], r
 assert post("/api/favorites", {"food_id": r["foods"][0]["id"]}).get_json()["fav"] is True
-# ambiguous path: two low-confidence scans
-for i in range(2):
-    r = post("/api/scan", data={"image": (__import__("io").BytesIO(b"\xff\xd8\xff" + bytes([i]) * 40), "blur%d.jpg" % i)},
-             content_type="multipart/form-data").get_json()
-    print("scan results ->", r["status"])
-    if r["status"] == "ambiguous":
-        get("/analysis/choose")
-        assert post("/api/flow/choose", {"key": "veg_pulao"}).status_code in (200, 400)
+no_food_data_url = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"9" * 50).decode("ascii")
+no_food_resp = mock.MagicMock()
+no_food_resp.status_code = 200
+no_food_resp.json.return_value = {
+    "choices": [{"message": {"content": json.dumps({"food_name": "", "confidence": 0.0, "is_food": False, "alternatives": []})}}]
+}
+with mock.patch("ai_providers.requests.post", return_value=no_food_resp):
+    nf = post("/api/scan", {"image": no_food_data_url}).get_json()
+    assert nf["status"] == "no_food" and nf["is_food"] is False, nf
+    print("scan results ->", nf["status"])
 sm = c.get("/api/summary").get_json()
 assert sm["consumed"]["kcal"] > 0 and sm["left"]["kcal"] >= 0 and sm["today_meals"], sm
 assert post(f"/api/meals/{sm['today_meals'][0]['id']}/delete", {}).status_code == 200

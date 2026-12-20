@@ -8,7 +8,6 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DATABASE_PATH", os.path.join(tempfile.mkdtemp(), "test_log_search.db"))
 os.environ["DEV_SHOW_OTP"] = "1"
-os.environ["DEV_DISABLE_GEMINI"] = "1"
 
 import app as A  # noqa: E402
 import nutrition_data as nd  # noqa: E402
