@@ -719,3 +719,64 @@ select.lang{border:0;background:transparent;font:700 .88rem inherit;color:var(--
   .recs-filter-pill { width: 100%; justify-content: space-between; }
   .recs-filter-pill select { flex: 1; }
 }
+
+/* --- Scan Food Set Quantity & Mobile Header (<= 412px) --- */
+.det-summary-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem;
+  margin-top: .75rem; text-align: left;
+}
+.det-sum-cell {
+  background: #f4fbf5; border: 1px solid #d8ecd9; border-radius: 10px;
+  padding: .45rem .6rem; display: flex; flex-direction: column; min-width: 0;
+}
+.det-sum-cell small { font-size: .74rem; color: #4b5d56; }
+.det-sum-cell b { font-size: .88rem; color: #11221b; overflow-wrap: anywhere; }
+
+.det-card {
+  border-radius: 12px; padding: .75rem; margin-bottom: .75rem;
+  background: #eef9ec; border: 1px solid #d4ebd4; min-width: 0;
+}
+.det-card.is-ai { background: #fffbeb; border-color: #fde68a; }
+.det-card-top { display: flex; align-items: flex-start; gap: .5rem; min-width: 0; }
+.det-name-wrap { flex: 1; min-width: 0; }
+.det-name-wrap .name-inp {
+  width: 100%; box-sizing: border-box; font: inherit; font-weight: 700;
+  padding: .3rem .5rem; border: 1px solid #d4ebd4; border-radius: 8px; background: #fff;
+}
+.det-badges { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .4rem; }
+.det-portion { font-size: .8rem; color: #4b5d56; white-space: normal; }
+.det-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .5rem; }
+.det-stepper { display: inline-flex; align-items: center; gap: .45rem; }
+.det-stepper button { width: 34px; height: 34px; border-radius: 8px; }
+.det-gram-lbl { font-size: .82rem; color: #4b5d56; display: inline-flex; align-items: center; gap: .25rem; }
+.det-gram-lbl input { width: 68px; padding: .22rem .35rem; border: 1px solid #cfe5cf; border-radius: 8px; font: inherit; }
+
+.det-nut-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem;
+  margin-top: .55rem;
+}
+.det-nut-cell {
+  background: rgba(255,255,255,.8); border: 1px solid rgba(0,0,0,.06); border-radius: 8px;
+  padding: .32rem .5rem; display: flex; justify-content: space-between; gap: .35rem;
+  font-size: .78rem; min-width: 0;
+}
+.det-nut-cell span { color: #4b5d56; }
+.det-nut-cell b { color: #11221b; text-align: right; overflow-wrap: anywhere; }
+
+.det-cands { margin-top: .55rem; }
+.det-cand-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .25rem; }
+.det-cand-btn {
+  min-width: 0; max-width: 100%; white-space: normal; word-break: normal;
+  text-align: left; font-size: .76rem; padding: .3rem .55rem;
+}
+.det-no-match { margin-top: .45rem; font-size: .8rem; color: #92400e; font-weight: 600; }
+
+@media (max-width: 412px) {
+  .flowhead { padding: .5rem .6rem !important; gap: .3rem !important; flex-wrap: nowrap !important; }
+  .flowhead .pill-nav { white-space: nowrap !important; flex-shrink: 0 !important; padding: .32rem .5rem !important; font-size: .8rem !important; }
+  .flowhead .logo { white-space: nowrap !important; font-size: .98rem !important; flex-shrink: 0 !important; }
+  .flowhead .row { gap: .25rem !important; flex-shrink: 0 !important; }
+  .flowhead .lang-wrap { padding: .15rem .35rem !important; }
+  .flowhead .iconbtn { width: 34px !important; height: 34px !important; min-width: 34px !important; }
+  .detected-page { overflow-x: hidden; }
+}

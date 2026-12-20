@@ -1054,7 +1054,7 @@ def flow_items():
 @app.get("/analysis/camera")
 @login_required()
 def flow_camera():
-    return render_template("camera.html")
+    return redirect(url_for("flow_log"))
 
 
 _SCAN_RATE = {}

@@ -17,7 +17,8 @@
       <p class="mut" style="font-size:.88rem" data-i18n="upload_sub">{{ t('upload_sub') }}</p>
       <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
       <button type="button" class="btn mt" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">⬆ <span data-i18n="choose_photo">{{ t('choose_photo') }}</span></button>
-      <p class="mt" style="margin-bottom:0"><a href="/analysis/camera" id="camLink" style="color:var(--g1);font-weight:700">📷 <span data-i18n="open_camera">{{ t('open_camera') }}</span></a></p>
+      <p class="mt" style="margin-bottom:0"><button type="button" id="camLink" class="btn-link" style="background:none;border:0;padding:0;color:var(--g1);font-weight:700;cursor:pointer;font:inherit">📷 <span data-i18n="open_camera">{{ t('open_camera') }}</span></button></p>
+      <input type="file" id="scanCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
       <div id="photoNotice" class="hidden" role="status" style="margin-top:.75rem;padding:.6rem .8rem;border-radius:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.86rem;font-weight:600"></div>
     </div>
 
@@ -240,13 +241,24 @@ window.setLang = async function(l){
   await load();
 };
 
-$('#choosePhotoBtn').onclick = ()=>{ if(!isScanning) $('#file').click(); };
-$('#file').onchange = async e=>{
-  const file = e.target.files && e.target.files[0];
+$('#camLink').onclick = ()=>{
+  if(isScanning) return;
+  const inp = $('#scanCameraInput');
+  inp.value = '';
+  inp.click();
+};
+$('#choosePhotoBtn').onclick = ()=>{
+  if(isScanning) return;
+  const inp = $('#file');
+  inp.value = '';
+  inp.click();
+};
+async function handleScanFile(file, inputEl){
   if(!file || isScanning) return;
   isScanning = true;
   $('#choosePhotoBtn').disabled = true;
-  showScanNotice(tr('scanning_photo'), false);
+  $('#camLink').disabled = true;
+  showScanNotice('Analyzing your meal...', false);
   try{
     const shrunk = await shrinkImageForScan(file, 1024, 0.82);
     const fd = new FormData();
@@ -269,9 +281,12 @@ $('#file').onchange = async e=>{
   }finally{
     isScanning = false;
     $('#choosePhotoBtn').disabled = false;
-    e.target.value = '';
+    $('#camLink').disabled = false;
+    if(inputEl) inputEl.value = '';
   }
-};
+}
+$('#scanCameraInput').onchange = e=>handleScanFile(e.target.files && e.target.files[0], e.target);
+$('#file').onchange = e=>handleScanFile(e.target.files && e.target.files[0], e.target);
 
 $('#stateSec').onchange = ()=>{ curLimit = 10; updateSubRegions(); load(); };
 $('#subReg').onchange = ()=>{ curLimit = 10; load(); };
