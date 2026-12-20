@@ -71,6 +71,35 @@
 {% endblock %}
 {% block scripts %}
 <script>
+async function shrinkImageForScan(file, maxSide = 1024, quality = 0.82) {
+  if (!file || !file.type || !file.type.startsWith("image/")) return file;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  try {
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = rej;
+      img.src = url;
+    });
+    const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+    if (scale >= 1) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+    if (!blob) return file;
+    const baseName = (file.name || "meal").replace(/\.[^.]+$/, "");
+    return new File([blob], baseName + ".jpg", { type: "image/jpeg" });
+  } catch (_) {
+    return file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 const ITEMS = {{ foods|tojson }}.map(it => Object.assign({}, it, {_section: it._section || 'scanned'}));
 const meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
 const APPROX_LBL = {{ t('approx_ai')|tojson }};
