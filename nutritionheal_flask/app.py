@@ -1090,11 +1090,29 @@ def api_scan():
     if not _scan_rate_ok(u["id"]):
         msg = translate("scan_failed_err", lang)
         return jsonify(status="error", error=msg, message=msg), 429
-    d = request.get_json(silent=True)
-    if not isinstance(d, dict) or not d.get("image"):
+    raw_image = None
+    upload = request.files.get("image") if request.files else None
+    if upload and upload.filename:
+        raw_bytes = upload.read()
+        if not raw_bytes:
+            return jsonify(error="Please choose or capture a food photo to scan"), 400
+        mime = (upload.mimetype or "").lower().strip()
+        if mime == "image/jpg":
+            mime = "image/jpeg"
+        if mime not in ("image/jpeg", "image/png", "image/webp"):
+            ext = Path(upload.filename).suffix.lower()
+            mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}.get(ext, "")
+        if mime not in ("image/jpeg", "image/png", "image/webp"):
+            return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
+        raw_image = f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
+    else:
+        d = request.get_json(silent=True)
+        if isinstance(d, dict):
+            raw_image = d.get("image")
+    if not raw_image:
         return jsonify(error="Please choose or capture a food photo to scan"), 400
     try:
-        clean_url = vision.validate_data_url(d.get("image"))
+        clean_url = vision.validate_data_url(raw_image)
     except ValueError:
         return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
 
