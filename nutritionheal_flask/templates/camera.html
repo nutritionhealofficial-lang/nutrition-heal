@@ -146,7 +146,7 @@ async function sendDataUrl(dataUrl){
       location = r.next;
     }
   }catch(e){
-    const m = (e && e.message) || MSG.failed;
+    const m = (e && e.status === 400 && e.message) ? e.message : MSG.failed;
     showMsg(m, true, true);
     toast(m);
   }finally{
@@ -183,7 +183,7 @@ $('#file').onchange = async e=>{
     const dataUrl = await resizeImageToDataUrl(f, 1024, 0.85);
     await sendDataUrl(dataUrl);
   }catch(err){
-    const m = (err && err.message) || MSG.failed;
+    const m = (err && err.status === 400 && err.message) ? err.message : MSG.failed;
     showMsg(m, true, true);
     toast(m);
   }

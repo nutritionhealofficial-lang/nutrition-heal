@@ -5,7 +5,7 @@ services:
     plan: free
     rootDir: nutritionheal_flask
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --workers 2 --bind 0.0.0.0:$PORT
+    startCommand: gunicorn app:app --workers 2 --timeout 65 --bind 0.0.0.0:$PORT
     healthCheckPath: /healthz
     envVars:
       - key: FLASK_ENV
@@ -32,11 +32,15 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
-      - key: GEMINI_MODELS
-        value: gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite
-      - key: GEMINI_API_KEY_1
+      - key: GEMINI_API_KEY
         sync: false
-      - key: GEMINI_API_KEY_2
+      - key: XAI_API_KEY
         sync: false
-      - key: GEMINI_API_KEY_3
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: OPENROUTER_PAID_MODEL
         sync: false

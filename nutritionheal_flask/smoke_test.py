@@ -80,20 +80,20 @@ assert sm_multi["consumed"]["kcal"] > 300 and sm_multi["left"]["kcal"] < sm_mult
 assert post(f"/api/meals/{sm_multi['today_meals'][0]['id']}/delete", {}).status_code == 200
 assert post("/api/flow/items", {"items": [{"id": "roti", "qty": 2}, {"id": "sabji", "qty": 1}]}).status_code == 200
 get("/analysis/detected")
-# scan: valid data:image URL -> Groq detection (mocked offline)
+# scan: valid data:image URL -> multi-provider detection + DB match (mocked offline)
 png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
 data_url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+vision.reset_scan_caches()
 fake_resp = mock.MagicMock()
-fake_resp.raise_for_status.return_value = None
+fake_resp.status_code = 200
 fake_resp.json.return_value = {
     "choices": [{"message": {"content": json.dumps({
-        "is_food": True,
-        "items": [{"name": "Veg Pulao", "confidence": 0.92, "cuisine": "North Indian", "estimated_portion": "1 bowl", "estimated_calories": 320}],
+        "food_name": "Veg Pulao", "confidence": 0.92, "is_food": True, "alternatives": ["Vegetable Pulao"],
     })}}]
 }
-with mock.patch.object(vision.requests, "post", return_value=fake_resp):
+with mock.patch("ai_providers.requests.post", return_value=fake_resp):
     r = post("/api/scan", {"image": data_url})
-assert r.status_code == 200 and r.get_json()["status"] == "ok", r.get_json()
+assert r.status_code == 200 and r.get_json()["status"] == "ok" and r.get_json()["source"] == "database", r.get_json()
 assert post("/api/scan", {"image": "not-a-data-url"}).status_code == 400
 r = post("/api/meals", {"meal_time": "l", "items": [{"id": "veg_pulao", "qty": 1}]})
 assert r.status_code == 200
@@ -102,11 +102,14 @@ for u in ("/analysis/overview", "/analysis/gap", "/analysis/recommendations?cuis
 r = c.get("/api/recommendations?cuisine=Indian+Street+Food&budget=budget").get_json()
 assert r["foods"], r
 assert post("/api/favorites", {"food_id": r["foods"][0]["id"]}).get_json()["fav"] is True
+no_food_data_url = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"9" * 50).decode("ascii")
 no_food_resp = mock.MagicMock()
-no_food_resp.raise_for_status.return_value = None
-no_food_resp.json.return_value = {"choices": [{"message": {"content": json.dumps({"is_food": False, "items": []})}}]}
-with mock.patch.object(vision.requests, "post", return_value=no_food_resp):
-    nf = post("/api/scan", {"image": data_url}).get_json()
+no_food_resp.status_code = 200
+no_food_resp.json.return_value = {
+    "choices": [{"message": {"content": json.dumps({"food_name": "", "confidence": 0.0, "is_food": False, "alternatives": []})}}]
+}
+with mock.patch("ai_providers.requests.post", return_value=no_food_resp):
+    nf = post("/api/scan", {"image": no_food_data_url}).get_json()
     assert nf["status"] == "no_food" and nf["is_food"] is False, nf
     print("scan results ->", nf["status"])
 sm = c.get("/api/summary").get_json()

@@ -240,7 +240,7 @@ def items_valid(items):
                 "cuisine": str(it.get("cuisine") or "").strip()[:50],
                 "estimated_calories": round(kcal_val, 1),
                 "kcal": round(kcal_val, 1),
-                "source_label": "Approx. (AI estimate)",
+                "source_label": "Estimated by AI",
             }
             for mk in nd.NUT[1:]:
                 try:
@@ -1088,8 +1088,8 @@ def api_scan():
     lang = session.get("lang", "en")
     u = me()
     if not _scan_rate_ok(u["id"]):
-        msg = translate("scan_limit_err", lang)
-        return jsonify(status="error", code="rate_limit", error=msg, message=msg), 429
+        msg = translate("scan_failed_err", lang)
+        return jsonify(status="error", error=msg, message=msg), 429
     d = request.get_json(silent=True)
     if not isinstance(d, dict) or not d.get("image"):
         return jsonify(error="Please choose or capture a food photo to scan"), 400
@@ -1098,38 +1098,40 @@ def api_scan():
     except ValueError:
         return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
 
-    if not vision.get_groq_key():
-        app.logger.error("Food camera scan failed: GROQ_API_KEY is missing or empty")
-        msg = "Food scanner is missing GROQ_API_KEY in server Environment settings."
-        return jsonify(status="error", code="missing_key", error=msg, message=msg), 500
-
     try:
         res = vision.scan_plate(clean_url, nd)
-    except requests.Timeout:
-        app.logger.exception("Food camera scan timed out")
-        msg = "Scan timed out. Please try again or search manually."
-        return jsonify(status="error", code="timeout", error=msg, message=msg), 500
-    except requests.HTTPError as exc:
-        status = getattr(getattr(exc, "response", None), "status_code", 0)
-        app.logger.exception("Food camera scan HTTP failure status=%s", status)
-        if status == 429:
-            msg = translate("scan_limit_err", lang)
-        elif status in (401, 403):
-            msg = "Food scanner API key was rejected. Please verify GROQ_API_KEY on server."
-        else:
-            msg = translate("scan_failed_err", lang)
-        return jsonify(status="error", error=msg, message=msg), 500
     except Exception:
-        app.logger.exception("Food camera scan failed")
+        app.logger.exception("Food camera scan failed across all providers")
         msg = translate("scan_failed_err", lang)
         return jsonify(status="error", error=msg, message=msg), 500
 
-    if not res.get("is_food") or (not res.get("items") and not res.get("skipped_items")):
-        return jsonify(status="no_food", is_food=False, items=[], message=translate("no_food_detected", lang))
+    if not res.get("is_food") or not res.get("items"):
+        return jsonify(
+            status="no_food",
+            is_food=False,
+            food_name="",
+            confidence=res.get("confidence", 0.0),
+            nutrition={},
+            source="none",
+            provider_used=res.get("provider_used", ""),
+            items=[],
+            message=translate("no_food_detected", lang),
+        )
 
-    flow().update(items=res["items"], skipped_items=res.get("skipped_items", []), cands=None)
+    flow().update(items=res["items"], skipped_items=[], cands=None)
     save_flow()
-    return jsonify(status="ok", is_food=True, next=url_for("flow_detected"), items=res["items"])
+    return jsonify(
+        status="ok",
+        is_food=True,
+        food_name=res["food_name"],
+        confidence=res["confidence"],
+        nutrition=res["nutrition"],
+        source=res["source"],
+        provider_used=res["provider_used"],
+        alternatives=res.get("alternatives", []),
+        next=url_for("flow_detected"),
+        items=res["items"],
+    )
 
 
 @app.get("/analysis/choose")
@@ -1191,7 +1193,6 @@ def flow_detected():
                 "calcium": i.get("calcium", 0),
                 "iron": i.get("iron", 0),
                 "uncertain": bool(i.get("uncertain")),
-                "confidence": i.get("confidence", 0.75),
                 "low_confidence": bool(i.get("low_confidence")),
                 "db_candidates": i.get("db_candidates") or [],
                 "source_label": translate("approx_ai", lang),
@@ -1206,7 +1207,6 @@ def flow_detected():
             base["qty"] = i.get("qty", 1)
             base["name"] = i.get("custom_name") or nd.localized_name(base, lang)
             base["detected_name"] = i.get("detected_name", "")
-            base["confidence"] = i.get("confidence")
             base["cuisine"] = i.get("cuisine", "")
             base["estimated_portion"] = i.get("estimated_portion", "")
             base["uncertain"] = bool(i.get("uncertain"))

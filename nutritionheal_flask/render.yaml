@@ -31,7 +31,15 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
-      - key: GROQ_VISION_MODEL
-        value: qwen/qwen3.6-27b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
       - key: GROQ_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: OPENROUTER_PAID_MODEL
         sync: false

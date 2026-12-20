@@ -262,7 +262,7 @@ async function handleScanFile(file, inputEl){
       location = r.next;
     }
   }catch(err){
-    const msg = (err && err.message) || tr('scan_failed_err');
+    const msg = (err && err.status === 400 && err.message) ? err.message : tr('scan_failed_err');
     showScanNotice(msg, true);
     toast(msg);
   }finally{
