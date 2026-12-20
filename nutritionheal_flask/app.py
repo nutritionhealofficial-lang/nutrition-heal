@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from email.message import EmailMessage
 from functools import wraps
 
+import base64
 import requests
 
 from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
