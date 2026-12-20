@@ -56,6 +56,14 @@ app.config.update(
 @app.errorhandler(413)
 def handle_large_file(_err):
     return jsonify(error="Image file is too large (max 10 MB). Please choose a smaller photo."), 413
+
+@app.errorhandler(500)
+def handle_server_error(err):
+    app.logger.exception("Unhandled 500 error on %s: %s", request.path, err)
+    if request.path.startswith("/api/"):
+        msg = translate("scan_failed_err", session.get("lang", "en")) if request.path == "/api/scan" else "Internal server error"
+        return jsonify(status="error", error=msg, message=msg), 500
+    return err
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "nutritionheal.db"))
 SHOW_OTP = os.environ.get("DEV_SHOW_OTP", "0" if PROD else "1") == "1"
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hello@example.com")
