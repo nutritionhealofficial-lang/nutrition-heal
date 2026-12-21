@@ -18,8 +18,8 @@
       <div id="photo">
         <img src="{{ hero_photo }}" alt="{{ title }}" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">
       </div>
-      <div id="aiTotalBadge" class="hidden" style="margin-top:.7rem;padding:.35rem .65rem;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.82rem;font-weight:700">
-        ⓘ Plate total includes AI estimate(s)
+      <div id="aiTotalBadge" class="hidden" style="margin-top:.7rem;padding:.4rem .7rem;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.8rem;font-weight:700">
+        ⓘ AI-estimated food quantities and nutritional values are approximate.
       </div>
       {% if skipped_items %}
       <div id="skippedNote" style="margin-top:.55rem;padding:.45rem .7rem;border-radius:10px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:.8rem;font-weight:600;text-align:left">
@@ -103,7 +103,10 @@ async function shrinkImageForScan(file, maxSide = 1024, quality = 0.82) {
 const ITEMS = {{ foods|tojson }}.map(it => Object.assign({}, it, {_section: it._section || 'scanned'}));
 const meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
 const APPROX_LBL = {{ t('approx_ai')|tojson }};
-const VERIFIED_LBL = {{ t('verified_db')|tojson }};
+const VERIFIED_LBL = 'Database matched';
+const FROM_DB_LBL = 'From database';
+const VERIFY_HINT = 'Please verify this food';
+const SUBMIT_IDEMP = 'meal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
 const NUT_META = [
   ['kcal', 'Calories', 'kcal'],
   ['protein', 'Protein', 'g'],
@@ -120,19 +123,21 @@ let isScanning = false;
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
 function isMissing(v){ return v === null || v === undefined || v === '' || Number.isNaN(Number(v)); }
 function fmtNum(v, key){
-  if(isMissing(v)) return 'not available';
+  if(isMissing(v)) return 'Not available';
   const n = Number(v);
   return key === 'kcal' ? `${Math.round(n)}` : n.toFixed(1).replace(/\.0$/, '');
 }
 function fmtValUnit(v, key, unit){
-  if(isMissing(v)) return 'not available';
+  if(isMissing(v)) return 'Not available';
   return `${fmtNum(v, key)} ${unit}`;
 }
 
 function recalcAiFromGrams(it, newGrams){
-  const g = Math.max(5, Math.min(1500, Number(newGrams) || 100));
+  const g = Math.max(1, Math.min(5000, Number(newGrams) || 0));
+  if(!g) return;
   it.grams = g;
-  it.unit = `~${Math.round(g)} g`;
+  it.needs_gram_confirm = false;
+  it.unit = it.count ? `${it.count} pc · ~${Math.round(g)} g` : `~${Math.round(g)} g`;
   const p100 = it.per_100g || {};
   NUT_META.forEach(([k])=>{
     const raw = p100[k];
@@ -143,20 +148,22 @@ function recalcAiFromGrams(it, newGrams){
 function renderCard(f, idx){
   const isAi = f.source === 'ai';
   const isManual = f._section === 'manual';
-  const rawConf = f.confidence !== undefined && f.confidence !== null ? Math.min(0.95, Number(f.confidence)) : null;
+  const rawConf = f.confidence !== undefined && f.confidence !== null ? Math.min(1, Number(f.confidence)) : null;
   const confPct = rawConf !== null && !Number.isNaN(rawConf) ? Math.round(rawConf * 100) : null;
-  const isLowConf = confPct !== null && confPct < 60;
+  const isLowConf = confPct !== null && confPct < 50;
+  const needsVerify = !!f.needs_verify || !!f.ambiguous || !!f.needs_gram_confirm || isLowConf;
+  const srcText = isAi ? APPROX_LBL : (isManual ? FROM_DB_LBL : (f.source_label || VERIFIED_LBL));
   const badge = isAi
-    ? `<span class="pill" style="background:#fef3c7;color:#92400e;font-size:.72rem;padding:.14rem .5rem">${esc(APPROX_LBL)}</span>`
-    : `<span class="pill" style="background:#e8f7e6;color:#0b7a1c;font-size:.72rem;padding:.14rem .5rem">${esc(VERIFIED_LBL)}</span>`;
-  const confBadge = (!isManual && confPct !== null)
-    ? `<span class="pill" style="background:${isLowConf ? '#fee2e2' : '#e0f2fe'};color:${isLowConf ? '#991b1b' : '#075985'};font-size:.72rem;padding:.14rem .5rem">${confPct}% conf</span>`
+    ? `<span class="pill" style="background:#fef3c7;color:#92400e;font-size:.72rem;padding:.14rem .5rem">${esc(srcText)}</span>`
+    : `<span class="pill" style="background:#e8f7e6;color:#0b7a1c;font-size:.72rem;padding:.14rem .5rem">${esc(srcText)}</span>`;
+  const verifyBadge = (!isManual && needsVerify)
+    ? `<span class="pill" style="background:#fee2e2;color:#991b1b;font-size:.72rem;padding:.14rem .5rem">⚠ ${esc(VERIFY_HINT)}</span>`
     : '';
   const hasCands = f.db_candidates && f.db_candidates.length > 0;
-  const candHtml = (isAi || f.uncertain)
+  const candHtml = (isAi || f.uncertain || f.ambiguous)
     ? (hasCands
         ? `<div class="det-cands">
-            <span class="mut" style="font-size:.78rem">Match DB:</span>
+            <span class="mut" style="font-size:.78rem">Did you mean?</span>
             <div class="det-cand-list">
               ${f.db_candidates.slice(0,3).map(c=>`<button type="button" class="pill-nav cand-pick det-cand-btn" data-idx="${idx}" data-fid="${escAttr(c.id)}">${esc(c.name)}${isMissing(c.kcal) ? '' : ` (${Math.round(c.kcal)} kcal)`}</button>`).join('')}
             </div>
@@ -164,7 +171,7 @@ function renderCard(f, idx){
         : `<div class="det-no-match">No close database match</div>`)
     : '';
   const q = Number(f.qty || 1);
-  const qDisp = q === Math.floor(q) ? Math.floor(q) : q;
+  const qDisp = Number.isInteger(q) ? q : Number(q.toFixed(2));
   const nutGrid = NUT_META.map(([k, lbl, unit])=>{
     const v = isMissing(f[k]) ? null : Number(f[k]) * q;
     return `<div class="det-nut-cell"><span>${lbl}</span><b>${fmtValUnit(v, k, unit)}</b></div>`;
@@ -177,14 +184,14 @@ function renderCard(f, idx){
       </div>
       <button type="button" class="rm-item" data-idx="${idx}" aria-label="Remove">&times;</button>
     </div>
-    <div class="det-badges">${badge}${confBadge}<span class="det-portion">${esc(f.unit || '1 serving')}</span></div>
+    <div class="det-badges">${badge}${verifyBadge}<span class="det-portion">${esc(f.unit || '1 serving')}</span></div>
     <div class="det-controls">
       <div class="det-stepper">
         <button type="button" class="q-dec" data-idx="${idx}" aria-label="Decrease">&minus;</button>
         <b>${qDisp}</b>
         <button type="button" class="q-inc" data-idx="${idx}" aria-label="Increase">+</button>
       </div>
-      ${isAi ? `<label class="det-gram-lbl">g:<input type="number" class="gram-inp" data-idx="${idx}" min="5" max="1500" step="5" value="${Math.round(f.grams || 100)}"></label>` : ''}
+      ${isAi ? `<label class="det-gram-lbl">g:<input type="number" class="gram-inp" data-idx="${idx}" min="1" max="5000" step="5" value="${f.grams ? Math.round(f.grams) : ''}" placeholder="g"></label>` : ''}
     </div>
     <div class="det-nut-grid">${nutGrid}</div>
     ${candHtml}
@@ -234,13 +241,26 @@ function render(){
   $$('.q-dec').forEach(b=>b.onclick=()=>{ const it=ITEMS[+b.dataset.idx]; it.qty=Math.max(0.5, Math.round((it.qty-0.5)*2)/2); render(); });
   $$('.q-inc').forEach(b=>b.onclick=()=>{ const it=ITEMS[+b.dataset.idx]; it.qty=Math.min(10, Math.round((it.qty+0.5)*2)/2); render(); });
   $$('.rm-item').forEach(b=>b.onclick=()=>{ ITEMS.splice(+b.dataset.idx, 1); render(); });
-  $$('.name-inp').forEach(inp=>inp.onchange=()=>{
-    const it = ITEMS[+inp.dataset.idx];
+  $$('.name-inp').forEach(inp=>inp.onchange=async()=>{
+    const idx = +inp.dataset.idx;
+    const it = ITEMS[idx];
     const v = inp.value.trim();
-    if(v){
-      it.name = v;
-      if(it.source === 'db') it.custom_name = v;
-      $('#plateTitle').textContent = ITEMS.map(f=>f.name).join(', ');
+    if(!v || v === it.name) return;
+    try{
+      const res = await api('/api/scan/rematch', {
+        name: v,
+        grams: it.grams || null,
+        count: it.count || null,
+        fetch_ai: true
+      });
+      if(res && res.item){
+        res.item._section = it._section || 'scanned';
+        ITEMS[idx] = res.item;
+        render();
+      }
+    }catch(err){
+      toast((err && err.message) || 'Could not update food nutrition.');
+      inp.value = it.name;
     }
   });
   $$('.gram-inp').forEach(inp=>inp.onchange=()=>{
@@ -334,10 +354,11 @@ if (img) $('#photo').innerHTML = `<img src="${img}" alt="Your meal" style="width
 $('#next').onclick = ()=>busy($('#next'), async()=>{
   if(!ITEMS.length){ toast({{ t('select_one_err')|tojson }}); return; }
   const payloadItems = ITEMS.map(f=>f.source === 'ai'
-    ? {source:'ai', id:f.id, name:f.name, qty:f.qty, grams:f.grams, per_100g:f.per_100g}
+    ? {source:'ai', id:f.id, name:f.name, qty:f.qty, grams:f.grams, count:f.count, per_100g:f.per_100g,
+       kcal:f.kcal, protein:f.protein, carbs:f.carbs, fats:f.fats, fiber:f.fiber, calcium:f.calcium, iron:f.iron, vitc:f.vitc}
     : {source:'db', id:f.id, qty:f.qty, custom_name:f.custom_name || ''}
   );
-  const r = await api('/api/meals', {meal_time: meal, items: payloadItems});
+  const r = await api('/api/meals', {meal_time: meal, items: payloadItems, idempotency_key: SUBMIT_IDEMP});
   sessionStorage.removeItem('scanImg');
   location = r.next;
 });

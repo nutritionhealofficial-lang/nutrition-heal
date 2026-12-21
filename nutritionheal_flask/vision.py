@@ -1,118 +1,52 @@
-"""Food Vision orchestrator using ai_providers fallback chain and NutritionHeal DB matcher.
+"""Hybrid Food Vision orchestrator using single-call AI recognition + strict DB lookup.
 
 Flow:
-  1. Call ai_providers.analyze_food_image(image_data_url) -> Gemini -> Grok -> OpenRouter Free -> Groq -> Mistral -> OpenRouter Paid.
-  2. If is_food is False, return friendly no-food result.
-  3. Match food_name (and alternatives if needed) against our dish DB via typo-tolerant search.
-     - Good match -> return stored DB nutrition with source="database".
-     - No match -> run ai_providers.estimate_food_nutrition(food_name) and return source="ai_estimate".
+  1. Single call to ai_providers.analyze_food_image(image_data_url) -> {is_food, items: [...]}.
+     Dataset, dish names, candidates, and user profile/PII are NEVER sent to AI.
+  2. If is_food is False or items is empty -> return friendly no-food response.
+  3. For EACH item independently, run strict lookup via food_matcher.get_index(nd.FOODS):
+     - Unique compatible DB match -> original dataset name & exclusively dataset
+       nutrition, retaining estimated quantity; label "Database matched".
+     - No unique match (including ambiguity) -> preserve AI name & AI per-100g nutrition
+       scaled by total edible grams; label "Estimated by AI"; optional <=3
+       "Did you mean?" suggestions (never auto-switched).
+  4. NO second AI call for unmatched items during normal scan.
+  5. Missing nutrients stay None — NEVER converted to 0.
 """
 
 from __future__ import annotations
 
 import logging
 import re
-from difflib import SequenceMatcher
 
 import ai_providers
-from indic_search import CULINARY_SYNONYMS, norm_text, script_to_latin
+import food_matcher
 
 logger = logging.getLogger(__name__)
-
-# High-frequency Hindi / English / Indian dish aliases -> canonical DB dish IDs
-COMMON_DISH_ALIASES = {
-    "roti": "pb_pb_001",
-    "chapati": "mh_mh_004",
-    "phulka": "mh_mh_006",
-    "fulka": "mh_mh_006",
-    "poli": "mh_mh_004",
-    "bhakri": "mh_kh_001",
-    "jowar bhakri": "mh_mw_001",
-    "bajra bhakri": "mh_kh_004",
-    "paratha": "in_8",
-    "aloo paratha": "pb_pb_019",
-    "paneer paratha": "pb_pb_023",
-    "rice": "in_1",
-    "plain rice": "in_1",
-    "steamed rice": "in_1",
-    "boiled rice": "in_1",
-    "white rice": "in_1",
-    "chawal": "in_1",
-    "bhaat": "in_1",
-    "bhat": "in_1",
-    "brown rice": "in_2",
-    "jeera rice": "pb_pb_051",
-    "dal": "in_14",
-    "daal": "in_14",
-    "toor dal": "in_14",
-    "varan": "mh_mh_007",
-    "dal rice": "pb_pb_068",
-    "dal chawal": "pb_pb_068",
-    "varan bhaat": "mh_mh_007",
-    "sabji": "pb_pb_177",
-    "sabzi": "pb_pb_177",
-    "mixed veg": "pb_pb_177",
-    "bhaji": "pb_pb_177",
-    "banana": "in_32",
-    "kela": "in_32",
-    "kele": "in_32",
-    "apple": "in_37",
-    "seb": "in_37",
-    "mango": "in_33",
-    "aam": "in_33",
-    "guava": "in_34",
-    "peru": "mh_mh_141",
-    "orange": "in_36",
-    "curd": "in_23",
-    "dahi": "in_23",
-    "yogurt": "in_23",
-    "buttermilk": "in_25",
-    "chaas": "in_25",
-    "taak": "in_25",
-    "egg": "in_28",
-    "boiled egg": "in_28",
-    "anda": "in_28",
-    "omelette": "pb_pb_338",
-    "egg bhurji": "in_29",
-    "paneer": "in_22",
-    "tea": "in_48",
-    "chai": "in_48",
-    "coffee": "st_dr_005",
-    "poha": "mh_mh_098",
-    "kanda poha": "mh_mh_098",
-    "upma": "mh_mh_102",
-    "idli": "in_5",
-    "dosa": "in_6",
-    "masala dosa": "st_si_007",
-    "sambar": "si_4",
-    "vada pav": "mh_kh_036",
-    "misal pav": "st_mu_013",
-    "pav bhaji": "st_mu_007",
-    "dhokla": "gj_gj_018",
-    "thepla": "gj_gj_005",
-    "khichdi": "mh_mh_014",
-    "pulao": "pb_pb_050",
-    "veg pulao": "pb_pb_050",
-    "biryani": "si_403",
-    "chicken biryani": "hy_dw_001",
-    "rajma": "in_19",
-    "rajma chawal": "pb_pb_065",
-    "chole": "pb_mj_004",
-    "chole chawal": "pb_pb_066",
-    "samosa": "st_ni_001",
-    "salad": "mh_mh_180",
-    "sprouts": "in_21",
-}
 
 _RESULT_CACHE: dict[str, dict] = {}
 _MAX_RESULT_CACHE = 128
 
+_NUT_MAP = (
+    ("calories", "kcal"),
+    ("protein_g", "protein"),
+    ("carbs_g", "carbs"),
+    ("fat_g", "fats"),
+    ("fiber_g", "fiber"),
+    ("calcium_mg", "calcium"),
+    ("iron_mg", "iron"),
+    ("vitamin_c_mg", "vitc"),
+)
+
+_UNIT_GRAMS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:g|gm|gms|gram|grams|ml)\b", re.I)
+
 
 def reset_scan_caches() -> None:
-    """Clear cooldowns & caches across vision and ai_providers (used in tests)."""
+    """Clear cooldowns & caches across vision, ai_providers, and matcher (used in tests)."""
     _RESULT_CACHE.clear()
     ai_providers.clear_vision_cache()
     ai_providers.reset_provider_cooldowns()
+    food_matcher.clear_index_cache()
 
 
 def validate_data_url(data_url: str) -> str:
@@ -120,95 +54,174 @@ def validate_data_url(data_url: str) -> str:
     return clean_url
 
 
-def _db_nutrition_dict(food: dict) -> dict:
-    vitc = round(float(food.get("vitc") or 0.0), 2)
-    calc = round(float(food.get("calcium") or 0.0), 2)
-    iron = round(float(food.get("iron") or 0.0), 2)
+def parse_serving_grams(unit_str: str | None) -> float | None:
+    """Extract gram/ml weight from a DB serving string like '1 pc (40g)' or '100 g'."""
+    if not unit_str:
+        return None
+    m = _UNIT_GRAMS_RE.search(str(unit_str))
+    if not m:
+        return None
+    try:
+        g = float(m.group(1))
+        return g if g > 0.0 else None
+    except ValueError:
+        return None
+
+
+def _resolve_total_grams(grams: float | None, count: int | None, typical_serving_g: float | None) -> tuple[float | None, bool]:
+    """Resolve total edible grams. NEVER multiplies total grams by count again!
+
+    Returns (total_grams, needs_confirmation).
+    """
+    if grams is not None and grams > 0:
+        return round(float(grams), 1), False
+    if typical_serving_g is not None and typical_serving_g > 0 and count is not None and count > 0:
+        return round(float(typical_serving_g) * int(count), 1), False
+    return None, True
+
+
+def _scale_per_100g(per_100g: dict, total_grams: float | None) -> dict:
+    """Scale per-100g nutrients to total_grams. Unknown stays None (never 0)."""
+    scaled: dict[str, float | None] = {}
+    for ext_k, int_k in _NUT_MAP:
+        raw = (per_100g or {}).get(ext_k)
+        if raw is None or total_grams is None:
+            scaled[int_k] = None
+        else:
+            scaled[int_k] = round(float(raw) * (float(total_grams) / 100.0), 2)
+    return scaled
+
+
+def _db_item_payload(food: dict, raw_item: dict, match_type: str, cands: list[dict]) -> dict:
+    unit_str = str(food.get("unit") or "1 serving")
+    serving_g = parse_serving_grams(unit_str)
+    count = raw_item.get("count")
+    total_grams, needs_confirm = _resolve_total_grams(
+        raw_item.get("grams"), count, raw_item.get("typical_serving_g") or serving_g
+    )
+    if total_grams is not None and serving_g is not None and serving_g > 0:
+        qty = round(max(0.1, min(20.0, total_grams / serving_g)), 2)
+    elif count is not None and count > 0:
+        qty = float(min(20, count))
+    else:
+        qty = 1.0
+
+    # Keep exact dataset per-serving values (None preserved for missing micros)
+    db_nut = {}
+    for _ext_k, int_k in _NUT_MAP:
+        v = food.get(int_k)
+        db_nut[int_k] = None if v is None else round(float(v), 2)
+
+    conf = float(raw_item.get("confidence", 0.5))
     return {
-        "calories": round(float(food.get("kcal") or 0.0), 1),
-        "protein_g": round(float(food.get("protein") or 0.0), 2),
-        "carbs_g": round(float(food.get("carbs") or 0.0), 2),
-        "fat_g": round(float(food.get("fats") or 0.0), 2),
-        "fiber_g": round(float(food.get("fiber") or 0.0), 2),
-        "vitamin_c_mg": vitc,
-        "calcium_mg": calc,
-        "iron_mg": iron,
-        "key_vitamins_and_minerals": {
-            "vitamin_c_mg": vitc,
-            "calcium_mg": calc,
-            "iron_mg": iron,
-        },
-        "serving_size": str(food.get("unit") or "1 serving"),
+        "source": "db",
+        "source_label": "Database matched",
+        "id": food["id"],
+        "name": food["name"],
+        "detected_name": raw_item["name"],
+        "brand": raw_item.get("brand"),
+        "variant": raw_item.get("variant"),
+        "preparation": raw_item.get("preparation"),
+        "count": count,
+        "grams": total_grams,
+        "serving_grams": serving_g,
+        "qty": qty,
+        "unit": unit_str,
+        "estimated_portion": f"{int(round(total_grams))} g" if total_grams else unit_str,
+        "confidence": conf,
+        "low_confidence": conf < 0.5,
+        "needs_verify": conf < 0.5 or needs_confirm,
+        "needs_gram_confirm": needs_confirm,
+        "ambiguous": False,
+        "uncertain": False,
+        "match_type": match_type,
+        "estimated_calories": None if db_nut["kcal"] is None else round(db_nut["kcal"] * qty, 1),
+        "db_candidates": cands,
+        **db_nut,
     }
 
 
-def match_food_to_db(raw_name: str, nd_mod) -> dict:
-    """Match an identified food name against nd.FOODS: exact -> aliases -> typo-tolerant fuzzy search."""
-    name = (raw_name or "").strip()
-    if not name:
-        return {"match_type": "none", "food": None, "candidates": []}
+def _ai_item_payload(raw_item: dict, match_type: str, cands: list[dict]) -> dict:
+    per_100g_ext = raw_item.get("per_100g") or {}
+    # Store internal-keyed per_100g map for client-side gram recalculation
+    per_100g_int = {int_k: per_100g_ext.get(ext_k) for ext_k, int_k in _NUT_MAP}
+    total_grams, needs_confirm = _resolve_total_grams(
+        raw_item.get("grams"), raw_item.get("count"), raw_item.get("typical_serving_g")
+    )
+    scaled = _scale_per_100g(per_100g_ext, total_grams)
+    conf = float(raw_item.get("confidence", 0.5))
+    is_amb = match_type == "ambiguous"
+    slug = re.sub(r"[^a-z0-9]+", "_", raw_item["name"].lower()).strip("_") or "item"
 
-    lat = script_to_latin(name)
-    q_norm = norm_text(lat or name)
-    q_raw_low = name.lower()
+    portion_parts = []
+    if raw_item.get("count"):
+        portion_parts.append(f"{raw_item['count']} pc")
+    if total_grams is not None:
+        portion_parts.append(f"~{int(round(total_grams))} g")
+    portion = " · ".join(portion_parts) if portion_parts else "Needs quantity"
 
-    # 1. Exact English or localized match
-    for f in nd_mod.FOODS:
-        if q_norm and norm_text(f["name"]) == q_norm:
-            return {"match_type": "exact", "food": f, "candidates": [f]}
-        for lk in ("name_hi", "name_mr", "name_gu"):
-            if q_raw_low == (f.get(lk) or "").lower().strip():
-                return {"match_type": "exact", "food": f, "candidates": [f]}
-
-    # 2. Aliases & culinary synonyms
-    if q_norm in COMMON_DISH_ALIASES:
-        fid = COMMON_DISH_ALIASES[q_norm]
-        if fid in nd_mod.FOODS_BY_ID:
-            return {"match_type": "alias", "food": nd_mod.FOODS_BY_ID[fid], "candidates": [nd_mod.FOODS_BY_ID[fid]]}
-    if q_norm in nd_mod.LEGACY_ALIAS_IDS:
-        fid = nd_mod.LEGACY_ALIAS_IDS[q_norm]
-        if fid in nd_mod.FOODS_BY_ID:
-            return {"match_type": "alias", "food": nd_mod.FOODS_BY_ID[fid], "candidates": [nd_mod.FOODS_BY_ID[fid]]}
-
-    words = q_norm.split()
-    mapped_words = [CULINARY_SYNONYMS.get(w, w).split()[0] for w in words]
-    mapped_phrase = " ".join(mapped_words)
-    if mapped_phrase in COMMON_DISH_ALIASES and COMMON_DISH_ALIASES[mapped_phrase] in nd_mod.FOODS_BY_ID:
-        f = nd_mod.FOODS_BY_ID[COMMON_DISH_ALIASES[mapped_phrase]]
-        return {"match_type": "alias", "food": f, "candidates": [f]}
-
-    # 3. Typo-tolerant search across full dish DB
-    hits, sugg = nd_mod.search_foods(nd_mod.FOODS, name)
-    if hits:
-        top = hits[0]
-        top_norm = norm_text(top["name"])
-        q_set, t_set = set(words), set(top_norm.split())
-        sim = SequenceMatcher(None, q_norm, top_norm).ratio()
-        exact_word_hit = q_norm in top_norm or top_norm in q_norm or (q_set and q_set <= t_set)
-        if exact_word_hit or sim >= 0.72:
-            return {"match_type": "fuzzy", "food": top, "candidates": hits[:5]}
-        # Require at least one high-similarity word match for single-phrase typo recovery (e.g. 'chiken biryani')
-        if q_set and t_set and all(any(SequenceMatcher(None, qw, tw).ratio() >= 0.75 for tw in t_set) for qw in q_set):
-            return {"match_type": "fuzzy", "food": top, "candidates": hits[:5]}
-        return {"match_type": "uncertain", "food": top, "candidates": hits[:5]}
-
-    return {"match_type": "none", "food": None, "candidates": sugg[:5]}
+    return {
+        "source": "ai",
+        "source_label": "Estimated by AI",
+        "id": f"ai_{slug[:48]}",
+        "name": raw_item["name"],
+        "detected_name": raw_item["name"],
+        "brand": raw_item.get("brand"),
+        "variant": raw_item.get("variant"),
+        "preparation": raw_item.get("preparation"),
+        "count": raw_item.get("count"),
+        "grams": total_grams,
+        "typical_serving_g": raw_item.get("typical_serving_g"),
+        "qty": 1.0,
+        "unit": portion,
+        "estimated_portion": portion,
+        "confidence": conf,
+        "low_confidence": conf < 0.5,
+        "needs_verify": conf < 0.5 or is_amb or needs_confirm,
+        "needs_gram_confirm": needs_confirm,
+        "ambiguous": is_amb,
+        "uncertain": is_amb or bool(cands),
+        "match_type": match_type,
+        "per_100g": per_100g_int,
+        "estimated_calories": None if scaled["kcal"] is None else round(scaled["kcal"], 1),
+        "db_candidates": cands,
+        **scaled,
+    }
 
 
-def _match_with_alternatives(food_name: str, alternatives: list[str], nd_mod) -> dict:
-    """Try primary food_name first, then each alternative for a good DB match."""
-    primary = match_food_to_db(food_name, nd_mod)
-    if primary["match_type"] in ("exact", "alias", "fuzzy") and primary["food"] is not None:
-        return primary
-    for alt in (alternatives or []):
-        cand = match_food_to_db(alt, nd_mod)
-        if cand["match_type"] in ("exact", "alias", "fuzzy") and cand["food"] is not None:
-            return cand
-    return primary
+def _cand_summary(candidates: list[dict]) -> list[dict]:
+    out = []
+    for x in (candidates or [])[:3]:
+        out.append({
+            "id": x["id"],
+            "name": x["name"],
+            "unit": x.get("unit", "1 serving"),
+            "kcal": None if x.get("kcal") is None else round(float(x["kcal"]), 1),
+        })
+    return out
+
+
+def match_food_to_db(
+    raw_name: str,
+    nd_mod,
+    alternatives: list[str] | None = None,
+    brand: str | None = None,
+    variant: str | None = None,
+    preparation: str | None = None,
+) -> dict:
+    """Public wrapper around StrictFoodIndex.match (no fuzzy/substring auto-matching)."""
+    idx = food_matcher.get_index(nd_mod.FOODS)
+    return idx.match(
+        raw_name,
+        alternatives=alternatives,
+        brand=brand,
+        variant=variant,
+        preparation=preparation,
+    )
 
 
 def scan_plate(image_data_url: str, nd_mod) -> dict:
-    """Analyze a plate photo via multi-provider fallback, match DB or estimate via AI, and cache by hash."""
+    """Single-call hybrid plate scan: AI identify+nutrition -> strict per-item DB lookup."""
     clean_url, _mime, _raw, digest = ai_providers.normalize_image_input(image_data_url)
     if digest in _RESULT_CACHE:
         logger.info("Full plate scan cache hit: sha256=%s", digest[:12])
@@ -217,11 +230,11 @@ def scan_plate(image_data_url: str, nd_mod) -> dict:
     detect = ai_providers.analyze_food_image(clean_url)
     provider_used = detect["provider_used"]
 
-    if not detect["is_food"]:
+    if not detect["is_food"] or not detect.get("items"):
         out = {
             "is_food": False,
             "food_name": "",
-            "confidence": detect["confidence"],
+            "confidence": 0.0,
             "alternatives": [],
             "nutrition": {},
             "source": "none",
@@ -233,83 +246,88 @@ def scan_plate(image_data_url: str, nd_mod) -> dict:
         _RESULT_CACHE[digest] = dict(out)
         return out
 
-    food_name = detect["food_name"]
-    confidence = detect["confidence"]
-    alternatives = detect.get("alternatives") or []
+    idx = food_matcher.get_index(nd_mod.FOODS)
+    flow_items: list[dict] = []
+    for raw_item in detect["items"]:
+        match = idx.match(
+            raw_item["name"],
+            alternatives=raw_item.get("alternatives") or [],
+            brand=raw_item.get("brand"),
+            variant=raw_item.get("variant"),
+            preparation=raw_item.get("preparation"),
+        )
+        cands = _cand_summary(match.get("candidates") or [])
+        if match["match_type"] in ("exact", "alias") and match["food"] is not None:
+            flow_items.append(_db_item_payload(match["food"], raw_item, match["match_type"], []))
+        else:
+            flow_items.append(_ai_item_payload(raw_item, match["match_type"], cands))
 
-    match = _match_with_alternatives(food_name, alternatives, nd_mod)
-    cands = [
-        {"id": x["id"], "name": x["name"], "unit": x["unit"], "kcal": round(x["kcal"])}
-        for x in (match.get("candidates") or [])[:4]
-    ]
-
-    if match["match_type"] in ("exact", "alias", "fuzzy") and match["food"] is not None:
-        f = match["food"]
-        nut = _db_nutrition_dict(f)
-        flow_item = {
-            "source": "db",
-            "id": f["id"],
-            "qty": 1.0,
-            "detected_name": food_name,
-            "confidence": confidence,
-            "low_confidence": confidence < 0.7,
-            "estimated_portion": nut["serving_size"],
-            "estimated_calories": nut["calories"],
-            "match_type": match["match_type"],
-            "uncertain": False,
-            "db_candidates": cands,
-        }
-        out = {
-            "is_food": True,
-            "food_name": f["name"],
-            "confidence": confidence,
-            "alternatives": alternatives,
-            "nutrition": nut,
-            "source": "database",
-            "provider_used": provider_used,
-            "items": [flow_item],
-        }
-    else:
-        # Second text call through the same fallback chain for unmatched foods
-        est = ai_providers.estimate_food_nutrition(food_name)
-        nut = est["nutrition"]
-        provider_used = est["provider_used"]
-        flow_item = {
-            "source": "ai",
-            "id": "ai_" + (re.sub(r"[^a-z0-9]+", "_", food_name.lower()).strip("_") or "item"),
-            "name": food_name,
-            "detected_name": food_name,
-            "qty": 1.0,
-            "unit": nut["serving_size"],
-            "estimated_portion": nut["serving_size"],
-            "confidence": confidence,
-            "low_confidence": confidence < 0.7,
-            "estimated_calories": nut["calories"],
-            "kcal": nut["kcal"],
-            "protein": nut["protein"],
-            "carbs": nut["carbs"],
-            "fats": nut["fats"],
-            "fiber": nut["fiber"],
-            "vitc": nut["vitc"],
-            "calcium": nut["calcium"],
-            "iron": nut["iron"],
-            "match_type": match["match_type"],
-            "uncertain": bool(cands),
-            "source_label": "Estimated by AI",
-            "db_candidates": cands,
-        }
-        out = {
-            "is_food": True,
-            "food_name": food_name,
-            "confidence": confidence,
-            "alternatives": alternatives,
-            "nutrition": nut,
-            "source": "ai_estimate",
-            "provider_used": provider_used,
-            "items": [flow_item],
-        }
+    first = flow_items[0]
+    sources = {it["source"] for it in flow_items}
+    agg_source = "database" if sources == {"db"} else ("ai_estimate" if sources == {"ai"} else "mixed")
+    out = {
+        "is_food": True,
+        "food_name": ", ".join(it["name"] for it in flow_items),
+        "confidence": first["confidence"],
+        "alternatives": detect["items"][0].get("alternatives") or [],
+        "nutrition": {
+            "calories": first.get("kcal"),
+            "protein_g": first.get("protein"),
+            "carbs_g": first.get("carbs"),
+            "fat_g": first.get("fats"),
+            "fiber_g": first.get("fiber"),
+            "calcium_mg": first.get("calcium"),
+            "iron_mg": first.get("iron"),
+            "vitamin_c_mg": first.get("vitc"),
+            "serving_size": first.get("unit", "1 serving"),
+        },
+        "source": agg_source,
+        "provider_used": provider_used,
+        "items": flow_items,
+    }
 
     if len(_RESULT_CACHE) >= _MAX_RESULT_CACHE:
         _RESULT_CACHE.pop(next(iter(_RESULT_CACHE)))
     _RESULT_CACHE[digest] = dict(out)
     return out
+
+
+def rematch_item(
+    name: str,
+    nd_mod,
+    grams: float | None = None,
+    count: int | None = None,
+    brand: str | None = None,
+    variant: str | None = None,
+    preparation: str | None = None,
+    fetch_ai_if_unmatched: bool = True,
+) -> dict:
+    """Rematch an edited item name strictly against DB; else fetch fresh AI nutrition."""
+    clean_name = str(name or "").strip()[:120]
+    if not clean_name:
+        raise ValueError("Food name is required")
+
+    idx = food_matcher.get_index(nd_mod.FOODS)
+    match = idx.match(clean_name, brand=brand, variant=variant, preparation=preparation)
+    cands = _cand_summary(match.get("candidates") or [])
+
+    raw_item = {
+        "name": clean_name,
+        "brand": brand,
+        "variant": variant,
+        "preparation": preparation,
+        "count": count,
+        "grams": grams,
+        "confidence": 0.9 if match["food"] is not None else 0.7,
+        "typical_serving_g": None,
+        "per_100g": {},
+    }
+
+    if match["match_type"] in ("exact", "alias") and match["food"] is not None:
+        return _db_item_payload(match["food"], raw_item, match["match_type"], [])
+
+    if fetch_ai_if_unmatched:
+        est = ai_providers.estimate_food_nutrition(clean_name)
+        raw_item["per_100g"] = est["nutrition"]["per_100g"]
+        raw_item["typical_serving_g"] = est["nutrition"].get("typical_serving_g")
+    return _ai_item_payload(raw_item, match["match_type"], cands)
