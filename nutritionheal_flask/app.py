@@ -1331,6 +1331,8 @@ def api_gap_combos():
     if cuisine.startswith("Cuisine:"):
         cuisine = cuisine.split(":", 1)[1].strip()
     budget = request.args.get("budget", "budget").strip()
+    meal_time = (request.args.get("meal_time") or flow().get("meal_time") or "o").strip()
+    price_region = (request.args.get("price_region") or "").strip() or None
     try:
         page = max(1, int(request.args.get("page", 1)))
     except ValueError:
@@ -1339,6 +1341,7 @@ def api_gap_combos():
     res = nd.build_gap_combos(
         u, consumed(u["id"]), cuisine_group=cuisine or None, budget=budget,
         page=page, per_page=10, prefs=flow().get("prefs"), lang=lang, time_limit=2.0,
+        meal_time=meal_time, price_region=price_region,
     )
     res["summary"] = summary(u)
     return jsonify(res)
@@ -1348,22 +1351,68 @@ def api_gap_combos():
 @login_required()
 def api_gap_log():
     import hashlib
+    import gap_pricing
+
+    u = me()
     d = body()
     raw_items = d.get("items") or []
-    norm_items = []
+    if not isinstance(raw_items, list) or not raw_items:
+        return jsonify(error="No dishes selected"), 400
+
+    # Deduplicate by dish_id, validate qty strictly
+    merged = {}
     for it in raw_items:
         if not isinstance(it, dict):
-            continue
-        fid = it.get("dish_id") or it.get("id")
+            return jsonify(error="Invalid dish payload"), 400
+        fid = (it.get("dish_id") or it.get("id") or "").strip()
+        if fid not in nd.FOODS_BY_ID:
+            return jsonify(error=f"Unknown dish: {fid}"), 400
         try:
             qty = float(it.get("qty", 1))
         except (ValueError, TypeError):
-            qty = 1.0
-        qty = max(0.5, min(2.0, round(qty * 2) / 2))
-        if fid in nd.FOODS_BY_ID:
-            norm_items.append({"id": fid, "qty": qty})
+            return jsonify(error="Invalid quantity"), 400
+        if qty <= 0 or qty > 10:
+            return jsonify(error="Quantity must be between 0.5 and 10"), 400
+        qty = max(0.5, min(10.0, round(qty * 2) / 2))
+        merged[fid] = min(10.0, merged.get(fid, 0.0) + qty)
+
+    norm_items = [{"id": fid, "qty": q} for fid, q in merged.items()]
     if not norm_items:
         return jsonify(error="No valid dishes selected"), 400
+
+    # Enforce diet & allergy eligibility server-side
+    diet = (flow().get("prefs") or {}).get("meal_type") or u.get("diet")
+    for it in norm_items:
+        f = nd.FOODS_BY_ID[it["id"]]
+        if not nd.diet_ok(f, diet):
+            return jsonify(error=f"{f['name']} does not match your diet preference"), 400
+        if not nd.allergy_ok(f, u.get("allergies")):
+            return jsonify(error=f"{f['name']} conflicts with your allergy settings"), 400
+
+    # Enforce cumulative budget cap server-side when budget is provided & capped
+    cuisine = (d.get("cuisine") or "").strip()
+    if cuisine.startswith("Cuisine:"):
+        cuisine = cuisine.split(":", 1)[1].strip()
+    price_region = (d.get("price_region") or cuisine or "").strip() or None
+    budget_arg = (d.get("budget") or "").strip()
+    total_price = None
+    if budget_arg and gap_pricing.is_available():
+        b_key, b_lo, b_hi, b_capped = nd._normalize_budget_band(budget_arg)
+        tot_p = 0
+        for it in norm_items:
+            f = nd.FOODS_BY_ID[it["id"]]
+            pr = gap_pricing.get_food_price(f, cuisine_group=cuisine or None, price_region=price_region, qty=it["qty"])
+            if pr is None:
+                if b_capped:
+                    return jsonify(error=f"Price unavailable for {f['name']}; cannot verify ₹{b_hi} budget cap"), 400
+                tot_p = None
+                break
+            if b_capped and pr["price"] > b_hi:
+                return jsonify(error=f"{f['name']} (₹{pr['price']}) exceeds your ₹{b_hi} budget cap"), 400
+            tot_p += pr["price"]
+        total_price = tot_p
+        if b_capped and total_price is not None and total_price > b_hi:
+            return jsonify(error=f"Total ₹{total_price} exceeds your ₹{b_hi} budget cap"), 400
 
     # Idempotency guard against double-taps
     idem_key = (d.get("idempotency_key") or "").strip()
@@ -1372,19 +1421,25 @@ def api_gap_log():
         idem_key = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:16]
     recent = session.get("gap_log_keys") or {}
     now_ts = time.time()
-    # prune older than 10s
-    recent = {k: v for k, v in recent.items() if now_ts - v < 10.0}
+    recent = {k: v for k, v in recent.items() if now_ts - v < 15.0}
     if idem_key in recent:
         session["gap_log_keys"] = recent
-        return jsonify(ok=True, duplicate=True, summary=summary(me()))
+        return jsonify(ok=True, duplicate=True, total_price=total_price, summary=summary(u), next="/my-dashboard")
 
-    mt = d.get("meal_time") or flow().get("meal_time") or "o"
+    mt = (d.get("meal_time") or flow().get("meal_time") or "o").strip()
     if mt not in nd.MEAL_SHARE:
         mt = "o"
-    mid = _save_meal(me()["id"], mt, norm_items)
+
+    # Atomic transaction (all succeed or rollback)
+    try:
+        mid = _save_meal(u["id"], mt, norm_items)
+    except Exception as exc:
+        app.logger.exception("api_gap_log failed: %s", exc)
+        return jsonify(error="Failed to save meal. Please try again."), 500
+
     recent[idem_key] = now_ts
     session["gap_log_keys"] = recent
-    return jsonify(ok=True, duplicate=False, id=mid, summary=summary(me()))
+    return jsonify(ok=True, duplicate=False, id=mid, total_price=total_price, summary=summary(u), next="/my-dashboard")
 
 
 @app.get("/api/recommendations")

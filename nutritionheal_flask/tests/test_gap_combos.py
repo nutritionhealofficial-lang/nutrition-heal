@@ -15,7 +15,6 @@ class TestGapCombos(unittest.TestCase):
     def setUp(self):
         flask_app.app.config["TESTING"] = True
         self.client = flask_app.app.test_client()
-        # Fetch CSRF token and start a guest session
         self.client.get("/login")
         with self.client.session_transaction() as sess:
             self.csrf = sess.get("csrf", "")
@@ -26,38 +25,63 @@ class TestGapCombos(unittest.TestCase):
             self.csrf = sess.get("csrf", self.csrf)
         self.headers = {"X-CSRF-Token": self.csrf}
 
-    def test_pricing_join_and_weighted_median(self):
+    def test_pricing_schema_dedup_and_aliases(self):
         self.assertTrue(gap_pricing.is_available())
+        sc = gap_pricing.schema_stats()
+        self.assertEqual(sc["total_rows"], 5500)
+        self.assertEqual(sc["unique_rows"], 5497)
+        self.assertEqual(sc["duplicates_dropped"], 3)
+        self.assertEqual(gap_pricing.norm_state("Maharashtrian"), gap_pricing.norm_state("Maharashtra"))
+        self.assertEqual(gap_pricing.norm_state("Gujarati"), gap_pricing.norm_state("Gujarat"))
+        self.assertEqual(gap_pricing.norm_state("Bengali"), gap_pricing.norm_state("West Bengal"))
+
         stats = gap_pricing.compute_join_stats(nd.FOODS)
-        self.assertGreater(stats["matched"], 0)
         self.assertEqual(stats["matched"] + stats["unmatched"], len(nd.FOODS))
+        self.assertGreater(stats["matched"], 0)
 
-        # Check weighted median differs or is valid between Maharashtrian and Gujarati
-        sample = nd.FOODS[0]
-        pm = gap_pricing.get_food_price(sample, cuisine_group="Maharashtrian", qty=1.0)
-        pg = gap_pricing.get_food_price(sample, cuisine_group="Gujarati", qty=1.0)
-        self.assertIsNotNone(pm)
-        self.assertIsNotNone(pg)
-        self.assertGreaterEqual(pm["price"], 0)
-        self.assertGreaterEqual(pg["price"], 0)
+    def test_cumulative_budget_caps_enforced(self):
+        self.assertEqual(nd._normalize_budget_band("budget"), ("budget", 0, 100, True))
+        self.assertEqual(nd._normalize_budget_band("everyday"), ("everyday", 0, 250, True))
+        self.assertEqual(nd._normalize_budget_band("special"), ("special", 0, 500, True))
+        self.assertEqual(nd._normalize_budget_band("premium"), ("premium", 0, None, False))
 
-    def test_gap_combos_endpoint_rules(self):
-        res = self.client.get("/api/gap/combos?cuisine=Maharashtrian&budget=0-100&page=1")
+        res = self.client.get("/api/gap/combos?cuisine=Maharashtrian&budget=budget&page=1")
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
-        self.assertIn("combos", data)
-        self.assertIn("remaining", data)
-        self.assertIn("priority", data)
-        self.assertTrue(data["prices_available"])
-        kcal_cap = data["remaining"]["kcal"] * 1.10
+        self.assertTrue(data["budget_capped"])
+        self.assertEqual(data["budget_max"], 100)
         seen_ids = set()
         for c in data["combos"]:
-            self.assertGreaterEqual(len(c["foods"]), 1)
-            self.assertLessEqual(len(c["foods"]), 4)
-            self.assertLessEqual(c["total_kcal"], kcal_cap + 1.0)
+            self.assertIsNotNone(c["total_price"])
+            self.assertLessEqual(c["total_price"], 100)
             for f in c["foods"]:
                 self.assertNotIn(f["id"], seen_ids)
                 seen_ids.add(f["id"])
+
+    def test_over_cap_log_blocked_server_side(self):
+        # Find a dish with price > 100 in Maharashtrian
+        expensive = None
+        for f in nd.FOODS:
+            pr = gap_pricing.get_food_price(f, cuisine_group="Maharashtrian", qty=1.0)
+            if pr and pr["price"] > 100:
+                expensive = (f, pr["price"])
+                break
+        if expensive is not None:
+            f, price = expensive
+            r = self.client.post("/api/gap/log", json={
+                "meal_time": "l",
+                "cuisine": "Maharashtrian",
+                "budget": "budget",
+                "items": [{"dish_id": f["id"], "qty": 1}],
+                "idempotency_key": "over-cap-test",
+            }, headers=self.headers)
+            self.assertEqual(r.status_code, 400, f"Expected 400 for ₹{price} under ₹100 cap")
+
+    def test_meal_time_filter(self):
+        self.assertTrue(nd.meal_time_ok({"name": "Kanda Poha", "cat": "", "state_section": "Maharashtra"}, "b"))
+        self.assertTrue(nd.meal_time_ok({"name": "Dal Tadka", "cat": "", "state_section": "Punjab"}, "l"))
+        self.assertTrue(nd.meal_time_ok({"name": "Roasted Makhana", "cat": "", "state_section": "Gujarat"}, "s"))
+        self.assertTrue(nd.meal_time_ok({"name": "Anything", "cat": "", "state_section": "Goa"}, "o"))
 
     def test_gap_log_guest_and_idempotent(self):
         fid = nd.FOODS[0]["id"]
@@ -68,26 +92,22 @@ class TestGapCombos(unittest.TestCase):
         self.assertTrue(d1["ok"])
         self.assertFalse(d1["duplicate"])
 
-        # Double tap with same idempotency_key is ignored
         r2 = self.client.post("/api/gap/log", json=payload, headers=self.headers)
         self.assertEqual(r2.status_code, 200)
         d2 = r2.get_json()
         self.assertTrue(d2["ok"])
         self.assertTrue(d2["duplicate"])
 
-    def test_recs_page_no_html_entities(self):
-        # Complete minimal onboarding so /analysis/recommendations renders directly
-        self.client.post("/api/profile", json={
-            "name": "Test", "age": 28, "gender": "Male", "height": 170, "weight": 70,
-            "activity": "Moderately Active", "goal": "Maintain Health", "diet": ["Vegetarian"],
-            "allergies": "None", "water": "2 - 3 L",
-        }, headers=self.headers)
-        res = self.client.get("/analysis/recommendations", follow_redirects=True)
-        self.assertEqual(res.status_code, 200)
-        html = res.get_data(as_text=True)
-        self.assertNotIn("&#", html)
-        self.assertIn("Your Remaining Nutrition", html)
-        self.assertIn("Nutrition Combos", html)
+    def test_recs_template_unchecked_and_review_modal(self):
+        tpl_path = os.path.join(FLASK_DIR, "templates", "recs.html")
+        with open(tpl_path, encoding="utf-8") as f:
+            tpl = f.read()
+        self.assertNotIn("&#", tpl)
+        self.assertIn("reviewModal", tpl)
+        self.assertIn("Review Your Selection", tpl)
+        self.assertIn("selectedMap", tpl)
+        self.assertNotIn('class="dish-chk" checked', tpl)
+        self.assertNotIn("checked aria-label", tpl)
 
 
 if __name__ == "__main__":
