@@ -15,7 +15,7 @@
       <a href="/dashboard"><span>🏠</span> Home</a>
       <a href="/analysis/recommendations" class="active"><span>📊</span> Nutritional Analysis</a>
       <a href="/fasting"><span>🕐</span> Fasting Mode</a>
-      <a href="/analysis/log"><span>📷</span> Food Scanning</a>
+      <a href="/log"><span>📷</span> Food Scanning</a>
       <a href="/recipes"><span>👨‍🍳</span> Recipes</a>
       <a href="/remedy"><span>🌿</span> Remedy to Junk Food</a>
       <a href="/history"><span>📅</span> Meal History</a>
@@ -83,16 +83,16 @@
         <label class="recs-filter-pill" id="budgetFilterWrap">
           <span aria-hidden="true">👛</span>
           <select id="bu" aria-label="Budget">
-            <option value="0-100" {{ 'selected' if budget in ('budget', '0-100') }}>Budget Friendly ₹0–100</option>
-            <option value="101-250" {{ 'selected' if budget in ('everyday', 'medium', '101-250') }}>Everyday ₹101–250</option>
-            <option value="251-499" {{ 'selected' if budget in ('special', 'high', '251-499') }}>Special ₹251–499</option>
-            <option value="500+" {{ 'selected' if budget in ('premium', '500+') }}>Premium ₹500+</option>
+            <option value="budget" {{ 'selected' if budget in ('budget', '0-100') }}>Budget Friendly (₹100 and below)</option>
+            <option value="everyday" {{ 'selected' if budget in ('everyday', 'medium', '101-250') }}>Everyday (₹250 and below)</option>
+            <option value="special" {{ 'selected' if budget in ('special', 'high', '251-499') }}>Special (₹500 and below)</option>
+            <option value="premium" {{ 'selected' if budget in ('premium', '500+') }}>Premium (No budget limit)</option>
           </select>
         </label>
         {% endif %}
       </section>
 
-      <div id="budgetFallbackNote" class="recs-fallback-note hidden" role="status"></div>
+      <div id="filterNote" class="recs-fallback-note hidden" role="status"></div>
 
       <section id="doneBox" class="recs-state-card recs-done hidden">
         <h2>✓ Today's Goal Completed!</h2>
@@ -108,7 +108,7 @@
 
       <section id="emptyBox" class="recs-state-card hidden">
         <h3>No matching combos found</h3>
-        <p>Try switching cuisine or expanding your budget band to see more options.</p>
+        <p>Try switching cuisine or expanding your budget limit to see eligible dishes.</p>
       </section>
 
       <section id="combosSection">
@@ -130,12 +130,61 @@
       </section>
     </main>
 
-    <div class="recs-sticky-bar" id="stickyBar">
+    <div class="recs-sticky-bar hidden" id="stickyBar">
       <div class="recs-sticky-info">
         <strong id="stickyTotal">₹0</strong>
         <span id="stickyCount">0 Dishes</span>
       </div>
-      <button type="button" class="recs-btn-primary" id="stickyAddBtn">+ Add Selected Dishes</button>
+      <button type="button" class="recs-btn-primary" id="stickyAddBtn" disabled>+ {{ t('add_selected_dishes') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Review Your Selection Modal (matches 63382.png) -->
+<div class="rv-overlay hidden" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="rv-modal">
+    <div class="rv-top">
+      <button type="button" class="rv-close" id="rvCloseBtn" aria-label="Close">&times;</button>
+      <div class="rv-brand">{{ logo(show_mark=True) }}</div>
+      <button type="button" class="rv-continue-top rv-confirm-btn">{{ t('continue_btn') }} &rarr;</button>
+    </div>
+
+    <div class="rv-hero">
+      <div class="rv-check" aria-hidden="true">✓</div>
+      <div>
+        <h2 id="rvTitle" class="rv-title">{{ t('review_selection') }}</h2>
+        <p class="rv-sub">{{ t('review_sub') }}</p>
+      </div>
+    </div>
+
+    <div class="rv-summary-card">
+      <div class="rv-sum-left">
+        <span class="rv-target-ico" aria-hidden="true">🎯</span>
+        <div>
+          <small class="rv-sum-lbl">{{ t('selected_combo') }}</small>
+          <strong class="rv-sum-name" id="rvComboName">{{ t('custom_selection') }}</strong>
+          <div class="rv-sum-cov" id="rvKeyNuts"></div>
+        </div>
+      </div>
+      <div class="rv-sum-right">
+        <span class="recs-cov-badge cov-green" id="rvCovBadge">0% Coverage</span>
+      </div>
+    </div>
+
+    <div class="rv-list-head">
+      <span>🍴 {{ t('selected_dishes') }}</span>
+      <span id="rvCostBadge" class="recs-budget-ok"></span>
+    </div>
+    <div class="rv-dish-list" id="rvDishList"></div>
+
+    <div class="rv-err hidden" id="rvErr" role="alert"></div>
+
+    <div class="rv-bottom">
+      <div class="rv-tot-line">
+        <span id="rvTotalTxt"></span>
+        <small class="rcf-approx">{{ t('prices_approx') }}</small>
+      </div>
+      <button type="button" class="recs-btn-primary rv-continue-bot rv-confirm-btn">{{ t('continue_btn') }} &rarr;</button>
     </div>
   </div>
 </div>
@@ -146,13 +195,34 @@
 const MEAL_TIME = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
 const PRICES_AVAIL = {{ 'true' if prices_available else 'false' }};
 const ROW_TINTS = ['tint-green', 'tint-yellow', 'tint-blue', 'tint-purple'];
+const TXT = {
+  selectCombo: {{ t('select_combo')|tojson }},
+  customSel: {{ t('custom_selection')|tojson }},
+  withinBudget: {{ t('within_budget')|tojson }},
+  overBudgetBy: {{ t('over_budget_by')|tojson }},
+  noBudgetLimit: {{ t('no_budget_limit')|tojson }},
+  pricesApprox: {{ t('prices_approx')|tojson }},
+  addSelected: {{ t('add_selected_dishes')|tojson }},
+  coversKey: {{ t('covers_key')|tojson }},
+  coversLbl: {{ t('covers_lbl')|tojson }},
+};
+const GAP_KEYS = ['protein', 'carbs', 'fats', 'fiber', 'vitc', 'calcium', 'iron'];
+const NUT_LABELS = {kcal:'Calories', protein:'Protein', carbs:'Carbs', fats:'Fats', fiber:'Fiber', vitc:'Vitamin C', calcium:'Calcium', iron:'Iron'};
 
 let combosData = [];
+let remainingData = {};
+let budgetCapped = true;
+let budgetMax = 100;
 let openComboIdx = 0;
 let curPage = 1;
 let hasMore = false;
 let totalCombos = 0;
 let isLogging = false;
+let modalComboLabel = TXT.customSel;
+let activeIdemKey = '';
+
+// Unified selection state keyed by dish_id: Map<id, {food, qty, sources: Set<string>}>
+const selectedMap = new Map();
 
 function covBadgeClass(pct){
   if(pct >= 50) return 'cov-green';
@@ -160,8 +230,14 @@ function covBadgeClass(pct){
   return 'cov-orange';
 }
 
+function getCsrf(){
+  const m = document.querySelector('meta[name="csrf-token"]');
+  return m ? m.content : '';
+}
+
 function updateRemainingUI(summary){
   if(!summary) return;
+  if(summary.left) remainingData = summary.left;
   const labels = {kcal:'Calories', protein:'Protein', carbs:'Carbs', fats:'Fats', fiber:'Fiber'};
   if(summary.primary_gap && $('#primLbl')){
     $('#primLbl').textContent = labels[summary.primary_gap] || summary.primary_gap;
@@ -176,54 +252,335 @@ function updateRemainingUI(summary){
   });
 }
 
-function recalcComboFooter(card){
-  const idx = parseInt(card.dataset.cidx, 10);
-  const combo = combosData[idx];
-  if(!combo) return;
+function computeSelectionStats(){
   let totalPrice = 0;
-  let selCount = 0;
-  let hasPrice = false;
-  $$('.dish-chk', card).forEach(chk=>{
-    const rowIdx = parseInt(chk.dataset.ridx, 10);
-    const f = combo.foods[rowIdx];
-    const qtyEl = card.querySelector(`.qty-val[data-ridx="${rowIdx}"]`);
-    const qty = qtyEl ? parseFloat(qtyEl.textContent) : (f.qty || 1);
-    const pricePill = card.querySelector(`.price-pill[data-ridx="${rowIdx}"]`);
-    const nutCell = card.querySelector(`.nut-cell[data-ridx="${rowIdx}"]`);
-    const bn = f.base_nutrition || {};
-    if(nutCell && bn.kcal !== undefined){
-      const kc = Math.round(bn.kcal * qty * 10) / 10;
-      const pr = Math.round(bn.protein * qty * 10) / 10;
-      const cb = Math.round(bn.carbs * qty * 10) / 10;
-      const ft = Math.round(bn.fats * qty * 10) / 10;
-      const fb = Math.round(bn.fiber * qty * 10) / 10;
-      nutCell.innerHTML = `${kc} kcal &nbsp;|&nbsp; P: ${pr} g &nbsp;|&nbsp; C: ${cb} g &nbsp;|&nbsp; F: ${ft} g &nbsp;|&nbsp; Fib: ${fb} g`;
-    }
-    let itemPrice = null;
-    if(f.base_price !== null && f.base_price !== undefined){
-      itemPrice = Math.round(f.base_price * qty);
-      hasPrice = true;
-      if(pricePill){
-        const est = f.is_estimated ? ' <span class="est-ico" title="Estimated price">ⓘ</span>' : '';
-        pricePill.innerHTML = `₹${itemPrice}${est}`;
+  let anyUnpriced = false;
+  const totNut = {};
+  const hasNull = {};
+  GAP_KEYS.forEach(k=>{ totNut[k] = 0; hasNull[k] = false; });
+
+  selectedMap.forEach(entry=>{
+    const f = entry.food;
+    const q = entry.qty;
+    if(PRICES_AVAIL){
+      if(f.base_price !== null && f.base_price !== undefined){
+        totalPrice += Math.round(f.base_price * q);
+      } else {
+        anyUnpriced = true;
       }
     }
-    if(chk.checked){
-      selCount += 1;
-      if(itemPrice !== null) totalPrice += itemPrice;
+    const bn = f.nutrition || {};
+    const origQ = Number(f.qty || 1);
+    GAP_KEYS.forEach(k=>{
+      const v = (f.base_nutrition && f.base_nutrition[k] !== undefined)
+        ? f.base_nutrition[k]
+        : (bn[k] !== undefined && bn[k] !== null ? bn[k] / origQ : null);
+      if(v === null || v === undefined){
+        hasNull[k] = true;
+      } else {
+        totNut[k] += Number(v) * q;
+      }
+    });
+  });
+
+  const covVals = [];
+  const keyNuts = [];
+  GAP_KEYS.forEach(k=>{
+    const rem = Number(remainingData[k] || 0);
+    if(rem > 0 && !hasNull[k]){
+      const ratio = totNut[k] / rem;
+      covVals.push(Math.min(1.0, ratio));
+      if(ratio >= 0.15) keyNuts.push({r: ratio, lbl: NUT_LABELS[k] || k});
     }
   });
-  const totEl = card.querySelector('.combo-total-val');
-  const cntEl = card.querySelector('.combo-dish-cnt');
-  const addBtn = card.querySelector('.add-combo-btn');
-  if(totEl) totEl.textContent = hasPrice ? `₹ ${totalPrice}` : '—';
-  if(cntEl) cntEl.textContent = `${selCount} ${selCount === 1 ? 'Dish' : 'Dishes'}`;
-  if(addBtn) addBtn.disabled = selCount === 0;
-  if(idx === openComboIdx){
-    $('#stickyTotal').textContent = hasPrice ? `₹ ${totalPrice}` : '—';
-    $('#stickyCount').textContent = `${selCount} ${selCount === 1 ? 'Dish' : 'Dishes'}`;
-    $('#stickyAddBtn').disabled = selCount === 0;
+  keyNuts.sort((a,b)=>b.r - a.r);
+  const coveragePct = covVals.length ? Math.round((covVals.reduce((a,b)=>a+b,0) / covVals.length) * 1000) / 10 : 0;
+
+  let overBudget = false;
+  let overBy = 0;
+  if(PRICES_AVAIL && budgetCapped && budgetMax !== null){
+    if(anyUnpriced || totalPrice > budgetMax){
+      overBudget = true;
+      overBy = anyUnpriced ? 0 : Math.round(totalPrice - budgetMax);
+    }
   }
+  return {
+    count: selectedMap.size,
+    totalPrice: anyUnpriced ? null : totalPrice,
+    anyUnpriced,
+    coveragePct,
+    keyNutLabels: keyNuts.slice(0,4).map(x=>x.lbl),
+    overBudget,
+    overBy,
+  };
+}
+
+function syncGlobalControls(){
+  const st = computeSelectionStats();
+  const bar = $('#stickyBar');
+  const sBtn = $('#stickyAddBtn');
+  if(st.count > 0){
+    bar.classList.remove('hidden');
+    $('#stickyTotal').textContent = (PRICES_AVAIL && st.totalPrice !== null) ? `₹ ${st.totalPrice}` : '—';
+    $('#stickyCount').textContent = `${st.count} ${st.count === 1 ? 'Dish' : 'Dishes'}`;
+    sBtn.disabled = st.overBudget;
+  } else {
+    bar.classList.add('hidden');
+    sBtn.disabled = true;
+  }
+
+  // Update each combo card's checkboxes, Select Combo button & partial state
+  $$('.recs-combo-card').forEach(card=>{
+    const cidx = parseInt(card.dataset.cidx, 10);
+    const combo = combosData[cidx];
+    if(!combo) return;
+    let chkCount = 0;
+    let comboPrice = 0;
+    let comboUnpriced = false;
+    combo.foods.forEach((f, ridx)=>{
+      const entry = selectedMap.get(f.id);
+      const chk = card.querySelector(`.dish-chk[data-ridx="${ridx}"]`);
+      if(chk) chk.checked = !!entry;
+      const qty = entry ? entry.qty : (f.qty || 1);
+      const qtyEl = card.querySelector(`.qty-val[data-ridx="${ridx}"]`);
+      if(qtyEl) qtyEl.textContent = qty;
+      const pricePill = card.querySelector(`.price-pill[data-ridx="${ridx}"]`);
+      if(pricePill && f.base_price !== null && f.base_price !== undefined){
+        const ip = Math.round(f.base_price * qty);
+        const est = f.is_estimated ? ' <span class="est-ico" title="Estimated price">ⓘ</span>' : '';
+        pricePill.innerHTML = `₹${ip}${est}`;
+        if(entry) comboPrice += ip;
+      } else if(entry && PRICES_AVAIL) {
+        comboUnpriced = true;
+      }
+      const nutCell = card.querySelector(`.nut-cell[data-ridx="${ridx}"]`);
+      const bn = f.base_nutrition || {};
+      if(nutCell && bn.kcal !== undefined){
+        const fmt = (v, u)=> (v === null || v === undefined) ? 'N/A' : `${Math.round(v * qty * 10)/10} ${u}`;
+        nutCell.innerHTML = `${fmt(bn.kcal,'kcal')} &nbsp;|&nbsp; P: ${fmt(bn.protein,'g')} &nbsp;|&nbsp; C: ${fmt(bn.carbs,'g')} &nbsp;|&nbsp; F: ${fmt(bn.fats,'g')} &nbsp;|&nbsp; Fib: ${fmt(bn.fiber,'g')}`;
+      }
+      if(entry) chkCount += 1;
+    });
+
+    const headChk = card.querySelector('.rch-chk');
+    const selBtn = card.querySelector('.sel-combo-btn');
+    const allIn = chkCount === combo.foods.length && chkCount > 0;
+    const partial = chkCount > 0 && chkCount < combo.foods.length;
+    if(headChk){
+      headChk.checked = allIn;
+      headChk.indeterminate = partial;
+    }
+    if(selBtn){
+      selBtn.classList.toggle('is-all', allIn);
+      selBtn.classList.toggle('is-partial', partial);
+      selBtn.textContent = allIn ? `✓ Combo ${combo.combo_num || (cidx+1)}` : (partial ? `Partial (${chkCount}/${combo.foods.length})` : `${TXT.selectCombo} ${combo.combo_num || (cidx+1)}`);
+    }
+
+    const totEl = card.querySelector('.combo-total-val');
+    const cntEl = card.querySelector('.combo-dish-cnt');
+    const budEl = card.querySelector('.combo-budget-badge');
+    const addBtn = card.querySelector('.add-combo-btn');
+    if(cntEl) cntEl.textContent = `${chkCount} ${chkCount === 1 ? 'Dish' : 'Dishes'}`;
+    if(totEl){
+      totEl.textContent = chkCount === 0
+        ? (PRICES_AVAIL && combo.total_price !== null ? `₹ ${combo.total_price}` : '—')
+        : (PRICES_AVAIL && !comboUnpriced ? `₹ ${comboPrice}` : '—');
+    }
+    const checkPrice = chkCount > 0 ? (comboUnpriced ? null : comboPrice) : combo.total_price;
+    const over = PRICES_AVAIL && budgetCapped && budgetMax !== null && (checkPrice === null || checkPrice > budgetMax);
+    if(budEl && PRICES_AVAIL){
+      if(!budgetCapped){
+        budEl.className = 'combo-budget-badge recs-budget-ok';
+        budEl.textContent = `✓ ${TXT.noBudgetLimit}`;
+      } else if(over){
+        const diff = checkPrice !== null ? Math.round(checkPrice - budgetMax) : 0;
+        budEl.className = 'combo-budget-badge recs-budget-above';
+        budEl.textContent = diff > 0 ? `${TXT.overBudgetBy} ₹${diff}` : 'Price unavailable';
+      } else {
+        budEl.className = 'combo-budget-badge recs-budget-ok';
+        budEl.textContent = `✓ ${TXT.withinBudget}`;
+      }
+    }
+    if(addBtn) addBtn.disabled = st.count === 0;
+  });
+}
+
+function toggleComboSelection(cidx){
+  const combo = combosData[cidx];
+  if(!combo) return;
+  const srcKey = `combo:${cidx}`;
+  const allSelected = combo.foods.every(f=>selectedMap.has(f.id));
+  if(allSelected){
+    // Remove only this combo's contribution; preserve independent selections
+    combo.foods.forEach(f=>{
+      const entry = selectedMap.get(f.id);
+      if(!entry) return;
+      entry.sources.delete(srcKey);
+      if(entry.sources.size === 0) selectedMap.delete(f.id);
+    });
+    if(modalComboLabel === `Nutrition Combo ${combo.combo_num || (cidx+1)}`) modalComboLabel = TXT.customSel;
+  } else {
+    combo.foods.forEach(f=>{
+      const existing = selectedMap.get(f.id);
+      if(existing){
+        existing.sources.add(srcKey);
+      } else {
+        selectedMap.set(f.id, {food: f, qty: f.qty || 1, sources: new Set([srcKey])});
+      }
+    });
+    modalComboLabel = `Nutrition Combo ${combo.combo_num || (cidx+1)}`;
+  }
+  syncGlobalControls();
+}
+
+function openReviewModal(){
+  if(selectedMap.size === 0) return;
+  activeIdemKey = `gap_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+  $('#rvErr').classList.add('hidden');
+  renderReviewModal();
+  $('#reviewModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeReviewModal(){
+  $('#reviewModal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function renderReviewModal(){
+  const st = computeSelectionStats();
+  $('#rvComboName').textContent = modalComboLabel || TXT.customSel;
+  $('#rvKeyNuts').textContent = st.keyNutLabels.length ? `${TXT.coversKey} ${st.keyNutLabels.join(', ')}` : '';
+  const badge = $('#rvCovBadge');
+  badge.className = `recs-cov-badge ${covBadgeClass(st.coveragePct)}`;
+  badge.textContent = `📊 ${st.coveragePct}% Coverage`;
+
+  const costBadge = $('#rvCostBadge');
+  if(!PRICES_AVAIL){
+    costBadge.textContent = '';
+    $('#rvTotalTxt').textContent = `${st.count} ${st.count === 1 ? 'Dish' : 'Dishes'}`;
+  } else if(!budgetCapped){
+    costBadge.className = 'recs-budget-ok';
+    costBadge.textContent = `✓ ${TXT.noBudgetLimit}`;
+    $('#rvTotalTxt').textContent = `Total: ₹ ${st.totalPrice ?? '—'} · ${st.count} ${st.count === 1 ? 'Dish' : 'Dishes'}`;
+  } else if(st.overBudget){
+    costBadge.className = 'recs-budget-above';
+    costBadge.textContent = st.overBy > 0 ? `${TXT.overBudgetBy} ₹${st.overBy}` : 'Price unavailable';
+    $('#rvTotalTxt').textContent = `Total: ₹ ${st.totalPrice ?? '—'} (cap ₹${budgetMax})`;
+  } else {
+    costBadge.className = 'recs-budget-ok';
+    costBadge.textContent = `✓ ${TXT.withinBudget}`;
+    $('#rvTotalTxt').textContent = `Total: ₹ ${st.totalPrice ?? '—'} · ${st.count} ${st.count === 1 ? 'Dish' : 'Dishes'}`;
+  }
+
+  const list = $('#rvDishList');
+  list.innerHTML = [...selectedMap.values()].map(entry=>{
+    const f = entry.food;
+    const covers = (f.covers || []).join(', ');
+    const ip = (PRICES_AVAIL && f.base_price !== null && f.base_price !== undefined) ? `₹${Math.round(f.base_price * entry.qty)}` : '';
+    return `<div class="rv-dish-row" data-id="${esc(f.id)}">
+      <button type="button" class="rv-rm" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">&times;</button>
+      <div class="rv-dish-info">
+        <strong>${esc(f.name)} ${ip ? `<small class="rv-ip">${ip}</small>` : ''}</strong>
+        ${covers ? `<div class="rd-covers">${esc(TXT.coversLbl)} <b>${esc(covers)}</b></div>` : ''}
+      </div>
+      <div class="rv-stepper">
+        <button type="button" class="rv-dec" data-id="${esc(f.id)}" aria-label="Decrease">−</button>
+        <span>${entry.qty}</span>
+        <button type="button" class="rv-inc" data-id="${esc(f.id)}" aria-label="Increase">+</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  $$('.rv-rm', list).forEach(btn=>{
+    btn.onclick = ()=>{
+      selectedMap.delete(btn.dataset.id);
+      syncGlobalControls();
+      if(selectedMap.size === 0){ closeReviewModal(); return; }
+      renderReviewModal();
+    };
+  });
+  $$('.rv-dec', list).forEach(btn=>{
+    btn.onclick = ()=>{
+      const e = selectedMap.get(btn.dataset.id);
+      if(!e) return;
+      e.qty = Math.max(0.5, Math.round((e.qty - 0.5) * 2) / 2);
+      syncGlobalControls();
+      renderReviewModal();
+    };
+  });
+  $$('.rv-inc', list).forEach(btn=>{
+    btn.onclick = ()=>{
+      const e = selectedMap.get(btn.dataset.id);
+      if(!e) return;
+      e.qty = Math.min(2.0, Math.round((e.qty + 0.5) * 2) / 2);
+      syncGlobalControls();
+      renderReviewModal();
+    };
+  });
+
+  const dis = st.count === 0 || st.overBudget || isLogging;
+  $$('.rv-confirm-btn').forEach(b=>{ b.disabled = dis; });
+}
+
+async function confirmAndLogSelection(){
+  if(isLogging || selectedMap.size === 0) return;
+  const st = computeSelectionStats();
+  if(st.overBudget){
+    const msg = st.overBy > 0 ? `${TXT.overBudgetBy} ₹${st.overBy}` : 'Selection exceeds your budget cap';
+    $('#rvErr').textContent = msg;
+    $('#rvErr').classList.remove('hidden');
+    toast(msg);
+    return;
+  }
+  isLogging = true;
+  $$('.rv-confirm-btn').forEach(b=>{ b.disabled = true; });
+  $('#rvErr').classList.add('hidden');
+  const items = [...selectedMap.values()].map(e=>({dish_id: e.food.id, qty: e.qty}));
+  const cu = $('#cu').value;
+  const buEl = $('#bu');
+  const bu = buEl ? buEl.value : '';
+  const idemKey = activeIdemKey || `gap_${Date.now()}_${items.map(i=>i.dish_id+':'+i.qty).join(',')}`;
+  try{
+    const res = await fetch('/api/gap/log', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf()},
+      body: JSON.stringify({meal_time: MEAL_TIME, items, cuisine: cu, budget: bu, idempotency_key: idemKey})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Could not log dishes');
+    selectedMap.clear();
+    closeReviewModal();
+    updateRemainingUI(data.summary);
+    location = data.next || '/my-dashboard';
+  }catch(err){
+    const msg = err.message || 'Failed to save meal. Please retry.';
+    $('#rvErr').textContent = msg;
+    $('#rvErr').classList.remove('hidden');
+    toast(msg);
+  }finally{
+    isLogging = false;
+    renderReviewModal();
+  }
+}
+
+function handleAddSelectedClick(fromComboBtnIdx){
+  if(selectedMap.size === 0){
+    toast('Select at least 1 dish');
+    return;
+  }
+  const st = computeSelectionStats();
+  // Single individually selected dish (not whole combo button) -> log directly
+  const isSingleIndividual = selectedMap.size === 1 && fromComboBtnIdx === null && (() => {
+    const first = [...selectedMap.values()][0];
+    return !first.sources.size || (first.sources.size === 1 && [...first.sources][0] === 'individual');
+  })();
+  if(isSingleIndividual && !st.overBudget){
+    activeIdemKey = `gap_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+    confirmAndLogSelection();
+    return;
+  }
+  openReviewModal();
 }
 
 function renderCombos(){
@@ -233,6 +590,7 @@ function renderCombos(){
     $('#emptyBox').classList.remove('hidden');
     $('#combosCnt').textContent = '';
     $('#moreWrap').classList.add('hidden');
+    syncGlobalControls();
     return;
   }
   $('#emptyBox').classList.add('hidden');
@@ -249,14 +607,6 @@ function renderCombos(){
     }
     const badgeCls = covBadgeClass(c.coverage_pct);
     const keyNutTxt = (c.key_nutrients || []).join(', ');
-    const budgetHtml = !PRICES_AVAIL ? '' : (
-      c.budget_status === 'within'
-        ? '<span class="recs-budget-ok">✓ Within Your Budget</span>'
-        : (c.budget_status === 'above'
-            ? `<span class="recs-budget-above">Above your budget by ₹${c.above_by}</span>`
-            : '')
-    );
-
     const rowsHtml = c.foods.map((f, ridx)=>{
       const tint = ROW_TINTS[ridx % ROW_TINTS.length];
       const covers = (f.covers || []).join(', ');
@@ -266,42 +616,44 @@ function renderCombos(){
         ? `<button type="button" class="price-pill" data-ridx="${ridx}" data-range="${esc(rangeTitle)}" title="${esc(rangeTitle)}">₹${f.price}${estIco}</button>`
         : '<span class="price-na">—</span>';
       const n = f.nutrition || {};
+      const fmtN = (v, u)=> (v === null || v === undefined) ? 'N/A' : `${v} ${u}`;
       const cuiTag = c.group === 'other' && f.cuisine ? `<span class="cui-chip">${esc(f.cuisine)}</span>` : '';
       return `<div class="recs-dish-row ${tint}">
         <div class="rd-dish">
-          <input type="checkbox" class="dish-chk" data-ridx="${ridx}" data-id="${esc(f.id)}" checked aria-label="Select ${esc(f.name)}">
+          <input type="checkbox" class="dish-chk" data-ridx="${ridx}" data-id="${esc(f.id)}" aria-label="Select ${esc(f.name)}">
           <div>
             <div class="rd-name">${esc(f.name)} ${cuiTag}</div>
-            ${covers ? `<div class="rd-covers">Covers: <b>${esc(covers)}</b></div>` : ''}
+            ${covers ? `<div class="rd-covers">${esc(TXT.coversLbl)} <b>${esc(covers)}</b></div>` : ''}
           </div>
         </div>
         <div class="rd-portion">
           <span class="rd-unit">${esc(f.portion)}</span>
           <div class="qty-stepper" aria-label="Quantity">
-            <button type="button" class="qty-btn qty-dec" data-ridx="${ridx}" aria-label="Decrease quantity">−</button>
+            <button type="button" class="qty-btn qty-dec" data-ridx="${ridx}" data-id="${esc(f.id)}" aria-label="Decrease quantity">−</button>
             <span class="qty-val" data-ridx="${ridx}">${f.qty || 1}</span>
-            <button type="button" class="qty-btn qty-inc" data-ridx="${ridx}" aria-label="Increase quantity">+</button>
+            <button type="button" class="qty-btn qty-inc" data-ridx="${ridx}" data-id="${esc(f.id)}" aria-label="Increase quantity">+</button>
           </div>
         </div>
         <div class="rd-price">${priceHtml}</div>
-        <div class="rd-nut nut-cell" data-ridx="${ridx}">${n.kcal} kcal &nbsp;|&nbsp; P: ${n.protein} g &nbsp;|&nbsp; C: ${n.carbs} g &nbsp;|&nbsp; F: ${n.fats} g &nbsp;|&nbsp; Fib: ${n.fiber} g</div>
+        <div class="rd-nut nut-cell" data-ridx="${ridx}">${fmtN(n.kcal,'kcal')} &nbsp;|&nbsp; P: ${fmtN(n.protein,'g')} &nbsp;|&nbsp; C: ${fmtN(n.carbs,'g')} &nbsp;|&nbsp; F: ${fmtN(n.fats,'g')} &nbsp;|&nbsp; Fib: ${fmtN(n.fiber,'g')}</div>
       </div>`;
     }).join('');
 
     return `${groupHead}<article class="recs-combo-card ${isOpen ? 'open' : ''}" data-cidx="${idx}">
       <div class="recs-combo-head" role="button" tabindex="0" aria-expanded="${isOpen}">
         <div class="rch-left">
-          <span class="rch-chk-box" aria-hidden="true">${isOpen ? '☐' : '☐'}</span>
+          <input type="checkbox" class="rch-chk" data-cidx="${idx}" aria-label="Select Nutrition Combo ${c.combo_num || (idx + 1)}">
           <div>
             <div class="rch-title-row">
               <strong>Nutrition Combo ${c.combo_num || (idx + 1)}</strong>
               <span class="recs-food-chip">${c.size} ${c.size === 1 ? 'Food' : 'Foods'}</span>
             </div>
-            ${keyNutTxt ? `<div class="rch-sub">Covers key pending nutrients: <b>${esc(keyNutTxt)}</b></div>` : ''}
+            ${keyNutTxt ? `<div class="rch-sub">${esc(TXT.coversKey)} <b>${esc(keyNutTxt)}</b></div>` : ''}
           </div>
         </div>
         <div class="rch-right">
           <span class="recs-cov-badge ${badgeCls}">📊 ${c.coverage_pct}% Coverage</span>
+          <button type="button" class="sel-combo-btn" data-cidx="${idx}">${esc(TXT.selectCombo)} ${c.combo_num || (idx + 1)}</button>
           <span class="rch-chev" aria-hidden="true">${isOpen ? '⌃' : '⌄'}</span>
         </div>
       </div>
@@ -317,32 +669,57 @@ function renderCombos(){
           <div class="rcf-meta">
             <span class="rcf-total">🛒 Combo Total: <b class="combo-total-val">${PRICES_AVAIL && c.total_price !== null ? '₹ ' + c.total_price : '—'}</b></span>
             <span class="rcf-sep">|</span>
-            <span class="combo-dish-cnt">${c.size} ${c.size === 1 ? 'Dish' : 'Dishes'}</span>
-            ${budgetHtml}
-            ${PRICES_AVAIL ? '<span class="rcf-approx">Prices are approximate</span>' : ''}
+            <span class="combo-dish-cnt">0 Dishes</span>
+            ${PRICES_AVAIL ? '<span class="combo-budget-badge recs-budget-ok"></span>' : ''}
+            ${PRICES_AVAIL ? `<span class="rcf-approx">${esc(TXT.pricesApprox)}</span>` : ''}
           </div>
-          <button type="button" class="recs-btn-primary add-combo-btn">+ Add Selected Dishes</button>
+          <button type="button" class="recs-btn-primary add-combo-btn" disabled>+ ${esc(TXT.addSelected)}</button>
         </div>
       </div>
     </article>`;
   }).join('');
 
   $$('.recs-combo-card').forEach(card=>{
+    const cidx = parseInt(card.dataset.cidx, 10);
+    const combo = combosData[cidx];
     const head = card.querySelector('.recs-combo-head');
-    head.onclick = ()=>{
-      const idx = parseInt(card.dataset.cidx, 10);
-      openComboIdx = (openComboIdx === idx) ? -1 : idx;
+    head.onclick = (e)=>{
+      if(e.target.closest('.rch-chk') || e.target.closest('.sel-combo-btn')) return;
+      openComboIdx = (openComboIdx === cidx) ? -1 : cidx;
       renderCombos();
     };
-    $$('.dish-chk', card).forEach(chk=>{ chk.onchange = ()=>recalcComboFooter(card); });
+    const headChk = card.querySelector('.rch-chk');
+    if(headChk) headChk.onclick = (e)=>{ e.stopPropagation(); toggleComboSelection(cidx); };
+    const selBtn = card.querySelector('.sel-combo-btn');
+    if(selBtn) selBtn.onclick = (e)=>{ e.stopPropagation(); toggleComboSelection(cidx); };
+
+    $$('.dish-chk', card).forEach(chk=>{
+      chk.onchange = ()=>{
+        const f = combo.foods[parseInt(chk.dataset.ridx, 10)];
+        if(chk.checked){
+          const qtyEl = card.querySelector(`.qty-val[data-ridx="${chk.dataset.ridx}"]`);
+          const qty = qtyEl ? parseFloat(qtyEl.textContent) : (f.qty || 1);
+          const existing = selectedMap.get(f.id);
+          if(existing) existing.sources.add('individual');
+          else selectedMap.set(f.id, {food: f, qty, sources: new Set(['individual'])});
+        } else {
+          selectedMap.delete(f.id);
+        }
+        modalComboLabel = TXT.customSel;
+        syncGlobalControls();
+      };
+    });
+
     $$('.qty-dec', card).forEach(btn=>{
       btn.onclick = (e)=>{
         e.stopPropagation();
         const ridx = btn.dataset.ridx;
         const valEl = card.querySelector(`.qty-val[data-ridx="${ridx}"]`);
-        const next = Math.max(0.5, Math.round((parseFloat(valEl.textContent) - 0.5) * 10) / 10);
+        const next = Math.max(0.5, Math.round((parseFloat(valEl.textContent) - 0.5) * 2) / 2);
         valEl.textContent = next;
-        recalcComboFooter(card);
+        const entry = selectedMap.get(btn.dataset.id);
+        if(entry) entry.qty = next;
+        syncGlobalControls();
       };
     });
     $$('.qty-inc', card).forEach(btn=>{
@@ -350,61 +727,21 @@ function renderCombos(){
         e.stopPropagation();
         const ridx = btn.dataset.ridx;
         const valEl = card.querySelector(`.qty-val[data-ridx="${ridx}"]`);
-        const next = Math.min(2.0, Math.round((parseFloat(valEl.textContent) + 0.5) * 10) / 10);
+        const next = Math.min(2.0, Math.round((parseFloat(valEl.textContent) + 0.5) * 2) / 2);
         valEl.textContent = next;
-        recalcComboFooter(card);
+        const entry = selectedMap.get(btn.dataset.id);
+        if(entry) entry.qty = next;
+        syncGlobalControls();
       };
     });
     $$('.price-pill', card).forEach(btn=>{
-      btn.onclick = (e)=>{
-        e.stopPropagation();
-        toast(btn.dataset.range || 'Estimated price');
-      };
+      btn.onclick = (e)=>{ e.stopPropagation(); toast(btn.dataset.range || 'Estimated price'); };
     });
     const addBtn = card.querySelector('.add-combo-btn');
-    if(addBtn){
-      addBtn.onclick = ()=>logSelectedFromCard(card);
-    }
-    if(parseInt(card.dataset.cidx, 10) === openComboIdx){
-      recalcComboFooter(card);
-    }
+    if(addBtn) addBtn.onclick = ()=>handleAddSelectedClick(cidx);
   });
-}
 
-async function logSelectedFromCard(card){
-  if(isLogging || !card) return;
-  const items = [];
-  $$('.dish-chk:checked', card).forEach(chk=>{
-    const ridx = chk.dataset.ridx;
-    const qtyEl = card.querySelector(`.qty-val[data-ridx="${ridx}"]`);
-    items.push({dish_id: chk.dataset.id, qty: qtyEl ? parseFloat(qtyEl.textContent) : 1});
-  });
-  if(!items.length){
-    toast('Select at least 1 dish');
-    return;
-  }
-  isLogging = true;
-  const idemKey = `gap_${Date.now()}_${items.map(i=>i.dish_id + ':' + i.qty).join(',')}`;
-  try{
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const hdrs = {'Content-Type': 'application/json'};
-    if(csrfMeta && csrfMeta.content) hdrs['X-CSRF-Token'] = csrfMeta.content;
-    const res = await fetch('/api/gap/log', {
-      method: 'POST',
-      headers: hdrs,
-      body: JSON.stringify({meal_time: MEAL_TIME, items, idempotency_key: idemKey})
-    });
-    const data = await res.json();
-    if(!res.ok) throw new Error(data.error || 'Could not log dishes');
-    toast('Added selected dishes to today\'s log!');
-    updateRemainingUI(data.summary);
-    curPage = 1;
-    await loadCombos(false);
-  }catch(e){
-    toast(e.message || 'Failed to add dishes');
-  }finally{
-    isLogging = false;
-  }
+  syncGlobalControls();
 }
 
 async function loadCombos(append){
@@ -414,26 +751,32 @@ async function loadCombos(append){
   if(!append){
     curPage = 1;
     combosData = [];
+    selectedMap.clear();
+    modalComboLabel = TXT.customSel;
     $('#skeletonBox').classList.remove('hidden');
     $('#combosList').innerHTML = '';
     $('#emptyBox').classList.add('hidden');
     $('#errorBox').classList.add('hidden');
     $('#doneBox').classList.add('hidden');
+    $('#filterNote').classList.add('hidden');
   }
   try{
-    const url = `/api/gap/combos?cuisine=${encodeURIComponent(cu)}&budget=${encodeURIComponent(bu)}&page=${curPage}`;
+    const url = `/api/gap/combos?cuisine=${encodeURIComponent(cu)}&budget=${encodeURIComponent(bu)}&meal_time=${encodeURIComponent(MEAL_TIME)}&page=${curPage}`;
     const res = await fetch(url);
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || 'Failed to load combos');
     $('#skeletonBox').classList.add('hidden');
+    budgetCapped = !!data.budget_capped;
+    budgetMax = data.budget_max === undefined ? null : data.budget_max;
+    if(data.remaining) remainingData = data.remaining;
     updateRemainingUI(data.summary);
 
-    const fbNote = $('#budgetFallbackNote');
-    if(data.budget_fallback){
-      fbNote.textContent = 'No combos fit strictly in your selected budget. Showing nearest options above your budget.';
-      fbNote.classList.remove('hidden');
+    const fn = $('#filterNote');
+    if(data.note){
+      fn.textContent = data.note;
+      fn.classList.remove('hidden');
     } else {
-      fbNote.classList.add('hidden');
+      fn.classList.add('hidden');
     }
 
     if(data.goal_completed){
@@ -459,10 +802,10 @@ $('#cu').onchange = ()=>loadCombos(false);
 if($('#bu')) $('#bu').onchange = ()=>loadCombos(false);
 $('#retryBtn').onclick = ()=>loadCombos(false);
 $('#moreBtn').onclick = ()=>{ curPage += 1; loadCombos(true); };
-$('#stickyAddBtn').onclick = ()=>{
-  const openCard = document.querySelector(`.recs-combo-card[data-cidx="${openComboIdx}"]`);
-  if(openCard) logSelectedFromCard(openCard);
-};
+$('#stickyAddBtn').onclick = ()=>handleAddSelectedClick(null);
+$('#rvCloseBtn').onclick = closeReviewModal;
+$('#reviewModal').onclick = (e)=>{ if(e.target === $('#reviewModal')) closeReviewModal(); };
+$$('.rv-confirm-btn').forEach(b=>{ b.onclick = confirmAndLogSelection; });
 
 loadCombos(false);
 </script>

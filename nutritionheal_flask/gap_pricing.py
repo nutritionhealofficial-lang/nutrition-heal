@@ -18,18 +18,64 @@ STATE_PRICE_COLS = [
     "price_northeast",
 ]
 
+STATE_ALIASES = {
+    "maharashtra": "maharashtra",
+    "maharashtrian": "maharashtra",
+    "gujarat": "gujarat",
+    "gujarati": "gujarat",
+    "rajasthan": "rajasthan",
+    "rajasthani": "rajasthan",
+    "goa": "goa",
+    "goan": "goa",
+    "punjab": "punjab",
+    "punjabi": "punjab",
+    "west bengal": "west bengal",
+    "bengali": "west bengal",
+    "telangana": "telangana",
+    "hyderabad": "telangana",
+    "hyderabadi": "telangana",
+    "telangana hyderabad": "telangana",
+    "hyderabad telangana": "telangana",
+    "indian street food": "pan india street food",
+    "street food": "pan india street food",
+    "pan india street food": "pan india street food",
+    "chinese indo chinese": "pan india indian chinese",
+    "pan india indian chinese": "pan india indian chinese",
+    "chinese": "pan india indian chinese",
+    "kashmir": "jammu kashmir",
+    "kashmiri": "jammu kashmir",
+    "jammu kashmir": "jammu kashmir",
+    "south india": "south india",
+    "south indian": "south india",
+    "north india": "north india",
+    "north indian": "north india",
+}
+
 CUISINE_PRICE_COL = {
     "Maharashtrian": "price_maharashtra",
+    "Maharashtra": "price_maharashtra",
     "Gujarati": "price_gujarat",
+    "Gujarat": "price_gujarat",
     "Rajasthani": "price_rajasthan",
+    "Rajasthan": "price_rajasthan",
     "Goan": "price_goa",
+    "Goa": "price_goa",
     "Hyderabadi": "price_telangana",
+    "Hyderabad": "price_telangana",
     "Telangana": "price_telangana",
     "Punjabi": "price_punjab_north",
+    "Punjab": "price_punjab_north",
     "North Indian": "price_punjab_north",
     "Kashmiri": "price_punjab_north",
+    "Jammu & Kashmir": "price_punjab_north",
     "South Indian": "price_south_india",
+    "South India": "price_south_india",
+    "Tamil": "price_south_india",
+    "Kerala": "price_south_india",
+    "Karnataka": "price_south_india",
+    "Andhra": "price_south_india",
     "Bengali": "price_westbengal_east",
+    "West Bengal": "price_westbengal_east",
     "North-East": "price_northeast",
     "Indian Street Food": "price_median",
     "Street Food": "price_median",
@@ -42,11 +88,14 @@ _CACHE = {
     "mtime": None,
     "path": None,
     "available": False,
+    "total_rows": 0,
+    "unique_rows": 0,
+    "duplicates_dropped": 0,
+    "duplicate_keys": [],
     "by_key": {},
     "by_nss": {},
     "by_ngs": {},
     "by_ns": {},
-    "by_n": {},
     "rows": [],
     "join_stats": {"matched": 0, "unmatched": 0, "unmatched_examples": []},
 }
@@ -54,6 +103,11 @@ _CACHE = {
 
 def _norm(s):
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def norm_state(s):
+    n = _norm(s)
+    return STATE_ALIASES.get(n, n)
 
 
 def _extract_grams(s):
@@ -88,26 +142,35 @@ def _weighted_median(pairs):
 
 
 def ensure_loaded(path=None):
-    """Load or hot-reload dish_prices.csv when file mtime changes."""
+    """Load or hot-reload dish_prices.csv when file mtime changes. Dedupe dish_key keeping first."""
     csv_path = path or PRICES_CSV_PATH
     try:
         mtime = os.path.getmtime(csv_path)
     except OSError:
         _CACHE.update(mtime=None, path=csv_path, available=False, rows=[],
-                      by_key={}, by_nss={}, by_ngs={}, by_ns={}, by_n={})
+                      total_rows=0, unique_rows=0, duplicates_dropped=0, duplicate_keys=[],
+                      by_key={}, by_nss={}, by_ngs={}, by_ns={})
         return _CACHE
 
     if _CACHE["mtime"] == mtime and _CACHE["path"] == csv_path:
         return _CACHE
 
-    by_key, by_nss, by_ngs, by_ns, by_n = {}, {}, {}, {}, {}
+    by_key, by_nss, by_ngs, by_ns = {}, {}, {}, {}
     rows = []
+    total_rows = 0
+    dup_keys = []
     try:
         with open(csv_path, encoding="utf-8", newline="") as f:
             for raw in csv.DictReader(f):
+                total_rows += 1
+                dk = (raw.get("dish_key") or "").strip()
+                if dk and dk in by_key:
+                    dup_keys.append(dk)
+                    continue
                 nr = (raw.get("needs_review") or "0").strip()
                 row = {
-                    "dish_key": (raw.get("dish_key") or "").strip(),
+                    "dish_key": dk,
+                    "group_id": (raw.get("group_id") or "").strip(),
                     "dish_name": (raw.get("dish_name") or "").strip(),
                     "home_state": (raw.get("home_state") or "").strip(),
                     "serving": (raw.get("serving") or "").strip(),
@@ -115,38 +178,43 @@ def ensure_loaded(path=None):
                     "price_low": _to_float(raw.get("price_low")),
                     "price_median": _to_float(raw.get("price_median")),
                     "price_high": _to_float(raw.get("price_high")),
+                    "price_basis": (raw.get("price_basis") or "").strip(),
                     "confidence": (raw.get("confidence") or "").strip(),
+                    "price_date": (raw.get("price_date") or "").strip(),
                     "needs_review": 1 if nr in ("1", "true", "True", "yes") else 0,
                 }
                 for col in STATE_PRICE_COLS:
                     row[col] = _to_float(raw.get(col))
                 rows.append(row)
-                if row["dish_key"]:
-                    by_key[row["dish_key"]] = row
+                if dk:
+                    by_key[dk] = row
                 dn = _norm(row["dish_name"])
                 sv = _norm(row["serving"])
-                st = _norm(row["home_state"])
+                st = norm_state(row["home_state"])
                 g = str(int(round(row["serving_grams"]))) if row["serving_grams"] is not None else _extract_grams(row["serving"])
                 by_nss.setdefault((dn, sv, st), row)
                 if g:
                     by_ngs.setdefault((dn, g, st), row)
                 by_ns.setdefault((dn, st), row)
-                by_n.setdefault(dn, row)
     except Exception:
         _CACHE.update(mtime=None, path=csv_path, available=False, rows=[],
-                      by_key={}, by_nss={}, by_ngs={}, by_ns={}, by_n={})
+                      total_rows=0, unique_rows=0, duplicates_dropped=0, duplicate_keys=[],
+                      by_key={}, by_nss={}, by_ngs={}, by_ns={})
         return _CACHE
 
     _CACHE.update(
         mtime=mtime,
         path=csv_path,
         available=True,
+        total_rows=total_rows,
+        unique_rows=len(rows),
+        duplicates_dropped=len(dup_keys),
+        duplicate_keys=dup_keys,
         rows=rows,
         by_key=by_key,
         by_nss=by_nss,
         by_ngs=by_ngs,
         by_ns=by_ns,
-        by_n=by_n,
     )
     return _CACHE
 
@@ -155,7 +223,19 @@ def is_available():
     return bool(ensure_loaded()["available"])
 
 
+def schema_stats():
+    c = ensure_loaded()
+    return {
+        "available": c["available"],
+        "total_rows": c["total_rows"],
+        "unique_rows": c["unique_rows"],
+        "duplicates_dropped": c["duplicates_dropped"],
+        "duplicate_keys": list(c["duplicate_keys"]),
+    }
+
+
 def lookup_price_row(food):
+    """Exact dish_key first; fallback to normalized (dish_name, serving/grams, state). No loose name-only join."""
     c = ensure_loaded()
     if not c["available"]:
         return None
@@ -164,16 +244,14 @@ def lookup_price_row(food):
         return c["by_key"][dk]
     dn = _norm(food.get("name"))
     sv = _norm(food.get("unit"))
-    st = _norm(food.get("state_section"))
+    st = norm_state(food.get("state_section"))
     if (dn, sv, st) in c["by_nss"]:
         return c["by_nss"][(dn, sv, st)]
     g = _extract_grams(food.get("unit"))
     if g and (dn, g, st) in c["by_ngs"]:
         return c["by_ngs"][(dn, g, st)]
-    if (dn, st) in c["by_ns"]:
+    if st and (dn, st) in c["by_ns"]:
         return c["by_ns"][(dn, st)]
-    if dn in c["by_n"]:
-        return c["by_n"][dn]
     return None
 
 
@@ -195,17 +273,28 @@ def compute_join_stats(foods):
                     "unit": f.get("unit"),
                     "state": f.get("state_section"),
                 })
-    stats = {"matched": matched, "unmatched": unmatched, "unmatched_examples": examples}
+    stats = {
+        "matched": matched,
+        "unmatched": unmatched,
+        "unmatched_examples": examples,
+        "total_price_rows": c["total_rows"],
+        "unique_price_rows": c["unique_rows"],
+        "duplicates_dropped": c["duplicates_dropped"],
+        "duplicate_keys": list(c["duplicate_keys"]),
+    }
     c["join_stats"] = stats
     return stats
 
 
-def get_food_price(food, cuisine_group=None, qty=1.0):
-    """Return pricing dict for a food item scaled by qty, or None if unavailable/unpriced/needs_review."""
+def get_food_price(food, cuisine_group=None, price_region=None, qty=1.0):
+    """Return pricing dict for a food item scaled by qty, or None if unavailable/unpriced/needs_review.
+    Separates cuisine_group from user's pricing region; falls back to price_median.
+    """
     row = lookup_price_row(food)
     if row is None or row.get("needs_review") == 1:
         return None
-    target_col = CUISINE_PRICE_COL.get(cuisine_group or "", "price_median")
+    region_key = (price_region or cuisine_group or "").strip()
+    target_col = CUISINE_PRICE_COL.get(region_key, "price_median")
     if target_col == "price_median":
         base = row.get("price_median")
         if base is None:
@@ -234,4 +323,5 @@ def get_food_price(food, cuisine_group=None, qty=1.0):
         "confidence": conf,
         "is_estimated": conf.lower() == "low",
         "needs_review": 0,
+        "region_col": target_col,
     }

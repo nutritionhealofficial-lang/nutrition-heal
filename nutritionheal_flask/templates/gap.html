@@ -74,7 +74,7 @@
             <div>
               <span style="font-size:1.3rem;margin-right:.25rem">{{ b_ico.get(k,'💵')|safe }}</span>
               <b>{{ t('budget_' + k) if t('budget_' + k) != 'budget_' + k else b[0] }}</b><br>
-              <small class="mut">(₹{{ b[1] }} &ndash; {{ ('₹%d'|format(b[2]))|safe if b[2] < 100000 else 'above' }})</small>
+              <small class="mut">{% if b[2] is not none and b[2] < 100000 %}(₹{{ b[2] }} and below){% else %}(No budget limit){% endif %}</small>
             </div>
           </div>
           {% endfor %}
