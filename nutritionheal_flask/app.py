@@ -226,39 +226,79 @@ def items_valid(items):
             qty = float(it["qty"])
         except (KeyError, TypeError, ValueError):
             return None
-        if not 0.5 <= qty <= 10.0:
+        if not 0.1 <= qty <= 20.0:
             return None
         if it.get("source") == "ai":
-            name = str(it.get("name") or "").strip()[:80]
+            name = str(it.get("name") or "").strip()[:120]
             if not name:
                 return None
-            raw_kcal = it.get("kcal", it.get("estimated_calories", 0))
-            try:
-                kcal_val = float(raw_kcal)
-            except (TypeError, ValueError):
-                return None
-            if kcal_val != kcal_val or not 0.0 <= kcal_val <= 3000.0:
-                return None
+            # Optional grams & count
+            grams_val = None
+            if it.get("grams") is not None and str(it.get("grams")).strip() != "":
+                try:
+                    gv = float(it["grams"])
+                except (TypeError, ValueError):
+                    return None
+                if gv != gv or not 0.1 <= gv <= 5000.0:
+                    return None
+                grams_val = round(gv, 1)
+            count_val = None
+            if it.get("count") is not None and str(it.get("count")).strip() != "":
+                try:
+                    cv = int(it["count"])
+                except (TypeError, ValueError):
+                    return None
+                if not 1 <= cv <= 100:
+                    return None
+                count_val = cv
+            per_100g_raw = it.get("per_100g") if isinstance(it.get("per_100g"), dict) else None
+            per_100g_clean = None
+            if per_100g_raw is not None:
+                per_100g_clean = {}
+                for mk in nd.NUT:
+                    rv = per_100g_raw.get(mk)
+                    if rv is None or str(rv).strip() == "":
+                        per_100g_clean[mk] = None
+                    else:
+                        try:
+                            fv = float(rv)
+                        except (TypeError, ValueError):
+                            return None
+                        if fv != fv or not 0.0 <= fv <= (1200.0 if mk == "kcal" else 3000.0):
+                            return None
+                        per_100g_clean[mk] = round(fv, 2)
+            # Compute item nutrients: keep None as None (NEVER coerce missing to 0)
             clean_ai = {
                 "source": "ai",
                 "id": str(it.get("id") or "ai_item")[:60],
                 "name": name,
                 "qty": qty,
-                "unit": str(it.get("unit") or it.get("estimated_portion") or "1 serving").strip()[:60] or "1 serving",
+                "grams": grams_val,
+                "count": count_val,
+                "unit": str(it.get("unit") or it.get("estimated_portion") or (f"~{int(round(grams_val))} g" if grams_val else "1 serving")).strip()[:60] or "1 serving",
                 "estimated_portion": str(it.get("estimated_portion") or it.get("unit") or "1 serving").strip()[:60],
                 "cuisine": str(it.get("cuisine") or "").strip()[:50],
-                "estimated_calories": round(kcal_val, 1),
-                "kcal": round(kcal_val, 1),
                 "source_label": "Estimated by AI",
             }
-            for mk in nd.NUT[1:]:
-                try:
-                    mv = float(it.get(mk, 0.0) or 0.0)
-                except (TypeError, ValueError):
-                    return None
-                if mv != mv or not 0.0 <= mv <= 1000.0:
-                    return None
-                clean_ai[mk] = round(mv, 2)
+            if per_100g_clean is not None:
+                clean_ai["per_100g"] = per_100g_clean
+            for mk in nd.NUT:
+                raw_mv = it.get(mk, it.get("estimated_calories") if mk == "kcal" else None)
+                if raw_mv is None or str(raw_mv).strip() == "":
+                    if per_100g_clean is not None and per_100g_clean.get(mk) is not None and grams_val is not None:
+                        clean_ai[mk] = round(per_100g_clean[mk] * (grams_val / 100.0), 2)
+                    else:
+                        clean_ai[mk] = None
+                else:
+                    try:
+                        mv = float(raw_mv)
+                    except (TypeError, ValueError):
+                        return None
+                    cap = 3500.0 if mk == "kcal" else 3000.0
+                    if mv != mv or not 0.0 <= mv <= cap:
+                        return None
+                    clean_ai[mk] = round(mv, 2)
+            clean_ai["estimated_calories"] = clean_ai.get("kcal")
             out.append(clean_ai)
         else:
             fid = it.get("id")
@@ -1140,7 +1180,6 @@ def api_scan():
             confidence=res.get("confidence", 0.0),
             nutrition={},
             source="none",
-            provider_used=res.get("provider_used", ""),
             items=[],
             message=translate("no_food_detected", lang),
         )
@@ -1154,11 +1193,51 @@ def api_scan():
         confidence=res["confidence"],
         nutrition=res["nutrition"],
         source=res["source"],
-        provider_used=res["provider_used"],
         alternatives=res.get("alternatives", []),
         next=url_for("flow_detected"),
         items=res["items"],
     )
+
+
+@app.post("/api/scan/rematch")
+@login_required()
+def api_scan_rematch():
+    d = body()
+    name = str(d.get("name") or "").strip()[:120]
+    if not name:
+        return jsonify(error="Food name is required"), 400
+    grams = None
+    if d.get("grams") is not None and str(d.get("grams")).strip() != "":
+        try:
+            g = float(d["grams"])
+            if g > 0 and g <= 5000:
+                grams = g
+        except (TypeError, ValueError):
+            return jsonify(error="Invalid grams value"), 400
+    count = None
+    if d.get("count") is not None and str(d.get("count")).strip() != "":
+        try:
+            c = int(d["count"])
+            if 1 <= c <= 100:
+                count = c
+        except (TypeError, ValueError):
+            return jsonify(error="Invalid count value"), 400
+    try:
+        item = vision.rematch_item(
+            name,
+            nd,
+            grams=grams,
+            count=count,
+            brand=d.get("brand"),
+            variant=d.get("variant"),
+            preparation=d.get("preparation"),
+            fetch_ai_if_unmatched=bool(d.get("fetch_ai", True)),
+        )
+    except Exception:
+        app.logger.exception("Scan rematch failed")
+        lang = session.get("lang", "en")
+        return jsonify(error=translate("scan_failed_err", lang)), 500
+    return jsonify(ok=True, item=item)
 
 
 @app.get("/analysis/choose")
@@ -1202,25 +1281,36 @@ def flow_detected():
         if i.get("source") == "ai":
             foods.append({
                 "source": "ai",
+                "_section": i.get("_section", "scanned"),
                 "id": i.get("id", "ai_item"),
                 "name": i.get("name", "Estimated dish"),
                 "detected_name": i.get("detected_name", i.get("name", "")),
+                "brand": i.get("brand"),
+                "variant": i.get("variant"),
+                "preparation": i.get("preparation"),
+                "count": i.get("count"),
+                "grams": i.get("grams"),
+                "typical_serving_g": i.get("typical_serving_g"),
+                "per_100g": i.get("per_100g") or {},
                 "qty": i.get("qty", 1),
                 "unit": i.get("unit", i.get("estimated_portion", "1 serving")),
                 "estimated_portion": i.get("estimated_portion", i.get("unit", "1 serving")),
                 "cuisine": i.get("cuisine", ""),
-                "confidence": i.get("confidence", 0.75),
-                "estimated_calories": i.get("estimated_calories", i.get("kcal", 0)),
-                "kcal": i.get("kcal", i.get("estimated_calories", 0)),
-                "protein": i.get("protein", 0),
-                "carbs": i.get("carbs", 0),
-                "fats": i.get("fats", 0),
-                "fiber": i.get("fiber", 0),
-                "vitc": i.get("vitc", 0),
-                "calcium": i.get("calcium", 0),
-                "iron": i.get("iron", 0),
+                "confidence": i.get("confidence"),
+                "estimated_calories": i.get("estimated_calories", i.get("kcal")),
+                "kcal": i.get("kcal"),
+                "protein": i.get("protein"),
+                "carbs": i.get("carbs"),
+                "fats": i.get("fats"),
+                "fiber": i.get("fiber"),
+                "vitc": i.get("vitc"),
+                "calcium": i.get("calcium"),
+                "iron": i.get("iron"),
                 "uncertain": bool(i.get("uncertain")),
+                "ambiguous": bool(i.get("ambiguous")),
                 "low_confidence": bool(i.get("low_confidence")),
+                "needs_verify": bool(i.get("needs_verify")),
+                "needs_gram_confirm": bool(i.get("needs_gram_confirm")),
                 "db_candidates": i.get("db_candidates") or [],
                 "source_label": translate("approx_ai", lang),
                 "img": url_for("static", filename="img/foods/default_dish.svg"),
@@ -1231,16 +1321,23 @@ def flow_detected():
                 continue
             base = {k: v for k, v in nd.FOODS_BY_ID[fid].items() if k != "_idx"}
             base["source"] = "db"
+            base["_section"] = i.get("_section", "scanned")
             base["qty"] = i.get("qty", 1)
+            base["grams"] = i.get("grams")
+            base["count"] = i.get("count")
+            base["serving_grams"] = i.get("serving_grams") or vision.parse_serving_grams(base.get("unit"))
             base["name"] = i.get("custom_name") or nd.localized_name(base, lang)
             base["detected_name"] = i.get("detected_name", "")
             base["cuisine"] = i.get("cuisine", "")
             base["estimated_portion"] = i.get("estimated_portion", "")
             base["uncertain"] = bool(i.get("uncertain"))
-            base["confidence"] = i.get("confidence", 0.9)
+            base["ambiguous"] = bool(i.get("ambiguous"))
+            base["confidence"] = i.get("confidence")
             base["low_confidence"] = bool(i.get("low_confidence"))
+            base["needs_verify"] = bool(i.get("needs_verify"))
+            base["needs_gram_confirm"] = bool(i.get("needs_gram_confirm"))
             base["db_candidates"] = i.get("db_candidates") or []
-            base["source_label"] = translate("verified_db", lang)
+            base["source_label"] = i.get("source_label") or ("From database" if i.get("_section") == "manual" else "Database matched")
             base["img"] = food_img(fid)
             foods.append(base)
     db_ids = {f["id"] for f in foods if f["source"] == "db"}
@@ -1261,6 +1358,9 @@ def _save_meal(uid, meal_time, items):
     return cur.lastrowid
 
 
+_MEAL_IDEMP = {}
+
+
 @app.post("/api/meals")
 @login_required()
 def api_meals():
@@ -1269,7 +1369,17 @@ def api_meals():
     mt = d.get("meal_time") or flow().get("meal_time") or "o"
     if not items or mt not in nd.MEAL_SHARE:
         return jsonify(error="Invalid meal"), 400
-    mid = _save_meal(me()["id"], mt, items)
+    uid = me()["id"]
+    idem_key = str(d.get("idempotency_key") or "").strip()[:80]
+    if idem_key:
+        now = time.monotonic()
+        cache_k = f"{uid}:{idem_key}"
+        prev = _MEAL_IDEMP.get(cache_k)
+        if prev and (now - prev[0]) < 15.0:
+            return jsonify(ok=True, id=prev[1], duplicate=True, next=url_for("flow_overview"))
+    mid = _save_meal(uid, mt, items)
+    if idem_key:
+        _MEAL_IDEMP[f"{uid}:{idem_key}"] = (time.monotonic(), mid)
     flow().update(meal_id=mid, items=items)
     save_flow()
     return jsonify(ok=True, id=mid, next=url_for("flow_overview"))

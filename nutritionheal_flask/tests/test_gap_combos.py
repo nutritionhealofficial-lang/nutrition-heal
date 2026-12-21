@@ -100,14 +100,27 @@ class TestGapCombos(unittest.TestCase):
 
     def test_recs_template_unchecked_and_review_modal(self):
         tpl_path = os.path.join(FLASK_DIR, "templates", "recs.html")
+        css_path = os.path.join(FLASK_DIR, "static", "css", "style.css")
         with open(tpl_path, encoding="utf-8") as f:
             tpl = f.read()
+        with open(css_path, encoding="utf-8") as f:
+            css = f.read()
         self.assertNotIn("&#", tpl)
         self.assertIn("reviewModal", tpl)
         self.assertIn("Review Your Selection", tpl)
         self.assertIn("selectedMap", tpl)
-        self.assertNotIn('class="dish-chk" checked', tpl)
+        self.assertIn("activeComboIdx", tpl)
+        self.assertIn("independentIds", tpl)
+        self.assertIn("sel-combo-btn", tpl)
+        self.assertIn("sel-dish-btn", tpl)
+        self.assertIn("st.count === 0 || st.overBudget", tpl)
+        self.assertNotIn('class="dish-chk"', tpl)
+        self.assertNotIn('class="rch-chk"', tpl)
         self.assertNotIn("checked aria-label", tpl)
+        self.assertIn(".sel-dish-btn", css)
+        self.assertIn(".recs-combo-head", css)
+        self.assertIn("@media (max-width: 412px)", css)
+        self.assertIn("overflow-x: hidden", css)
 
 
 if __name__ == "__main__":
