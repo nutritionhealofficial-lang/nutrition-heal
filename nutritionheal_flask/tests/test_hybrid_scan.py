@@ -33,7 +33,7 @@ def _fake_resp(status_code=200, json_obj=None, text=""):
     return r
 
 
-def _gemini_json(payload_dict, model="gemini-2.5-flash"):
+def _gemini_json(payload_dict, model="gemini-3.5-flash-lite"):
     return _fake_resp(
         200,
         json_obj={
@@ -210,10 +210,10 @@ class TestHybridScanEndToEnd(unittest.TestCase):
             ],
         })
 
-        captured_payloads = []
+        captured_calls = []
 
         def fake_post(url, headers=None, json=None, timeout=None):
-            captured_payloads.append(json)
+            captured_calls.append((url, dict(headers or {}), json))
             return thali_resp
 
         with mock.patch("ai_providers.requests.post", side_effect=fake_post) as mp:
@@ -222,13 +222,19 @@ class TestHybridScanEndToEnd(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.get_json())
         self.assertEqual(mp.call_count, 1)  # Single AI call even with unmatched items!
 
+        # Verify primary model and x-goog-api-key header with AQ. key
+        req_url, req_headers, req_json = captured_calls[0]
+        self.assertIn("models/gemini-3.5-flash-lite:generateContent", req_url)
+        self.assertNotIn("key=", req_url)
+        self.assertEqual(req_headers.get("x-goog-api-key"), os.environ["GEMINI_API_KEY"])
+
         # Verify scan payload NEVER sends dataset or PII
-        sent_text = captured_payloads[0]["contents"][0]["parts"][0]["text"].lower()
+        sent_text = req_json["contents"][0]["parts"][0]["text"].lower()
         for forbidden in ("maharashtra_food", "misal pav", "allergies", "password", "otp"):
             self.assertNotIn(forbidden, sent_text)
 
         # Verify Gemini generationConfig
-        gc = captured_payloads[0]["generationConfig"]
+        gc = req_json["generationConfig"]
         self.assertEqual(gc["responseMimeType"], "application/json")
         self.assertEqual(gc["temperature"], 0.1)
         self.assertEqual(gc["maxOutputTokens"], 4096)
@@ -271,7 +277,7 @@ class TestHybridScanEndToEnd(unittest.TestCase):
     def test_invalid_json_retry_non_food_and_manual_search_zero_ai(self):
         # 1. Invalid JSON retries at most once, then succeeds on retry
         seq = [
-            _fake_resp(200, json_obj={"model": "gemini-2.5-flash", "candidates": [{"content": {"parts": [{"text": "not json"}]}}]}),
+            _fake_resp(200, json_obj={"model": "gemini-3.5-flash-lite", "candidates": [{"content": {"parts": [{"text": "not json"}]}}]}),
             _gemini_json({"is_food": False, "items": []}),
         ]
         with mock.patch("ai_providers.requests.post", side_effect=seq) as mp:

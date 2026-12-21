@@ -93,7 +93,7 @@ PROVIDER_CONFIG = [
         "id": "gemini",
         "env_key": "GEMINI_API_KEY",
         "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        "models": ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+        "models": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
     },
     {
         "id": "grok",
