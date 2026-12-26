@@ -20,6 +20,11 @@ CREATE INDEX IF NOT EXISTS idx_meals_user_day ON meals(user_id, day);
 CREATE TABLE IF NOT EXISTS favorites(user_id INTEGER, food_id TEXT, PRIMARY KEY(user_id, food_id));
 CREATE TABLE IF NOT EXISTS fasts(
     id INTEGER PRIMARY KEY, user_id INTEGER, plan TEXT, started_at REAL, ended_at REAL);
+CREATE TABLE IF NOT EXISTS day_plans(
+    user_id INTEGER NOT NULL, day TEXT NOT NULL, tz TEXT,
+    targets_json TEXT NOT NULL, meal_targets_json TEXT NOT NULL, routine_json TEXT NOT NULL,
+    water_l REAL, source TEXT DEFAULT 'live', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT,
+    PRIMARY KEY(user_id, day));
 """
 
 _PROFILE_MIGRATIONS = (
@@ -29,6 +34,17 @@ _PROFILE_MIGRATIONS = (
     ("weight", "REAL"),
     ("target_weight", "REAL"),
     ("targets_json", "TEXT"),
+    ("meal_routine", "TEXT"),      # JSON list of stable meal ids (see meal_config.py)
+    ("tz", "TEXT"),                # last known IANA timezone of the user
+)
+
+# Non-destructive additions to the meals table. Existing rows keep NULLs; `day` stays the local date.
+_MEAL_MIGRATIONS = (
+    ("logged_at_utc", "TEXT"),     # server-generated confirmation timestamp (UTC, ISO-8601)
+    ("tz", "TEXT"),                # IANA timezone applied when the record was confirmed
+    ("submission_id", "TEXT"),     # client idempotency key -> unique per user
+    ("source", "TEXT"),            # scan | manual | gap | demo
+    ("est_price", "REAL"),         # estimated total price for gap-filling confirmations
 )
 
 
@@ -47,5 +63,12 @@ def init(path):
     for col, typ in _PROFILE_MIGRATIONS:
         if col not in existing:
             conn.execute(f"ALTER TABLE profiles ADD COLUMN {col} {typ}")
+    existing_m = {r["name"] for r in conn.execute("PRAGMA table_info(meals)").fetchall()}
+    for col, typ in _MEAL_MIGRATIONS:
+        if col not in existing_m:
+            conn.execute(f"ALTER TABLE meals ADD COLUMN {col} {typ}")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_meals_user_submission "
+                 "ON meals(user_id, submission_id) WHERE submission_id IS NOT NULL")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_meals_user_day_time ON meals(user_id, day, meal_time)")
     conn.commit()
     conn.close()

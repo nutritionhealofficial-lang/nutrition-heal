@@ -5,22 +5,26 @@ import os
 import re
 import secrets
 import smtplib
+import sqlite3
 import ssl
 import time
 import urllib.error
 import urllib.request
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from functools import wraps
+from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import base64
 import requests
 
-from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
+from flask import (Flask, g, has_request_context, jsonify, redirect, render_template, request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+import meal_config as mc
 import nutrition_data as nd
 import vision
 from i18n import LANGS, TEXT as I18N_TEXT, t as translate
@@ -106,12 +110,18 @@ def me():
         g.user = None
         if session.get("uid"):
             r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.age, p.gender, p.height, p.weight, "
-                   "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, p.targets_json, p.onboarded "
+                   "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, "
+                   "p.targets_json, p.meal_routine, p.tz, p.onboarded "
                    "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
             if r:
                 d_user = dict(r)
                 d_user["diet"] = nd.parse_diets(d_user.get("diet")) or ["Vegetarian"]
                 d_user["diet_label"] = ", ".join(d_user["diet"])
+                saved_rt = mc.parse_routine(d_user.get("meal_routine"))
+                d_user["saved_routine"] = saved_rt
+                d_user["has_meal_routine"] = bool(saved_rt)
+                d_user["meal_routine"] = saved_rt or list(mc.DEFAULT_ROUTINE)
+                d_user["needs_routine_setup"] = bool(d_user.get("onboarded")) and not saved_rt
                 g.user = d_user
             else:
                 g.user = None
@@ -175,17 +185,37 @@ def cuisine_img(name):
 
 
 def meal_img(meal_id):
-    jpg = os.path.join(_STATIC_IMG, "meals", f"{meal_id}.jpg")
-    if os.path.isfile(jpg):
-        return url_for("static", filename=f"img/meals/{meal_id}.jpg")
-    return url_for("static", filename=f"img/meals/{meal_id}.svg")
+    fallback_map = {"em": "b", "ms": "s", "bs": "n"}
+    for cid in (meal_id, fallback_map.get(meal_id), "o"):
+        if not cid:
+            continue
+        jpg = os.path.join(_STATIC_IMG, "meals", f"{cid}.jpg")
+        if os.path.isfile(jpg):
+            return url_for("static", filename=f"img/meals/{cid}.jpg")
+        svg = os.path.join(_STATIC_IMG, "meals", f"{cid}.svg")
+        if os.path.isfile(svg):
+            return url_for("static", filename=f"img/meals/{cid}.svg")
+    return url_for("static", filename="img/meals/o.svg")
+
+
+def meal_label_i18n(meal_id, lang=None):
+    lg = lang or (session.get("lang", "en") if has_request_context() else "en")
+    k = f"meal_{meal_id}"
+    tr = translate(k, lg)
+    if tr and tr != k:
+        return tr
+    return mc.label(meal_id)
 
 
 @app.context_processor
 def inject():
     lang = session.get("lang", "en")
+    u = me()
+    tz_name = user_tz(u)
     return dict(t=lambda k: translate(k, lang), lang=lang, langs=LANGS, csrf_token=session.get("csrf", ""),
-                user=me(), contact_email=CONTACT_EMAIL, auth_api_url=AUTH_API_URL, nd=nd,
+                user=u, contact_email=CONTACT_EMAIL, auth_api_url=AUTH_API_URL, nd=nd, mc=mc,
+                meal_label=lambda mid: meal_label_i18n(mid, lang),
+                user_tz=tz_name, local_today=local_today(tz_name, u),
                 food_img=food_img, cuisine_img=cuisine_img, meal_img=meal_img)
 
 
@@ -194,7 +224,10 @@ def headers(r):
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["X-Frame-Options"] = "DENY"
     r.headers["Referrer-Policy"] = "same-origin"
-    if request.path.startswith("/api/") or request.path in ("/dashboard", "/my-dashboard", "/analysis/gap", "/analysis/recommendations"):
+    if request.path.startswith("/api/") or request.path in (
+        "/dashboard", "/my-dashboard", "/goals", "/history",
+        "/analysis/overview", "/analysis/gap", "/analysis/recommendations",
+    ):
         r.headers["Cache-Control"] = "no-store"
     return r
 
@@ -203,8 +236,87 @@ def r1(x):
     return round(float(x), 1)
 
 
+DEFAULT_TZ = "Asia/Kolkata"
+
+
+def valid_tz(name):
+    if not name or not isinstance(name, str):
+        return None
+    s = name.strip()[:64]
+    try:
+        ZoneInfo(s)
+        return s
+    except (ZoneInfoNotFoundError, ValueError, KeyError):
+        return None
+
+
+def utc_now():
+    """Server-generated UTC timestamp (monkeypatchable for midnight/timezone tests)."""
+    return datetime.now(timezone.utc)
+
+
+def user_tz(u=None, explicit=None):
+    for cand in (
+        explicit,
+        (request.headers.get("X-User-Timezone") if has_request_context() else None),
+        (request.args.get("tz") if has_request_context() else None),
+        (session.get("tz") if has_request_context() else None),
+        (u.get("tz") if isinstance(u, dict) else None),
+        DEFAULT_TZ,
+    ):
+        tz_ok = valid_tz(cand)
+        if tz_ok:
+            return tz_ok
+    return "UTC"
+
+
+def local_today(tz_name=None, u=None):
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    return utc_now().astimezone(ZoneInfo(tz_ok)).date().isoformat()
+
+
 def today():
-    return date.today().isoformat()
+    return local_today(u=me() if has_request_context() else None)
+
+
+def parse_iso_date(val):
+    if not val or not isinstance(val, str):
+        return None
+    try:
+        return date.fromisoformat(val.strip()[:10]).isoformat()
+    except ValueError:
+        return None
+
+
+def format_local_time(utc_iso, tz_name):
+    if not utc_iso:
+        return ""
+    tz_ok = valid_tz(tz_name) or DEFAULT_TZ
+    try:
+        dt = datetime.fromisoformat(str(utc_iso).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        loc = dt.astimezone(ZoneInfo(tz_ok))
+        hr = loc.hour % 12 or 12
+        ampm = "AM" if loc.hour < 12 else "PM"
+        return f"{hr}:{loc.minute:02d} {ampm}"
+    except Exception:
+        return ""
+
+
+def format_display_day_time(day_str, utc_iso, tz_name, cur_today):
+    tm = format_local_time(utc_iso, tz_name)
+    if day_str == cur_today:
+        return f"Today, {tm}" if tm else "Today"
+    try:
+        d_obj = date.fromisoformat(day_str)
+        t_obj = date.fromisoformat(cur_today)
+        if (t_obj - d_obj).days == 1:
+            return f"Yesterday, {tm}" if tm else "Yesterday"
+        lbl = d_obj.strftime("%d %b")
+        return f"{lbl}, {tm}" if tm else lbl
+    except Exception:
+        return f"{day_str} {tm}".strip()
 
 
 def flow():
@@ -311,28 +423,180 @@ def items_valid(items):
     return out
 
 
-def consumed(uid, day=None):
-    row = q1("SELECT " + ",".join("COALESCE(SUM(%s),0) AS %s" % (k, k) for k in nd.NUT) +
-             " FROM meals WHERE user_id=? AND day=?", (uid, day or today()))
+def consumed(uid, day=None, meal_time=None):
+    day_str = day or today()
+    if meal_time:
+        row = q1("SELECT " + ",".join("COALESCE(SUM(%s),0) AS %s" % (k, k) for k in nd.NUT) +
+                 " FROM meals WHERE user_id=? AND day=? AND meal_time=?", (uid, day_str, meal_time))
+    else:
+        row = q1("SELECT " + ",".join("COALESCE(SUM(%s),0) AS %s" % (k, k) for k in nd.NUT) +
+                 " FROM meals WHERE user_id=? AND day=?", (uid, day_str))
     return {k: float(row[k]) for k in nd.NUT}
 
 
-def summary(u):
-    tg, c = nd.targets(u), consumed(u["id"])
-    pct = {k: min(100, round(c[k] / tg[k] * 100)) if tg[k] else 0 for k in nd.NUT}
-    left_raw = {k: max(0.0, tg[k] - c[k]) for k in nd.NUT}
+def effective_routine(u):
+    if not u:
+        return list(mc.DEFAULT_ROUTINE)
+    rt = u.get("meal_routine")
+    if isinstance(rt, list) and rt:
+        return mc.sort_meals(rt)
+    parsed = mc.parse_routine(rt)
+    return parsed or list(mc.DEFAULT_ROUTINE)
+
+
+def get_day_plan(u, day_str=None, tz_name=None, create_if_missing=False):
+    """Return authoritative daily & meal-wise targets for (user, local_day).
+
+    Preserves historical target snapshots in `day_plans`. Only creates a snapshot when
+    `create_if_missing=True` (e.g. when a meal is confirmed or the user adjusts today's plan).
+    """
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    d_str = parse_iso_date(day_str) or local_today(tz_ok, u)
+    row = q1("SELECT day, tz, targets_json, meal_targets_json, routine_json, water_l, source "
+             "FROM day_plans WHERE user_id=? AND day=?", (u["id"], d_str))
+    if row:
+        try:
+            tg = json.loads(row["targets_json"])
+            mt = json.loads(row["meal_targets_json"])
+            rt = mc.parse_routine(row["routine_json"]) or list(mc.DEFAULT_ROUTINE)
+            return {
+                "day": row["day"],
+                "tz": row["tz"] or tz_ok,
+                "targets": tg,
+                "meal_targets": mt,
+                "routine": rt,
+                "water_l": row["water_l"],
+                "source": row["source"] or "snapshot",
+                "is_snapshot": True,
+            }
+        except Exception:
+            pass
+
+    daily = mc.round_targets(nd.targets(u))
+    rt = effective_routine(u)
+    mt = mc.distribute(daily, rt)
+    plan = {
+        "day": d_str,
+        "tz": tz_ok,
+        "targets": daily,
+        "meal_targets": mt,
+        "routine": rt,
+        "water_l": None,
+        "source": "live",
+        "is_snapshot": False,
+    }
+    if create_if_missing:
+        now_iso = utc_now().isoformat()
+        conn().execute(
+            "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
+            (u["id"], d_str, tz_ok, json.dumps(daily), json.dumps(mt), json.dumps(rt), None, "snapshot", now_iso),
+        )
+        conn().commit()
+        plan["is_snapshot"] = True
+        plan["source"] = "snapshot"
+    return plan
+
+
+def _expand_meal_items(raw_items, lang="en"):
+    dishes = []
+    for it in (raw_items or []):
+        if not isinstance(it, dict):
+            continue
+        qty = float(it.get("qty") or 1.0)
+        if it.get("source") == "ai":
+            name = str(it.get("name") or "Estimated dish").strip()
+            nut = {k: (round(float(it[k]) * qty, 1) if it.get(k) is not None else None) for k in nd.NUT}
+            dishes.append({
+                "id": it.get("id") or "ai_item",
+                "name": name,
+                "qty": qty,
+                "unit": it.get("unit") or "1 serving",
+                "source": "ai",
+                "nutrition": nut,
+            })
+        else:
+            fid = it.get("id")
+            f = nd.FOODS_BY_ID.get(fid)
+            if not f:
+                continue
+            name = it.get("custom_name") or nd.localized_name(f, lang)
+            nut = {k: (round(float(f[k]) * qty, 1) if f.get(k) is not None else None) for k in nd.NUT}
+            dishes.append({
+                "id": fid,
+                "name": name,
+                "qty": qty,
+                "unit": f.get("unit") or "1 serving",
+                "source": "db",
+                "nutrition": nut,
+            })
+    return dishes
+
+
+def recent_confirmed_meals(u, limit=3, tz_name=None, lang="en"):
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    cur_today = local_today(tz_ok, u)
+    rows = q(
+        "SELECT id, day, meal_time, name, kcal, logged_at_utc, created_at, tz FROM meals "
+        "WHERE user_id=? ORDER BY day DESC, COALESCE(logged_at_utc, created_at) DESC, id DESC LIMIT 30",
+        (u["id"],),
+    )
+    # Group consecutive/same-(day, meal_time) confirmed entries into meal sessions, newest first
+    seen = {}
+    ordered_keys = []
+    for r in rows:
+        key = (r["day"], r["meal_time"])
+        if key not in seen:
+            seen[key] = {
+                "id": r["id"],
+                "day": r["day"],
+                "meal_time": r["meal_time"],
+                "meal_label": meal_label_i18n(r["meal_time"], lang),
+                "meal_icon": mc.icon(r["meal_time"]),
+                "kcal": float(r["kcal"] or 0.0),
+                "logged_at_utc": r["logged_at_utc"] or r["created_at"],
+                "tz": r["tz"] or tz_ok,
+                "count": 1,
+            }
+            ordered_keys.append(key)
+        else:
+            seen[key]["kcal"] += float(r["kcal"] or 0.0)
+            seen[key]["count"] += 1
+        if len(ordered_keys) >= limit:
+            # Continue summing if remaining rows belong to an already-seen key
+            pass
+    out = []
+    for key in ordered_keys[:limit]:
+        item = seen[key]
+        item["kcal"] = round(item["kcal"])
+        item["logged_time"] = format_local_time(item["logged_at_utc"], item["tz"])
+        item["display_time"] = format_display_day_time(item["day"], item["logged_at_utc"], item["tz"], cur_today)
+        item["detail_url"] = f"/history?day={item['day']}&meal={item['meal_time']}"
+        out.append(item)
+    return out
+
+
+def summary(u, day=None, tz_name=None):
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    day_str = parse_iso_date(day) or local_today(tz_ok, u)
+    lang = session.get("lang", "en") if has_request_context() else "en"
+    plan = get_day_plan(u, day_str, tz_ok)
+    tg = plan["targets"]
+    c = consumed(u["id"], day_str)
+    pct = {k: min(100, round(c[k] / tg[k] * 100)) if tg.get(k) else 0 for k in nd.NUT}
+    left_raw = {k: max(0.0, float(tg.get(k, 0.0)) - c[k]) for k in nd.NUT}
     left = {k: r1(left_raw[k]) for k in nd.NUT}
-    pend_pct = {k: round(left_raw[k] / tg[k] * 100, 1) if tg[k] else 0.0 for k in nd.CORE_TRACKED}
-    goal_completed = all((left_raw[k] / tg[k] <= 0.05) if tg[k] else True for k in nd.CORE_TRACKED)
-    active_gaps = sorted([k for k in nd.CORE_TRACKED if tg[k] and left_raw[k] / tg[k] > 0.05], key=lambda k: -(left_raw[k] / tg[k]))
-    primary_gap = active_gaps[0] if active_gaps else max(nd.CORE_TRACKED, key=lambda k: (left_raw[k] / tg[k]) if tg[k] else 0.0)
+    pend_pct = {k: round(left_raw[k] / tg[k] * 100, 1) if tg.get(k) else 0.0 for k in nd.CORE_TRACKED}
+    goal_completed = all((left_raw[k] / tg[k] <= 0.05) if tg.get(k) else True for k in nd.CORE_TRACKED)
+    active_gaps = sorted([k for k in nd.CORE_TRACKED if tg.get(k) and left_raw[k] / tg[k] > 0.05], key=lambda k: -(left_raw[k] / tg[k]))
+    primary_gap = active_gaps[0] if active_gaps else max(nd.CORE_TRACKED, key=lambda k: (left_raw[k] / tg[k]) if tg.get(k) else 0.0)
     pending_rows = [
         {"key": k, "label": nd.LABEL[k], "unit": nd.UNIT[k], "gap": left[k], "gap_raw": left_raw[k],
-         "pend_pct": pend_pct[k], "target": r1(tg[k]), "consumed": r1(c[k])}
+         "pend_pct": pend_pct[k], "target": r1(tg.get(k, 0.0)), "consumed": r1(c[k])}
         for k in nd.CORE_TRACKED
     ]
-    rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber FROM meals "
-             "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], today()))
+    rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber, logged_at_utc, created_at, tz FROM meals "
+             "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], day_str))
     today_meals = []
     any_ai = False
     for r in rows:
@@ -346,7 +610,10 @@ def summary(u):
         today_meals.append({
             "id": r["id"],
             "name": r["name"],
-            "meal_time": nd.MEAL_LABEL.get(r["meal_time"], "Meal"),
+            "meal_time_id": r["meal_time"],
+            "meal_time": meal_label_i18n(r["meal_time"], lang),
+            "meal_icon": mc.icon(r["meal_time"]),
+            "logged_time": format_local_time(r["logged_at_utc"] or r["created_at"], r["tz"] or tz_ok),
             "kcal": round(r["kcal"]),
             "protein": r1(r["protein"]),
             "carbs": r1(r["carbs"]),
@@ -354,26 +621,150 @@ def summary(u):
             "fiber": r1(r["fiber"]),
             "has_ai_estimate": has_ai,
         })
-    water_cur = nd.WATER_MID_L.get(u.get("water"), 1.5)
-    return {"targets": {k: r1(v) for k, v in tg.items()}, "consumed": {k: r1(v) for k, v in c.items()},
-            "pct": pct, "left": left, "left_raw": left_raw, "covered": pct["kcal"],
-            "goal_completed": goal_completed, "primary_gap": primary_gap, "active_gaps": active_gaps,
-            "pending_rows": pending_rows, "has_ai_estimate": any_ai,
-            "water_current": water_cur, "water_left": r1(max(0.0, tg["water"] - water_cur)),
-            "meals_today": len(today_meals), "today_meals": today_meals}
+    water_target = round(float(tg.get("water") or 2.3), 2)
+    water_cur = round(float(plan["water_l"]), 2) if plan.get("water_l") is not None else round(float(nd.WATER_MID_L.get(u.get("water"), 1.5)), 2)
+    water_left = round(max(0.0, water_target - water_cur), 2)
+    water_pct = min(100, round(water_cur / water_target * 100)) if water_target > 0 else 0
+    return {
+        "day": day_str,
+        "local_date": day_str,
+        "tz": tz_ok,
+        "targets": {k: r1(v) for k, v in tg.items()},
+        "meal_targets": plan["meal_targets"],
+        "routine": plan["routine"],
+        "consumed": {k: r1(v) for k, v in c.items()},
+        "pct": pct,
+        "left": left,
+        "left_raw": left_raw,
+        "covered": pct["kcal"],
+        "goal_completed": goal_completed,
+        "primary_gap": primary_gap,
+        "active_gaps": active_gaps,
+        "pending_rows": pending_rows,
+        "has_ai_estimate": any_ai,
+        "water_target": water_target,
+        "water_current": water_cur,
+        "water_left": water_left,
+        "water_pct": water_pct,
+        "meals_today": len(today_meals),
+        "today_meals": today_meals,
+        "recent_meals": recent_confirmed_meals(u, limit=3, tz_name=tz_ok, lang=lang),
+        "needs_routine_setup": bool(u.get("needs_routine_setup")),
+    }
+
+
+def meal_analysis(u, meal_time, day_str=None, tz_name=None):
+    """Authoritative nutrition analysis for ONE selected meal on ONE local date only.
+
+    - Sums ONLY confirmed records for (user_id, day, meal_time).
+    - Uses that meal's target from the day's plan (never full-day, never other meals).
+    - Pending nutrient = max(0, meal_target - meal_consumed) (never negative).
+    """
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    d_str = parse_iso_date(day_str) or local_today(tz_ok, u)
+    lang = session.get("lang", "en") if has_request_context() else "en"
+    mt = meal_time if (mc.is_valid(meal_time) or meal_time in mc.LEGACY_LABEL) else (effective_routine(u)[0])
+    plan = get_day_plan(u, d_str, tz_ok)
+    in_routine = mt in plan["meal_targets"]
+    if in_routine:
+        mt_target = dict(plan["meal_targets"][mt])
+    else:
+        # Unselected / occasional meal: do not allocate silently to daily plan.
+        # Compute a preview reference target only for display, while offering explicit plan adjustment.
+        preview_dist = mc.distribute(plan["targets"], mc.sort_meals(plan["routine"] + [mt])) if mc.is_valid(mt) else {}
+        mt_target = dict(preview_dist.get(mt, {k: 0.0 for k in nd.NUT}))
+
+    rows_db = q(
+        "SELECT id, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, logged_at_utc, created_at, tz, source "
+        "FROM meals WHERE user_id=? AND day=? AND meal_time=? ORDER BY id ASC",
+        (u["id"], d_str, mt),
+    )
+    cons = {k: 0.0 for k in nd.NUT}
+    dishes = []
+    meal_names = []
+    has_ai = False
+    latest_id = None
+    for r in rows_db:
+        latest_id = r["id"]
+        if r["name"]:
+            meal_names.append(r["name"])
+        for k in nd.NUT:
+            cons[k] += float(r[k] or 0.0)
+        try:
+            raw_items = json.loads(r["items"] or "[]")
+        except Exception:
+            raw_items = []
+        if any(isinstance(it, dict) and it.get("source") == "ai" for it in raw_items):
+            has_ai = True
+        tm_str = format_local_time(r["logged_at_utc"] or r["created_at"], r["tz"] or tz_ok)
+        for d_item in _expand_meal_items(raw_items, lang):
+            d_item["meal_record_id"] = r["id"]
+            d_item["logged_time"] = tm_str
+            dishes.append(d_item)
+
+    rows = []
+    pending_map = {}
+    for k in nd.NUT:
+        t_val = float(mt_target.get(k, 0.0))
+        c_val = float(cons[k])
+        gap_val = max(0.0, t_val - c_val)
+        pct_val = min(100, round(c_val / t_val * 100)) if t_val > 0 else (100 if c_val > 0 else 0)
+        pending_map[k] = r1(gap_val)
+        rows.append({
+            "key": k,
+            "label": nd.LABEL[k],
+            "short_label": "Carbs" if k == "carbs" else nd.LABEL[k],
+            "unit": nd.UNIT[k],
+            "got": r1(c_val),
+            "target": r1(t_val),
+            "pct": pct_val,
+            "covered": gap_val <= (t_val * 0.05 if t_val > 0 else 0.0),
+            "exceeded": t_val > 0 and c_val > t_val,
+            "gap": r1(gap_val),
+        })
+
+    kcal_row = rows[0]
+    active_gaps = sorted(
+        [r["key"] for r in rows if r["key"] in nd.CORE_TRACKED and r["target"] > 0 and r["gap"] / r["target"] > 0.05],
+        key=lambda k: -(pending_map[k] / max(mt_target.get(k, 1.0), 1e-6)),
+    )
+    primary_gap = active_gaps[0] if active_gaps else "kcal"
+    meal_completed = bool(rows_db) and all(r["covered"] for r in rows if r["key"] in nd.CORE_TRACKED)
+    lbl = meal_label_i18n(mt, lang)
+    return {
+        "id": latest_id,
+        "day": d_str,
+        "tz": tz_ok,
+        "meal_time": mt,
+        "meal_label": lbl,
+        "meal_icon": mc.icon(mt),
+        "time_range": mc.MEAL_TIME_RANGE.get(mt, ""),
+        "in_routine": in_routine,
+        "outside_routine": not in_routine and mc.is_valid(mt),
+        "has_confirmed_meals": bool(rows_db),
+        "name": ", ".join(dict.fromkeys(d["name"] for d in dishes)) or (meal_names[-1] if meal_names else lbl),
+        "dishes": dishes,
+        "has_ai_estimate": has_ai,
+        "target": {k: r1(mt_target.get(k, 0.0)) for k in nd.NUT},
+        "consumed": {k: r1(cons[k]) for k in nd.NUT},
+        "pending": pending_map,
+        "gap": pending_map,
+        "rows": rows,
+        "core_rows": rows[:4],
+        "extra_rows": rows[4:],
+        "calorie_pct": kcal_row["pct"],
+        "overall": kcal_row["pct"],
+        "primary_gap": primary_gap,
+        "active_gaps": active_gaps,
+        "meal_completed": meal_completed,
+        "whats_pending_title": translate("whats_pending_for", lang).replace("{meal}", lbl),
+        "fill_gap_label": translate("fill_meal_gap", lang).replace("{meal}", lbl),
+    }
 
 
 def meal_overview(u, m):
-    tg, share = nd.targets(u), nd.MEAL_SHARE.get(m["meal_time"], 0.3)
-    rows = []
-    for k in nd.NUT[:6]:
-        target = tg[k] * share
-        pct = min(100, round(m[k] / target * 100)) if target else 100
-        rows.append({"key": k, "label": nd.LABEL[k], "unit": nd.UNIT[k], "got": r1(m[k]), "target": r1(target),
-                     "pct": pct, "covered": pct >= 85, "gap": r1(max(0, target - m[k]))})
-    return {"id": m["id"], "name": m["name"], "meal_time": nd.MEAL_LABEL.get(m["meal_time"], "Meal"),
-            "rows": rows, "overall": round(sum(r["pct"] for r in rows) / len(rows)),
-            "gap": {r["key"]: r["gap"] for r in rows}}
+    """Backward-compatible wrapper around meal_analysis for a saved meal record."""
+    return meal_analysis(u, m["meal_time"], day_str=m["day"])
 
 
 def current_meal(u):
@@ -382,10 +773,11 @@ def current_meal(u):
     return m
 
 
-def recommend(u, gap_ignored, group, budget, prefs):
+def recommend(u, gap_ignored, group, budget, prefs, target_override=None, cons_override=None):
     favs = {r["food_id"] for r in q("SELECT food_id FROM favorites WHERE user_id=?", (u["id"],))}
     lang = session.get("lang", "en")
-    res = nd.analyze_gap(u, consumed(u["id"]), cuisine_group=group, budget=budget, prefs=prefs,
+    c_use = cons_override if cons_override is not None else consumed(u["id"])
+    res = nd.analyze_gap(u, c_use, cuisine_group=group, budget=budget, prefs=prefs,
                          fav_ids=favs, lang=lang, food_img_fn=food_img)
     return res["foods"], res["note"], res
 
@@ -563,10 +955,12 @@ def demo():
     uid = new_user(guest=1)
     run("UPDATE profiles SET name='Aryan', age=26, gender='Male', height=175, weight=70, target_weight=NULL, "
         "goal='Maintain Health', diet='[\"Vegetarian\"]', activity='Moderately Active', water='2 - 3 L', "
-        "allergies='', notes='', onboarded=1 WHERE user_id=?", (uid,))
+        "allergies='', notes='', meal_routine=?, tz=?, onboarded=1 WHERE user_id=?",
+        (json.dumps(mc.DEFAULT_ROUTINE), DEFAULT_TZ, uid))
     for mt, items in (("b", [{"id": "poha", "qty": 1}]), ("l", [{"id": "dal_rice", "qty": 1}])):
-        _save_meal(uid, mt, items)
+        _save_meal(uid, mt, items, tz_name=DEFAULT_TZ, source="demo")
     start_session(uid)
+    session["tz"] = DEFAULT_TZ
     return redirect(url_for("dashboard"))
 
 
@@ -732,12 +1126,27 @@ def set_lang():
     return jsonify(ok=True)
 
 
+@app.post("/api/timezone")
+def set_timezone():
+    d = body()
+    tz_ok = valid_tz(d.get("tz"))
+    if not tz_ok:
+        return jsonify(error="Invalid IANA timezone"), 400
+    session["tz"] = tz_ok
+    u = me()
+    if u:
+        run("UPDATE profiles SET tz=? WHERE user_id=?", (tz_ok, u["id"]))
+        g.pop("user", None)
+    now_u = utc_now()
+    return jsonify(ok=True, tz=tz_ok, local_date=local_today(tz_ok, u), server_utc=now_u.isoformat())
+
+
 @app.post("/api/account/delete")
 @login_required(onboarded=False)
 def delete_account():
     uid = me()["id"]
-    for tbl, col in (("meals", "user_id"), ("favorites", "user_id"), ("fasts", "user_id"),
-                     ("profiles", "user_id"), ("users", "id")):
+    for tbl, col in (("meals", "user_id"), ("day_plans", "user_id"), ("favorites", "user_id"),
+                     ("fasts", "user_id"), ("profiles", "user_id"), ("users", "id")):
         run("DELETE FROM %s WHERE %s=?" % (tbl, col), (uid,))
     session.clear()
     return jsonify(ok=True, next=url_for("landing"))
@@ -809,16 +1218,118 @@ def save_profile():
         if vals["goal"] == "Weight Gain" and tw <= weight:
             return jsonify(error="Target weight should be greater than your current weight for weight gain"), 400
 
-    tg_dict = nd.targets({
+    cur_user = me()
+    routine_raw = d.get("meal_routine")
+    if routine_raw is not None:
+        routine_list = mc.parse_routine(routine_raw)
+        if not routine_list:
+            return jsonify(error="Please select at least one meal for your daily routine"), 400
+        routine_json = json.dumps(routine_list)
+    else:
+        routine_json = json.dumps(cur_user["saved_routine"]) if cur_user and cur_user.get("saved_routine") else None
+
+    tz_ok = valid_tz(d.get("tz")) or user_tz(cur_user)
+    session["tz"] = tz_ok
+
+    tg_dict = mc.round_targets(nd.targets({
         "age": age, "gender": gender, "height": height, "weight": weight, "target_weight": tw,
         "goal": vals["goal"], "diet": vals["diet"], "activity": vals["activity"], "notes": str(d.get("notes", ""))[:300],
-    })
+    }))
     run("UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
-        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, onboarded=1 WHERE user_id=?",
+        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, meal_routine=?, tz=?, onboarded=1 WHERE user_id=?",
         (name, age, gender, height, weight, tw, vals["goal"], json.dumps(vals["diet"]), vals["activity"], vals["water"],
-         str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], json.dumps(tg_dict), me()["id"]))
+         str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], json.dumps(tg_dict), routine_json, tz_ok, cur_user["id"]))
     g.pop("user", None)
     return jsonify(ok=True, profile=me(), summary=summary(me()), next=url_for("dashboard"))
+
+
+@app.route("/api/routine", methods=["POST", "PUT"])
+@login_required()
+def save_routine():
+    u = me()
+    d = body()
+    rt = mc.parse_routine(d.get("routine") if "routine" in d else d.get("meal_routine"))
+    if not rt:
+        return jsonify(error="Please select at least one meal"), 400
+    apply_today = bool(d.get("apply_today", False))
+    tz_ok = user_tz(u, d.get("tz"))
+    today_str = local_today(tz_ok, u)
+
+    run("UPDATE profiles SET meal_routine=?, tz=? WHERE user_id=?", (json.dumps(rt), tz_ok, u["id"]))
+    g.pop("user", None)
+    u = me()
+
+    daily = mc.round_targets(nd.targets(u))
+    mt = mc.distribute(daily, rt)
+    if apply_today:
+        existing = q1("SELECT water_l FROM day_plans WHERE user_id=? AND day=?", (u["id"], today_str))
+        water_l = existing["water_l"] if existing else None
+        now_iso = utc_now().isoformat()
+        conn().execute(
+            "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(user_id, day) DO UPDATE SET targets_json=excluded.targets_json, "
+            "meal_targets_json=excluded.meal_targets_json, routine_json=excluded.routine_json, "
+            "source='edited', updated_at=excluded.updated_at",
+            (u["id"], today_str, tz_ok, json.dumps(daily), json.dumps(mt), json.dumps(rt), water_l, "edited", now_iso),
+        )
+        conn().commit()
+
+    return jsonify(ok=True, routine=rt, targets=daily, meal_targets=mt,
+                   apply_today=apply_today, summary=summary(u, day=today_str, tz_name=tz_ok))
+
+
+@app.post("/api/day-plan/adjust")
+@login_required()
+def adjust_day_plan():
+    """Explicitly include an occasional meal in a specific day's plan without increasing daily targets."""
+    u = me()
+    d = body()
+    mt = str(d.get("meal_time") or "").strip()
+    if not mc.is_valid(mt):
+        return jsonify(error="Invalid meal type"), 400
+    tz_ok = user_tz(u, d.get("tz"))
+    today_str = local_today(tz_ok, u)
+    day_str = parse_iso_date(d.get("day")) or today_str
+    if day_str > today_str:
+        return jsonify(error="Cannot adjust a future date"), 400
+    plan = get_day_plan(u, day_str, tz_ok, create_if_missing=True)
+    new_rt = mc.sort_meals(list(plan["routine"]) + [mt])
+    new_mt = mc.distribute(plan["targets"], new_rt)
+    now_iso = utc_now().isoformat()
+    conn().execute(
+        "UPDATE day_plans SET meal_targets_json=?, routine_json=?, source='adjusted', updated_at=? "
+        "WHERE user_id=? AND day=?",
+        (json.dumps(new_mt), json.dumps(new_rt), now_iso, u["id"], day_str),
+    )
+    conn().commit()
+    return jsonify(ok=True, day=day_str, routine=new_rt, targets=plan["targets"],
+                   meal_targets=new_mt, meal_analysis=meal_analysis(u, mt, day_str, tz_ok))
+
+
+@app.post("/api/water")
+@login_required()
+def api_water():
+    u = me()
+    d = body()
+    tz_ok = user_tz(u, d.get("tz"))
+    day_str = parse_iso_date(d.get("day")) or local_today(tz_ok, u)
+    plan = get_day_plan(u, day_str, tz_ok, create_if_missing=True)
+    cur_val = float(plan["water_l"]) if plan.get("water_l") is not None else float(nd.WATER_MID_L.get(u.get("water"), 1.5))
+    if "delta" in d:
+        try:
+            new_val = round(max(0.0, min(10.0, cur_val + float(d["delta"]))), 2)
+        except (TypeError, ValueError):
+            return jsonify(error="Invalid water delta"), 400
+    else:
+        try:
+            new_val = round(max(0.0, min(10.0, float(d.get("water_l", cur_val)))), 2)
+        except (TypeError, ValueError):
+            return jsonify(error="Invalid water value"), 400
+    conn().execute("UPDATE day_plans SET water_l=?, updated_at=? WHERE user_id=? AND day=?",
+                   (new_val, utc_now().isoformat(), u["id"], day_str))
+    conn().commit()
+    return jsonify(ok=True, summary=summary(u, day=day_str, tz_name=tz_ok))
 
 
 @app.route("/api/meals/<int:mid>", methods=["DELETE"])
@@ -852,7 +1363,187 @@ def api_summary():
 @app.get("/my-dashboard")
 @login_required()
 def my_dashboard():
-    return render_template("mydash.html", s=summary(me()))
+    return render_template("mydash.html", s=summary(me()), active="my_dashboard")
+
+
+def _goals_payload(u, tz_name=None):
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    day_str = local_today(tz_ok, u)
+    lang = session.get("lang", "en") if has_request_context() else "en"
+    daily = mc.round_targets(nd.targets(u))
+    rt = effective_routine(u)
+    plan_today = get_day_plan(u, day_str, tz_ok)
+    mt_map = mc.distribute(daily, rt)
+    cards = []
+    for mid in rt:
+        tg = mt_map.get(mid, {})
+        cards.append({
+            "id": mid,
+            "label": meal_label_i18n(mid, lang),
+            "icon": mc.icon(mid),
+            "time_range": mc.MEAL_TIME_RANGE.get(mid, ""),
+            "kind": mc.MEAL_KIND.get(mid, "main"),
+            "targets": tg,
+        })
+    has_logged_today = bool(q1("SELECT 1 FROM meals WHERE user_id=? AND day=? LIMIT 1", (u["id"], day_str)))
+    return {
+        "day": day_str,
+        "tz": tz_ok,
+        "daily": daily,
+        "routine": rt,
+        "has_meal_routine": bool(u.get("has_meal_routine")),
+        "has_logged_today": has_logged_today,
+        "today_plan_routine": plan_today["routine"],
+        "meals": cards,
+        "all_options": mc.options(rt, translate=lambda k: translate(k, lang)),
+    }
+
+
+@app.get("/goals")
+@login_required()
+def goals_page():
+    u = me()
+    return render_template("goals.html", gdata=_goals_payload(u), active="goals")
+
+
+@app.get("/api/goals")
+@login_required()
+def api_goals():
+    return jsonify(_goals_payload(me()))
+
+
+def _history_payload(u, day_str=None, tz_name=None):
+    tz_ok = valid_tz(tz_name) or user_tz(u)
+    cur_today = local_today(tz_ok, u)
+    sel_day = parse_iso_date(day_str) or cur_today
+    if sel_day > cur_today:
+        return None, "Cannot view future dates"
+    lang = session.get("lang", "en") if has_request_context() else "en"
+    plan = get_day_plan(u, sel_day, tz_ok)
+    daily_tg = plan["targets"]
+    cons_day = consumed(u["id"], sel_day)
+    daily_pct = {k: min(100, round(cons_day[k] / daily_tg[k] * 100)) if daily_tg.get(k) else 0 for k in nd.NUT}
+    daily_rem = {k: r1(max(0.0, float(daily_tg.get(k, 0.0)) - cons_day[k])) for k in nd.NUT}
+
+    rows = q(
+        "SELECT id, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, "
+        "logged_at_utc, created_at, tz, source, est_price FROM meals "
+        "WHERE user_id=? AND day=? ORDER BY id ASC",
+        (u["id"], sel_day),
+    )
+    grouped = {}
+    for r in rows:
+        mt = r["meal_time"] or "o"
+        grp = grouped.setdefault(mt, {
+            "meal_time": mt,
+            "meal_label": meal_label_i18n(mt, lang),
+            "meal_icon": mc.icon(mt),
+            "time_range": mc.MEAL_TIME_RANGE.get(mt, ""),
+            "consumed": {k: 0.0 for k in nd.NUT},
+            "dishes": [],
+            "first_time": "",
+            "last_time": "",
+            "record_ids": [],
+        })
+        grp["record_ids"].append(r["id"])
+        for k in nd.NUT:
+            grp["consumed"][k] += float(r[k] or 0.0)
+        tm_str = format_local_time(r["logged_at_utc"] or r["created_at"], r["tz"] or tz_ok)
+        if tm_str:
+            if not grp["first_time"]:
+                grp["first_time"] = tm_str
+            grp["last_time"] = tm_str
+        try:
+            raw_items = json.loads(r["items"] or "[]")
+        except Exception:
+            raw_items = []
+        for d_item in _expand_meal_items(raw_items, lang):
+            d_item["meal_record_id"] = r["id"]
+            d_item["logged_time"] = tm_str
+            grp["dishes"].append(d_item)
+
+    # Sort confirmed meals chronologically using central meal_config
+    logged_meals = []
+    for mt in mc.sort_meals(list(grouped.keys())):
+        grp = grouped[mt]
+        orig_tg = plan["meal_targets"].get(mt)
+        has_target = isinstance(orig_tg, dict) and orig_tg.get("kcal", 0) > 0
+        mt_tg = orig_tg if has_target else {k: 0.0 for k in nd.NUT}
+        cons_r = {k: r1(grp["consumed"][k]) for k in nd.NUT}
+        rem_r = {k: r1(max(0.0, float(mt_tg.get(k, 0.0)) - grp["consumed"][k])) for k in nd.NUT}
+        pct_r = {k: min(100, round(grp["consumed"][k] / mt_tg[k] * 100)) if mt_tg.get(k) else 0 for k in nd.NUT}
+        logged_meals.append({
+            "meal_time": mt,
+            "meal_label": grp["meal_label"],
+            "meal_icon": grp["meal_icon"],
+            "time_range": grp["time_range"],
+            "logged_time": grp["first_time"],
+            "consumed": cons_r,
+            "target": {k: r1(mt_tg.get(k, 0.0)) for k in nd.NUT},
+            "has_target": has_target,
+            "remaining": rem_r,
+            "pct": pct_r,
+            "dishes": grp["dishes"],
+            "record_ids": grp["record_ids"],
+        })
+
+    sel_date_obj = date.fromisoformat(sel_day)
+    prev_day = (sel_date_obj - timedelta(days=1)).isoformat()
+    next_day = (sel_date_obj + timedelta(days=1)).isoformat()
+    can_next = next_day <= cur_today
+    disp_date = sel_date_obj.strftime("%d %b %Y") + (" (Today)" if sel_day == cur_today else "")
+
+    return {
+        "day": sel_day,
+        "today": cur_today,
+        "tz": tz_ok,
+        "is_today": sel_day == cur_today,
+        "display_date": disp_date,
+        "prev_day": prev_day,
+        "next_day": next_day if can_next else None,
+        "can_next": can_next,
+        "daily_summary": {
+            "targets": {k: r1(v) for k, v in daily_tg.items()},
+            "consumed": {k: r1(v) for k, v in cons_day.items()},
+            "remaining": daily_rem,
+            "pct": daily_pct,
+        },
+        "logged_meals": logged_meals,
+        "meal_count": len(logged_meals),
+        "plan_source": plan["source"],
+    }, None
+
+
+@app.get("/history")
+@login_required()
+def history_page():
+    u = me()
+    req_day = request.args.get("day", "").strip()
+    open_meal = request.args.get("meal", "").strip()
+    hdata, err = _history_payload(u, req_day)
+    if err:
+        hdata, _ = _history_payload(u, None)
+    return render_template("history.html", h=hdata, open_meal=open_meal, active="history")
+
+
+@app.get("/api/history")
+@login_required()
+def api_history():
+    u = me()
+    req_day = request.args.get("day", "").strip()
+    hdata, err = _history_payload(u, req_day)
+    if err:
+        return jsonify(error=err), 400
+    return jsonify(hdata)
+
+
+@app.get("/api/meal-analysis")
+@login_required()
+def api_meal_analysis():
+    u = me()
+    mt = (request.args.get("meal_time") or flow().get("meal_time") or effective_routine(u)[0]).strip()
+    day_str = parse_iso_date(request.args.get("day")) or flow().get("day") or local_today(u=u)
+    return jsonify(meal_analysis(u, mt, day_str=day_str))
 
 
 @app.get("/fasting")
@@ -904,9 +1595,24 @@ def flow_cuisine():
 @app.get("/analysis/meal-time")
 @login_required()
 def flow_meal_time():
-    opts = [dict(id=i, label=l, emoji=e, img=meal_img(i)) for i, l, e, _ in nd.MEAL_TIMES]
-    return render_template("flow_select.html", step=2, key="meal_time", options=opts, selected=flow().get("meal_time"),
-                           title="Select Your Meal Time", sub="Choose when you usually have this meal.",
+    u = me()
+    lang = session.get("lang", "en")
+    rt = effective_routine(u)
+    opts = [
+        dict(
+            id=o["id"],
+            label=o["label"],
+            time_range=o["time_range"],
+            icon=o["icon"],
+            in_routine=o["in_routine"],
+            img=meal_img(o["id"]),
+        )
+        for o in mc.options(rt, translate=lambda k: translate(k, lang))
+    ]
+    sel = flow().get("meal_time")
+    return render_template("flow_select.html", step=2, key="meal_time", options=opts, selected=sel,
+                           title=translate("select_meal_time", lang),
+                           sub="Your daily routine meals are highlighted. You can also log an occasional meal.",
                            next_url=url_for("flow_prefs"), back_url=url_for("flow_cuisine"))
 
 
@@ -928,15 +1634,16 @@ def api_flow():
     d, fl = body(), flow()
     if "cuisine" in d and d["cuisine"] in [c[0] for c in nd.CUISINES]:
         fl["cuisine"] = d["cuisine"]
-    if "meal_time" in d and d["meal_time"] in nd.MEAL_SHARE:
+    if "meal_time" in d and (mc.is_valid(d["meal_time"]) or d["meal_time"] in nd.MEAL_SHARE):
         fl["meal_time"] = d["meal_time"]
+        fl["day"] = parse_iso_date(d.get("day")) or local_today(u=me())
     if isinstance(d.get("prefs"), dict):
         p = d["prefs"]
         mt_list = nd.parse_diets(p.get("meal_type"))
         if mt_list and p.get("food_pref") in nd.FOOD_PREF and p.get("cooking_time") in nd.COOK_TIME:
             fl["prefs"] = {"meal_type": mt_list, "food_pref": p["food_pref"], "cooking_time": p["cooking_time"]}
     save_flow()
-    return jsonify(ok=True)
+    return jsonify(ok=True, meal_time=fl.get("meal_time"), day=fl.get("day"))
 
 
 def _food_dto(f, u, pref_cuisine, lang):
@@ -1063,7 +1770,13 @@ def api_opt_cuisines():
 
 @app.get("/api/options/meal-times")
 def api_opt_meals():
-    return jsonify([{"id": i, "label": l, "img": meal_img(i)} for i, l, _, _ in nd.MEAL_TIMES])
+    u = me()
+    lang = session.get("lang", "en")
+    rt = effective_routine(u) if u else []
+    return jsonify([
+        dict(o, img=meal_img(o["id"]))
+        for o in mc.options(rt, translate=lambda k: translate(k, lang))
+    ])
 
 
 @app.get("/api/options/goals")
@@ -1350,12 +2063,55 @@ def flow_detected():
                            title=", ".join(f["name"] for f in foods) or "Meal Items", hero_photo=hero_photo)
 
 
-def _save_meal(uid, meal_time, items):
+def _save_meal(uid, meal_time, items, day=None, tz_name=None, submission_id=None, source="manual", est_price=None):
+    """Persist a confirmed meal atomically with UTC timestamp, timezone, local date,
+    historical day-plan snapshot, and DB-level duplicate-submission protection.
+
+    Returns `(meal_id, is_duplicate)`.
+    """
+    u_row = q1("SELECT u.id, p.age, p.gender, p.height, p.weight, p.target_weight, p.goal, p.diet, "
+               "p.activity, p.water, p.notes, p.meal_routine, p.tz FROM users u LEFT JOIN profiles p ON p.user_id=u.id "
+               "WHERE u.id=?", (uid,))
+    u_dict = dict(u_row) if u_row else {"id": uid}
+    tz_ok = valid_tz(tz_name) or valid_tz(u_dict.get("tz")) or DEFAULT_TZ
+    now_utc = utc_now()
+    local_day = parse_iso_date(day) or now_utc.astimezone(ZoneInfo(tz_ok)).date().isoformat()
+    sub_id = (str(submission_id).strip()[:120] if submission_id else None) or None
+
+    if sub_id:
+        existing = q1("SELECT id FROM meals WHERE user_id=? AND submission_id=?", (uid, sub_id))
+        if existing:
+            return existing["id"], True
+
     tot, names, _has_ai = nd.totals(items)
-    cur = run("INSERT INTO meals(user_id, day, meal_time, name, items, " + ",".join(nd.NUT) + ") VALUES(?,?,?,?,?," +
-              ",".join("?" * len(nd.NUT)) + ")",
-              (uid, today(), meal_time, ", ".join(names)[:120], json.dumps(items), *[tot[k] for k in nd.NUT]))
-    return cur.lastrowid
+    c = conn()
+    try:
+        with c:
+            # Ensure historical day-plan snapshot exists for this local date
+            snap = c.execute("SELECT 1 FROM day_plans WHERE user_id=? AND day=?", (uid, local_day)).fetchone()
+            if not snap:
+                daily = mc.round_targets(nd.targets(u_dict))
+                rt = mc.parse_routine(u_dict.get("meal_routine")) or list(mc.DEFAULT_ROUTINE)
+                mt_dist = mc.distribute(daily, rt)
+                c.execute(
+                    "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?)",
+                    (uid, local_day, tz_ok, json.dumps(daily), json.dumps(mt_dist), json.dumps(rt), None, "snapshot", now_utc.isoformat()),
+                )
+            cur = c.execute(
+                "INSERT INTO meals(user_id, day, meal_time, name, items, " + ",".join(nd.NUT) +
+                ", logged_at_utc, tz, submission_id, source, est_price) VALUES(?,?,?,?,?," +
+                ",".join("?" * len(nd.NUT)) + ",?,?,?,?,?)",
+                (uid, local_day, meal_time, ", ".join(names)[:120], json.dumps(items),
+                 *[tot[k] for k in nd.NUT], now_utc.isoformat(), tz_ok, sub_id, source, est_price),
+            )
+            return cur.lastrowid, False
+    except sqlite3.IntegrityError:
+        if sub_id:
+            existing = q1("SELECT id FROM meals WHERE user_id=? AND submission_id=?", (uid, sub_id))
+            if existing:
+                return existing["id"], True
+        raise
 
 
 _MEAL_IDEMP = {}
@@ -1364,56 +2120,73 @@ _MEAL_IDEMP = {}
 @app.post("/api/meals")
 @login_required()
 def api_meals():
+    u = me()
     d = body()
     items = items_valid(d.get("items"))
-    mt = d.get("meal_time") or flow().get("meal_time") or "o"
-    if not items or mt not in nd.MEAL_SHARE:
+    mt = (d.get("meal_time") or flow().get("meal_time") or effective_routine(u)[0]).strip()
+    if not items or (not mc.is_valid(mt) and mt not in nd.MEAL_SHARE):
         return jsonify(error="Invalid meal"), 400
-    uid = me()["id"]
-    idem_key = str(d.get("idempotency_key") or "").strip()[:80]
-    if idem_key:
-        now = time.monotonic()
-        cache_k = f"{uid}:{idem_key}"
-        prev = _MEAL_IDEMP.get(cache_k)
-        if prev and (now - prev[0]) < 15.0:
-            return jsonify(ok=True, id=prev[1], duplicate=True, next=url_for("flow_overview"))
-    mid = _save_meal(uid, mt, items)
-    if idem_key:
-        _MEAL_IDEMP[f"{uid}:{idem_key}"] = (time.monotonic(), mid)
-    flow().update(meal_id=mid, items=items)
+    uid = u["id"]
+    tz_ok = user_tz(u, d.get("tz"))
+    today_str = local_today(tz_ok, u)
+    day_str = parse_iso_date(d.get("day")) or flow().get("day") or today_str
+    if day_str > today_str:
+        return jsonify(error="Cannot log meals for a future date"), 400
+    idem_key = str(d.get("idempotency_key") or d.get("submission_id") or "").strip()[:120]
+    src = str(d.get("source") or "manual").strip()[:20]
+    mid, is_dup = _save_meal(uid, mt, items, day=day_str, tz_name=tz_ok, submission_id=idem_key or None, source=src)
+    flow().update(meal_id=mid, meal_time=mt, day=day_str, items=items)
     save_flow()
-    return jsonify(ok=True, id=mid, next=url_for("flow_overview"))
+    nxt = url_for("flow_overview", meal_time=mt, day=day_str)
+    return jsonify(ok=True, id=mid, duplicate=is_dup, meal_time=mt, day=day_str,
+                   meal_analysis=meal_analysis(u, mt, day_str, tz_ok),
+                   summary=summary(u, day=day_str, tz_name=tz_ok), next=nxt)
 
 
 @app.get("/analysis/overview")
 @login_required()
 def flow_overview():
-    m = current_meal(me())
-    if not m:
+    u = me()
+    m = current_meal(u)
+    req_mt = (request.args.get("meal_time") or "").strip()
+    req_day = parse_iso_date(request.args.get("day"))
+    mt = req_mt if (mc.is_valid(req_mt) or req_mt in mc.LEGACY_LABEL) else (m["meal_time"] if m else flow().get("meal_time"))
+    if not mt:
         return redirect(url_for("flow_log"))
-    ov = meal_overview(me(), m)
-    try:
-        m_items = json.loads(m["items"] or "[]")
-    except Exception:
-        m_items = []
-    db_ids = {i.get("id") for i in m_items if isinstance(i, dict) and i.get("source") != "ai"}
-    first_db = next((i.get("id") for i in m_items if isinstance(i, dict) and i.get("source") != "ai" and i.get("id") in nd.FOODS_BY_ID), None)
-    hero_id = "roti_sabji_rice" if {"roti", "sabji", "rice"} <= db_ids else first_db
-    ov["img"] = food_img(hero_id) if hero_id else url_for("static", filename="img/foods/default_dish.svg")
-    ov["has_ai_estimate"] = any(isinstance(i, dict) and i.get("source") == "ai" for i in m_items)
-    flow()["gap"] = ov["gap"]
+    day_str = req_day or (m["day"] if m else flow().get("day")) or local_today(u=u)
+    ov = meal_analysis(u, mt, day_str=day_str)
+    first_db = next((d["id"] for d in ov["dishes"] if d.get("source") != "ai" and d.get("id") in nd.FOODS_BY_ID), None)
+    ov["img"] = food_img(first_db) if first_db else url_for("static", filename="img/foods/default_dish.svg")
+    flow().update(meal_time=mt, day=day_str, gap=ov["gap"])
     save_flow()
-    return render_template("overview.html", ov=ov)
+    return render_template("overview.html", ov=ov, active="analysis")
 
 
 @app.get("/analysis/gap")
 @login_required()
 def flow_gap():
     u = me()
-    s = summary(u)
+    mt = (request.args.get("meal_time") or flow().get("meal_time") or "").strip()
+    day_str = parse_iso_date(request.args.get("day")) or flow().get("day") or local_today(u=u)
     sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
-    return render_template("gap.html", s=s, rows=s["pending_rows"], primary_gap=s["primary_gap"],
-                           goal_completed=s["goal_completed"], groups=list(nd.REC_CUISINES),
+    if mt and (mc.is_valid(mt) or mt in mc.LEGACY_LABEL):
+        ma = meal_analysis(u, mt, day_str=day_str)
+        rows = [
+            {"key": r["key"], "label": r["label"], "unit": r["unit"], "gap": r["gap"],
+             "pend_pct": round(r["gap"] / r["target"] * 100, 1) if r["target"] > 0 else 0.0,
+             "target": r["target"], "consumed": r["got"]}
+            for r in ma["rows"] if r["key"] in nd.CORE_TRACKED
+        ]
+        return render_template("gap.html", s=summary(u, day=day_str), ma=ma, rows=rows,
+                               primary_gap=ma["primary_gap"], goal_completed=ma["meal_completed"],
+                               meal_time=mt, meal_label=ma["meal_label"], day=day_str,
+                               groups=list(nd.REC_CUISINES),
+                               sel=sel if sel in nd.REC_CUISINES else "Maharashtrian",
+                               budgets=nd.BUDGETS)
+    s = summary(u, day=day_str)
+    return render_template("gap.html", s=s, ma=None, rows=s["pending_rows"], primary_gap=s["primary_gap"],
+                           goal_completed=s["goal_completed"], meal_time="", meal_label="", day=day_str,
+                           groups=list(nd.REC_CUISINES),
                            sel=sel if sel in nd.REC_CUISINES else "Maharashtrian",
                            budgets=nd.BUDGETS)
 
@@ -1423,11 +2196,27 @@ def flow_gap():
 def flow_recs():
     import gap_pricing
     u = me()
-    s = summary(u)
+    mt = (request.args.get("meal_time") or flow().get("meal_time") or "").strip()
+    day_str = parse_iso_date(request.args.get("day")) or flow().get("day") or local_today(u=u)
     sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
     default_grp = sel if sel in nd.REC_CUISINES else "Maharashtrian"
-    return render_template("recs.html", s=s, rows=s["pending_rows"], primary_gap=s["primary_gap"],
-                           goal_completed=s["goal_completed"], groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
+    s = summary(u, day=day_str)
+    if mt and (mc.is_valid(mt) or mt in mc.LEGACY_LABEL):
+        ma = meal_analysis(u, mt, day_str=day_str)
+        rows = [
+            {"key": r["key"], "label": r["label"], "unit": r["unit"], "gap": r["gap"],
+             "target": r["target"], "consumed": r["got"]}
+            for r in ma["rows"] if r["key"] in nd.CORE_TRACKED
+        ]
+        return render_template("recs.html", s=s, ma=ma, rows=rows, primary_gap=ma["primary_gap"],
+                               goal_completed=ma["meal_completed"], meal_time=mt, meal_label=ma["meal_label"], day=day_str,
+                               groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
+                               group=request.args.get("cuisine", default_grp),
+                               budget=request.args.get("budget", "budget"),
+                               prices_available=gap_pricing.is_available())
+    return render_template("recs.html", s=s, ma=None, rows=s["pending_rows"], primary_gap=s["primary_gap"],
+                           goal_completed=s["goal_completed"], meal_time="", meal_label="", day=day_str,
+                           groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
                            group=request.args.get("cuisine", default_grp),
                            budget=request.args.get("budget", "budget"),
                            prices_available=gap_pricing.is_available())
@@ -1441,26 +2230,41 @@ def api_gap_combos():
     if cuisine.startswith("Cuisine:"):
         cuisine = cuisine.split(":", 1)[1].strip()
     budget = request.args.get("budget", "budget").strip()
-    meal_time = (request.args.get("meal_time") or flow().get("meal_time") or "o").strip()
+    meal_time = (request.args.get("meal_time") or flow().get("meal_time") or "").strip()
+    day_str = parse_iso_date(request.args.get("day")) or flow().get("day") or local_today(u=u)
     price_region = (request.args.get("price_region") or "").strip() or None
     try:
         page = max(1, int(request.args.get("page", 1)))
     except ValueError:
         page = 1
     lang = session.get("lang", "en")
+
+    # Use ONLY selected meal's targets & consumption when a meal_time is active
+    target_override = None
+    cons_use = consumed(u["id"], day_str)
+    ma = None
+    if meal_time and (mc.is_valid(meal_time) or meal_time in mc.LEGACY_LABEL):
+        ma = meal_analysis(u, meal_time, day_str=day_str)
+        target_override = ma["target"]
+        cons_use = ma["consumed"]
+
     res = nd.build_gap_combos(
-        u, consumed(u["id"]), cuisine_group=cuisine or None, budget=budget,
+        u, cons_use, cuisine_group=cuisine or None, budget=budget,
         page=page, per_page=10, prefs=flow().get("prefs"), lang=lang, time_limit=2.0,
-        meal_time=meal_time, price_region=price_region,
+        meal_time=meal_time or "o", price_region=price_region,
+        target_override=target_override,
     )
-    res["summary"] = summary(u)
+    res["summary"] = summary(u, day=day_str)
+    res["day"] = day_str
+    if ma:
+        res["meal_analysis"] = ma
+        res["meal_label"] = ma["meal_label"]
     return jsonify(res)
 
 
 @app.post("/api/gap/log")
 @login_required()
 def api_gap_log():
-    import hashlib
     import gap_pricing
 
     u = me()
@@ -1469,7 +2273,7 @@ def api_gap_log():
     if not isinstance(raw_items, list) or not raw_items:
         return jsonify(error="No dishes selected"), 400
 
-    # Deduplicate by dish_id, validate qty strictly
+    # Deduplicate by stable dish_id, validate qty strictly
     merged = {}
     for it in raw_items:
         if not isinstance(it, dict):
@@ -1524,32 +2328,45 @@ def api_gap_log():
         if b_capped and total_price is not None and total_price > b_hi:
             return jsonify(error=f"Total ₹{total_price} exceeds your ₹{b_hi} budget cap"), 400
 
-    # Idempotency guard against double-taps
-    idem_key = (d.get("idempotency_key") or "").strip()
+    tz_ok = user_tz(u, d.get("tz"))
+    today_str = local_today(tz_ok, u)
+    day_str = parse_iso_date(d.get("day")) or flow().get("day") or today_str
+    if day_str > today_str:
+        return jsonify(error="Cannot log meals for a future date"), 400
+
+    mt = (d.get("meal_time") or flow().get("meal_time") or effective_routine(u)[0]).strip()
+    if not mc.is_valid(mt) and mt not in nd.MEAL_SHARE:
+        mt = effective_routine(u)[0]
+
+    # DB-level + session idempotency guard against double-taps / retries
+    idem_key = (d.get("idempotency_key") or d.get("submission_id") or "").strip()[:120]
     if not idem_key:
-        sig = json.dumps(sorted([(x["id"], x["qty"]) for x in norm_items]))
-        idem_key = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:16]
-    recent = session.get("gap_log_keys") or {}
-    now_ts = time.time()
-    recent = {k: v for k, v in recent.items() if now_ts - v < 15.0}
-    if idem_key in recent:
-        session["gap_log_keys"] = recent
-        return jsonify(ok=True, duplicate=True, total_price=total_price, summary=summary(u), next="/my-dashboard")
+        sig = json.dumps({"day": day_str, "mt": mt, "items": sorted([(x["id"], x["qty"]) for x in norm_items])})
+        idem_key = f"gap_{hashlib.sha256(sig.encode('utf-8')).hexdigest()[:16]}"
 
-    mt = (d.get("meal_time") or flow().get("meal_time") or "o").strip()
-    if mt not in nd.MEAL_SHARE:
-        mt = "o"
-
-    # Atomic transaction (all succeed or rollback)
     try:
-        mid = _save_meal(u["id"], mt, norm_items)
+        mid, is_dup = _save_meal(
+            u["id"], mt, norm_items, day=day_str, tz_name=tz_ok,
+            submission_id=idem_key, source="gap", est_price=total_price,
+        )
     except Exception as exc:
         app.logger.exception("api_gap_log failed: %s", exc)
         return jsonify(error="Failed to save meal. Please try again."), 500
 
-    recent[idem_key] = now_ts
-    session["gap_log_keys"] = recent
-    return jsonify(ok=True, duplicate=False, id=mid, total_price=total_price, summary=summary(u), next="/my-dashboard")
+    flow().update(meal_id=mid, meal_time=mt, day=day_str)
+    save_flow()
+    nxt = url_for("flow_overview", meal_time=mt, day=day_str)
+    return jsonify(
+        ok=True,
+        duplicate=is_dup,
+        id=mid,
+        meal_time=mt,
+        day=day_str,
+        total_price=total_price,
+        meal_analysis=meal_analysis(u, mt, day_str, tz_ok),
+        summary=summary(u, day=day_str, tz_name=tz_ok),
+        next=nxt,
+    )
 
 
 @app.get("/api/recommendations")

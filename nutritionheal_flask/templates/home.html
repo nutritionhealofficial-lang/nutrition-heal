@@ -1,110 +1,97 @@
 {% extends "app_shell.html" %}
 {% block title %}Dashboard - NutritionHeal{% endblock %}
 {% block content %}
-<div class="hello">
-  <h1>{{ t('hi') }}, {{ user.name or 'there' }}! 👋</h1>
-  <p class="mut" style="font-size:1.15rem;margin-top:.2rem">{{ t('dash_sub') }}</p>
-</div>
+<div class="nh-home">
+  <!-- 1 & 2. Greeting & Subtitle -->
+  <section class="nh-greet">
+    <h1>{{ t('hi') }}, {{ user.name or 'there' }}! 👋</h1>
+    <p class="mut nh-greet-sub">{{ t('dash_sub') }}</p>
+  </section>
 
-<div class="big">
-  <button class="bigcard bg-g" onclick="openM('mDash')">
-    <span class="bigcard-left">
-      <span class="tile-ico ti-g">📊</span>
-      <span>{{ t('my_dashboard') }}</span>
-    </span>
-    <span>&rarr;</span>
-  </button>
-  <button class="bigcard bg-p" onclick="openM('mTools')">
-    <span class="bigcard-left">
-      <span class="tile-ico ti-p">▦</span>
-      <span>{{ t('smart_tools') }}</span>
-    </span>
-    <span>&rarr;</span>
-  </button>
-</div>
+  <!-- 3 & 4. My Dashboard & Smart Nutrition Tools -->
+  <section class="nh-big-grid">
+    <a class="bigcard bg-g" href="/my-dashboard">
+      <span class="bigcard-left">
+        <span class="tile-ico ti-g" aria-hidden="true">📊</span>
+        <span>{{ t('my_dashboard') }}</span>
+      </span>
+      <span class="bigcard-arr" aria-hidden="true">&rarr;</span>
+    </a>
+    <button type="button" class="bigcard bg-p" onclick="openM('mTools')">
+      <span class="bigcard-left">
+        <span class="tile-ico ti-p" aria-hidden="true">▦</span>
+        <span>{{ t('smart_tools') }}</span>
+      </span>
+      <span class="bigcard-arr" aria-hidden="true">&rarr;</span>
+    </button>
+  </section>
 
-<div class="card dash-summary">
-  <div class="rings">
-    <div class="row">
-      <span class="tile-ico ti-g" style="width:48px;height:48px;border-radius:50%">🎯</span>
+  <!-- 5. Today's Goal -->
+  <section class="card nh-today-goal mt" aria-label="{{ t('todays_goal') }}">
+    <div class="nh-tg-left">
+      <span class="nh-tg-ico" aria-hidden="true">🎯</span>
       <div>
-        <small class="mut" style="font-weight:600">Today's Goal</small>
-        <div style="font-size:1.55rem;font-weight:800">{{ s.targets.kcal|int }} kcal</div>
-        <small class="mut">{{ s.consumed.kcal|int }} eaten &bull; {{ s.left.kcal|int }} pending</small>
+        <div class="nh-tg-lbl">{{ t('todays_goal') }}</div>
+        <div class="nh-tg-kcal">{{ s.targets.kcal|round(0)|int }} kcal</div>
       </div>
     </div>
-    <div class="gauge-row">
-      {% for k, c, l in [('protein','#188a1c','Protein'),('carbs','#f07a1a','Carbs'),('fats','#f5c400','Fats')] %}
-      <div style="text-align:center">
-        <div class="arc-gauge">
-          <svg viewBox="0 0 120 82" aria-hidden="true">
-            <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="#e3e8e3" stroke-width="11" stroke-linecap="round"/>
-            <path d="M 16.8 71.7 A 46 46 0 1 1 103.2 71.7" pathLength="100" fill="none" stroke="{{ c }}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{{ s.pct[k] }} 100"/>
-          </svg>
-          <div class="arc-gauge-lbl"><small>{{ l }}</small><b>{{ s.pct[k] }}%</b></div>
-        </div>
-        <small class="mut" style="font-size:.75rem">{{ s.consumed[k]|round(0)|int }}/{{ s.targets[k]|round(0)|int }}g ({{ s.left[k]|round(0)|int }}g left)</small>
+    <div class="nh-tg-right">
+      <div class="nh-tg-bar-row">
+        <div class="bar nh-tg-bar" style="--c:#188a1c"><i style="width:{{ s.pct.kcal }}%"></i></div>
+        <span class="nh-tg-pct">{{ s.pct.kcal }}%</span>
       </div>
+      <div class="nh-tg-meta">
+        <span>Consumed: <b>{{ s.consumed.kcal|round(0)|int }} kcal</b></span>
+        <span class="nh-sep" aria-hidden="true">|</span>
+        <span>Remaining: <b>{{ s.left.kcal|round(0)|int }} kcal</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Recent Meal History -->
+  <section class="card nh-recent-card mt" aria-label="{{ t('recent_meal_history') }}">
+    <div class="nh-recent-head">
+      <div class="row" style="gap:.55rem">
+        <span class="nh-recent-ico" aria-hidden="true">🕒</span>
+        <h2 class="nh-recent-title">{{ t('recent_meal_history') }}</h2>
+      </div>
+      <a class="nh-view-all" href="/history">{{ t('view_all') }} &rarr;</a>
+    </div>
+
+    {% if s.recent_meals %}
+    <div class="nh-recent-grid">
+      {% for m in s.recent_meals %}
+      <a class="nh-recent-item" href="{{ m.detail_url }}">
+        <span class="nh-meal-ico sm ico-{{ m.meal_icon }}" aria-hidden="true">
+          {% if m.meal_icon == 'sunrise' or m.meal_icon == 'dawn' %}🌅
+          {% elif m.meal_icon == 'sun' %}☀️
+          {% elif m.meal_icon == 'moon' or m.meal_icon == 'night' %}🌙
+          {% elif m.meal_icon == 'tea' %}☕
+          {% elif m.meal_icon == 'apple' %}🍎
+          {% else %}🍽️{% endif %}
+        </span>
+        <div class="nh-ri-info">
+          <div class="nh-ri-name">{{ m.meal_label }}</div>
+          <div class="mut nh-ri-time">{{ m.display_time }}</div>
+        </div>
+        <span class="nh-ri-kcal">{{ m.kcal }} kcal</span>
+        <span class="nh-ri-chev" aria-hidden="true">&rsaquo;</span>
+      </a>
       {% endfor %}
     </div>
-  </div>
-  <div class="row between wrapf" style="gap:.6rem;margin-top:.85rem;padding-top:.75rem;border-top:1px solid #e6f2e5">
-    <small class="mut"><b>{{ t('pending_summary') }}:</b> {{ nd.LABEL[s.primary_gap] }} {{ s.left[s.primary_gap] }} {{ nd.UNIT[s.primary_gap] }} &bull; Calories {{ s.left.kcal|int }} kcal</small>
-    <div class="row" style="gap:.5rem">
-      {% if s.goal_completed %}
-      <span class="pill ok" style="background:#e8f7e6;color:#0b7a1c;font-weight:700">✓ {{ t('goal_completed') }}</span>
-      {% else %}
-      <a class="btn btn-p btn-sm" id="fillGapBtn" href="/analysis/gap">🎯 {{ t('fill_gap') }} &rarr;</a>
-      {% endif %}
-      <a class="btn btn-sm" href="/analysis/start">+ {{ t('log_meal') }}</a>
+    {% else %}
+    <div class="nh-empty-recent">
+      <p class="mut" style="margin:0 0 .65rem">{{ t('no_meals_yet') }}</p>
+      <a class="btn btn-soft btn-sm" href="/analysis/start">+ {{ t('log_meal') }}</a>
     </div>
-  </div>
+    {% endif %}
+  </section>
+
+  <!-- 7. Motto -->
+  <div class="motto-rule"><span>🌿</span> Eat &bull; Track &bull; Improve &bull; Heal <span>🌿</span></div>
 </div>
 
-<div class="motto-rule">Eat &bull; Track &bull; Improve &bull; Heal</div>
-
-<!-- Screen 9: My Dashboard Modal -->
-<div class="modal" id="mDash"><div class="sheet"><button class="x" onclick="closeM()" aria-label="Close">&times;</button>
-  <div class="row" style="margin-bottom:.7rem">
-    <span class="tile-ico ti-g" style="width:46px;height:46px;border-radius:14px">📊</span>
-    <div>
-      <h2 style="margin:0">{{ t('my_dashboard') }}</h2>
-      <p class="mut" style="margin:0;font-size:.88rem">Your daily nutrition overview</p>
-    </div>
-  </div>
-  <div class="row wrapf" style="gap:.85rem">
-    <div class="card grow" style="background:linear-gradient(135deg,#fff8ec,#ffffff);padding:1rem">
-      <div class="row"><span style="font-size:1.6rem">🔥</span>
-        <div><small class="mut">Total Goal</small><div style="font-size:1.45rem;font-weight:800">{{ s.targets.kcal|int }} kcal</div></div>
-      </div>
-    </div>
-    <div class="card grow" style="background:linear-gradient(135deg,#eef9ff,#ffffff);padding:1rem">
-      <div class="row"><span style="font-size:1.6rem">💧</span>
-        <div><small class="mut">Water Intake ({{ user.water or '—' }})</small><div style="font-size:1.45rem;font-weight:800">{{ s.targets.water }} L <small class="mut" style="font-size:.8rem">Required ({{ s.water_left }} L left)</small></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="row mt wrapf" style="gap:1.4rem;align-items:center">
-    <div class="ring" style="--p:{{ s.pct.kcal }};--s:152px">
-      <div><span style="font-size:1.45rem">{{ s.consumed.kcal|int }}</span><small class="mut">/ {{ s.targets.kcal|int }} kcal</small><span style="color:var(--g1)">{{ s.pct.kcal }}%</span></div>
-    </div>
-    <div class="grow" style="min-width:220px">
-      {% for k, c, l in [('protein','#18a02f','Protein'),('carbs','#f97316','Carbs'),('fats','#facc15','Fats')] %}
-      <div class="macro">
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ c }};margin-right:4px"></i>{{ l }}</span>
-        <div class="bar" style="--c:{{ c }}"><i style="width:{{ s.pct[k] }}%"></i></div>
-        <b>{{ s.consumed[k]|round(1) }}/{{ s.targets[k]|round(0)|int }} g <small class="mut">({{ s.left[k]|round(1) }}g left)</small></b>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="row mt">
-    <a class="btn bg-g grow" href="/my-dashboard" style="border-color:#bbf7d0;color:#14532d">📊 Progress Insights &rarr;</a>
-    <a class="btn bg-p grow" href="/settings" style="border-color:#e9d5ff;color:#4c1d95">🎯 Goal &amp; Plan &rarr;</a>
-  </div>
-</div></div>
-
-<!-- Screen 10: Smart Nutrition Tools Modal -->
+<!-- Smart Nutrition Tools Modal -->
 <div class="modal" id="mTools"><div class="sheet" style="max-width:740px"><button class="x" onclick="closeM()" aria-label="Close">&times;</button>
   <div class="row">
     <span class="tile-ico ti-p" style="width:46px;height:46px;border-radius:14px">▦</span>
@@ -122,7 +109,7 @@
   </div>
 </div></div>
 
-<!-- Screen 11: Nutritional Analysis Modal -->
+<!-- Nutritional Analysis Modal -->
 <div class="modal" id="mAnalysis"><div class="sheet sheet-analysis center" style="max-width:560px"><button class="x" onclick="closeM()" aria-label="Close">&times;</button>
   <div class="row" style="justify-content:center;text-align:left">
     <span class="tile-ico ti-g" style="width:48px;height:48px;border-radius:14px">📊</span>
@@ -147,7 +134,7 @@
   <div class="card" style="text-align:left;padding:.9rem 1.1rem">
     <div class="row">
       <span class="tile-ico ti-g" style="width:38px;height:38px;border-radius:50%;font-size:1.1rem">🎯</span>
-      <div><b>Nutritional Gap Finder</b><br><small class="mut">Identify missing or imbalanced nutrients in your diet.</small></div>
+      <div><b>Nutritional Gap Finder</b><br><small class="mut">Identify missing or imbalanced nutrients for your selected meal.</small></div>
     </div>
   </div>
   <a class="btn btn-p btn-block mt" href="/analysis/start">{{ t('get_started') }} &rarr;</a>

@@ -16,13 +16,13 @@
   <div class="split mt">
     <div class="card center" style="min-width:0">
       <div id="photo">
-        <img src="{{ hero_photo }}" alt="{{ title }}" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">
+        <img src="{{ hero_photo }}" alt="{{ title }}" class="det-hero-img">
       </div>
-      <div id="aiTotalBadge" class="hidden" style="margin-top:.7rem;padding:.4rem .7rem;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.8rem;font-weight:700">
+      <div id="aiTotalBadge" class="hidden nh-notice-warn" style="margin-top:.7rem;font-size:.8rem">
         ⓘ AI-estimated food quantities and nutritional values are approximate.
       </div>
       {% if skipped_items %}
-      <div id="skippedNote" style="margin-top:.55rem;padding:.45rem .7rem;border-radius:10px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:.8rem;font-weight:600;text-align:left">
+      <div id="skippedNote" class="nh-notice-err" style="margin-top:.55rem;font-size:.8rem;text-align:left">
         Missing/unreliable estimates skipped: {{ skipped_items|map(attribute='name')|join(', ') }}. Add them from the search below.
       </div>
       {% endif %}
@@ -48,18 +48,18 @@
 
       <div id="emptyPlateMsg" class="mut mt hidden">No items on plate. Add a dish below or Scan Again.</div>
 
-      <div style="margin-top:1.1rem;padding-top:.9rem;border-top:1px solid #e3efe3">
+      <div class="det-add-wrap">
         <label style="display:block;font-weight:700;font-size:.88rem;margin-bottom:.35rem">+ Add missing dish from database</label>
         <div class="field row" style="margin:0">
           <input id="addQ" placeholder="{{ t('search_placeholder') }}..." autocomplete="off">
         </div>
-        <div id="addRes" class="hidden" style="margin-top:.35rem;border:1px solid #d4ebd4;border-radius:12px;background:#fff;max-height:200px;overflow-y:auto"></div>
+        <div id="addRes" class="hidden nh-search-drop"></div>
       </div>
     </div>
   </div>
 
   <input type="file" id="scanCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-  <div id="reScanStatus" class="card hidden mt center" role="status" style="background:#e8f7e6;border:1.5px solid #22c55e;color:#0b7a1c;padding:.7rem;font-weight:700">Analyzing your meal...</div>
+  <div id="reScanStatus" class="card hidden mt center nh-notice-ok" role="status">Analyzing your meal...</div>
 
   <div class="mob-sticky-bar">
     <div class="row mt wrapf" style="margin-top:1.1rem;gap:.65rem">
@@ -101,7 +101,8 @@ async function shrinkImageForScan(file, maxSide = 1024, quality = 0.82) {
 }
 
 const ITEMS = {{ foods|tojson }}.map(it => Object.assign({}, it, {_section: it._section || 'scanned'}));
-const meal = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
+const meal = {{ (session.get('flow', {}).get('meal_time') or (user.meal_routine[0] if user and user.meal_routine else 'b'))|tojson }};
+const mealDay = {{ (session.get('flow', {}).get('day') or local_today)|tojson }};
 const APPROX_LBL = {{ t('approx_ai')|tojson }};
 const VERIFIED_LBL = 'Database matched';
 const FROM_DB_LBL = 'From database';
@@ -358,7 +359,7 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
        kcal:f.kcal, protein:f.protein, carbs:f.carbs, fats:f.fats, fiber:f.fiber, calcium:f.calcium, iron:f.iron, vitc:f.vitc}
     : {source:'db', id:f.id, qty:f.qty, custom_name:f.custom_name || ''}
   );
-  const r = await api('/api/meals', {meal_time: meal, items: payloadItems, idempotency_key: SUBMIT_IDEMP});
+  const r = await api('/api/meals', {meal_time: meal, day: mealDay, tz: getBrowserTz(), items: payloadItems, idempotency_key: SUBMIT_IDEMP});
   sessionStorage.removeItem('scanImg');
   location = r.next;
 });

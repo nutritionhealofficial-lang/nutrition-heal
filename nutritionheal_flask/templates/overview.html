@@ -1,92 +1,167 @@
-{% extends "base.html" %}
-{% from "_macros.html" import flowhead with context %}
-{% block title %}Nutrition Overview - NutritionHeal{% endblock %}
-{% block body_class %}bg-sky{% endblock %}
-{% block body %}
-{{ flowhead('/analysis/detected') }}
-<div class="flowbody">
-  <div class="overview-top-mob mb-2 mt">
-    <img src="{{ ov.img }}" alt="{{ ov.name }}" style="width:100%;height:96px;object-fit:cover;border-radius:16px">
+{% extends "app_shell.html" %}
+{% block title %}{{ t('meal_nutrition_analysis') }} - NutritionHeal{% endblock %}
+{% block header_left %}
+<a class="iconbtn" href="/analysis/log" aria-label="Back">&larr;</a>
+{% endblock %}
+{% block content %}
+<div class="nh-page">
+  <div class="nh-page-head">
+    <a class="iconbtn desk-only" href="/analysis/log" aria-label="Back">&larr;</a>
     <div>
-      <button type="button" class="pill" style="border:0;cursor:pointer" onclick="renameMeal()">
-        <span class="meal-name-txt">{{ ov.name }}</span> ✎
-      </button>
-      <div class="mut" style="font-size:.82rem;margin-top:.3rem">{{ ov.meal_time }}{% if ov.has_ai_estimate %} &bull; <span style="color:#92400e;font-weight:700">{{ t('approx_ai') }}</span>{% endif %}</div>
+      <h1 class="nh-h1">{{ t('meal_nutrition_analysis') }}</h1>
+      <p class="mut nh-sub">Analysis and pending nutrition for your selected meal</p>
     </div>
   </div>
 
-  <div class="split overview-grid mt" style="grid-template-columns:230px 1.3fr .95fr">
-    <div class="card center overview-desk-side" style="padding:1rem">
-      <img src="{{ ov.img }}" alt="{{ ov.name }}" style="width:100%;height:175px;object-fit:cover;border-radius:16px">
-      <button type="button" class="pill mt" style="border:0;cursor:pointer" onclick="renameMeal()">
-        <span class="meal-name-txt">{{ ov.name }}</span> ✎
-      </button>
-      <div class="mut" style="font-size:.82rem;margin-top:.35rem">{{ ov.meal_time }}{% if ov.has_ai_estimate %}<br><span style="color:#92400e;font-weight:700">{{ t('approx_ai') }}</span>{% endif %}</div>
+  {% if ov.outside_routine %}
+  <div class="card nh-warn-card mt" id="outsideRoutineBanner">
+    <div class="row between wrapf" style="gap:.8rem">
+      <div>
+        <b>{{ ov.meal_label }} is outside your usual daily routine.</b>
+        <div class="mut" style="font-size:.86rem">You can redistribute today's plan to include {{ ov.meal_label }} without increasing your daily requirements.</div>
+      </div>
+      <button type="button" class="btn btn-p btn-sm" id="adjustPlanBtn" onclick="adjustTodayPlan()">{{ t('adjust_today_plan') }}</button>
     </div>
+  </div>
+  {% endif %}
 
-    <div class="card">
-      <h3 style="margin-top:0">📊 Nutrition Overview</h3>
-      <div class="row wrapf" style="gap:1.1rem">
-        <div class="ring" style="--p:{{ ov.overall }};--s:136px">
-          <div style="font-size:1.35rem">{{ ov.overall }}%<br><small class="mut" style="font-size:.66rem">Nutrition<br>Covered</small></div>
-        </div>
-        <div class="grow" style="min-width:165px">
-          {% set colors = {'kcal':'#188a1c','protein':'#f07a1a','carbs':'#2a8ff0','fats':'#8b5cf6'} %}
-          {% for r in ov.rows[:4] %}
-          <div class="macro" style="grid-template-columns:72px 1fr">
-            <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ colors.get(r.key, '#188a1c') }};margin-right:4px"></i>{{ 'Carbs' if r.key == 'carbs' else r.label }}</span>
-            <div>
-              <small style="white-space:nowrap">&asymp; {{ r.got|round(0)|int }} / {{ r.target|round(0)|int }} {{ r.unit }}</small>
-              <div class="bar" style="--c:{{ colors.get(r.key, '#188a1c') }}"><i style="width:{{ r.pct }}%"></i></div>
-            </div>
+  <!-- Selected Meal Banner -->
+  <section class="card nh-meal-banner mt">
+    <div class="nh-mb-left">
+      <span class="nh-meal-ico ico-{{ ov.meal_icon }}" aria-hidden="true">
+        {% if ov.meal_icon == 'sunrise' or ov.meal_icon == 'dawn' %}🌅
+        {% elif ov.meal_icon == 'sun' %}☀️
+        {% elif ov.meal_icon == 'moon' or ov.meal_icon == 'night' %}🌙
+        {% elif ov.meal_icon == 'tea' %}☕
+        {% elif ov.meal_icon == 'apple' %}🍎
+        {% else %}🍽️{% endif %}
+      </span>
+      <div>
+        <div class="nh-mb-title">{{ ov.meal_label }}</div>
+        {% if ov.time_range %}<div class="mut nh-mb-time">{{ ov.time_range }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="nh-mb-divider" aria-hidden="true"></div>
+    <div class="nh-mb-right">
+      <span class="nh-logged-pill">
+        <span aria-hidden="true">🌿</span>
+        <span>Logged Meal: <b class="meal-name-txt">{{ ov.name }}</b></span>
+      </span>
+      {% if ov.has_ai_estimate %}
+      <span class="pill" style="background:#fef3c7;color:#92400e;font-size:.76rem">{{ t('approx_ai') }}</span>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Meal Nutrition Overview -->
+  <section class="card nh-overview-card mt">
+    <div class="nh-ov-grid">
+      <div class="nh-ov-ring-wrap">
+        <div class="ring nh-ring-lg" style="--p:{{ ov.calorie_pct }};--c:#188a1c;--s:158px">
+          <div>
+            <span class="nh-ring-pct">{{ ov.calorie_pct }}%</span>
+            <small class="mut nh-ring-lbl">{{ t('calorie_progress') }}</small>
           </div>
-          {% endfor %}
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">🌿 Nutrients Status</h3>
-      {% for r in ov.rows %}
-      <div class="status">
-        <span>{{ r.label }}</span>
-        {% if r.covered %}<span class="ok">Covered ✓</span>
-        {% else %}<span class="pend">⏳ Pending {{ r.gap|round(0)|int }} {{ r.unit }}</span>{% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-
-  <div class="card mt" style="background:linear-gradient(135deg,#ecfaea,#f7fff6)">
-    <div class="row between wrapf" style="gap:1rem">
-      <b style="font-size:1rem">🍴 What's Pending?</b>
-      <div class="row wrapf grow" style="justify-content:space-around">
-        {% for r in ov.rows if not r.covered %}
-        <div class="row" style="gap:.4rem"><span>{{ '🌿' if r.key=='fiber' else '💊' }}</span><span>{{ r.label }} <b>&asymp; {{ r.gap|round(0)|int }} {{ r.unit }}</b></span></div>
-        {% else %}
-        <span class="mut">Nothing pending. This meal covers your needs!</span>
+      <div class="nh-ov-bars">
+        <h2 class="nh-card-title"><span aria-hidden="true">📊</span> {{ t('meal_nutrition_overview') }}</h2>
+        {% set bar_meta = {
+          'kcal': ('🍽️', '#188a1c'),
+          'protein': ('💪', '#f07a1a'),
+          'carbs': ('🌾', '#2a8ff0'),
+          'fats': ('💧', '#8b5cf6')
+        } %}
+        {% for r in ov.core_rows %}
+        {% set ico, col = bar_meta.get(r.key, ('🥗', '#188a1c')) %}
+        <div class="nh-bar-row">
+          <div class="nh-bar-name"><span aria-hidden="true">{{ ico }}</span> {{ r.short_label }}</div>
+          <div class="nh-bar-mid">
+            <div class="nh-bar-vals">
+              <b>{{ r.got|round(0)|int if r.key == 'kcal' else r.got }}</b> / {{ r.target|round(0)|int if r.key == 'kcal' else r.target }} {{ r.unit }}
+            </div>
+            <div class="bar" style="--c:{{ col }}"><i style="width:{{ r.pct }}%"></i></div>
+          </div>
+          <span class="nh-pct-chip">{{ r.pct }}%</span>
+        </div>
         {% endfor %}
       </div>
     </div>
-  </div>
 
-  <div class="row mt" style="margin-top:1.2rem">
-    <a class="btn btn-soft grow" href="/analysis/camera">↻ Scan Again</a>
-    <a class="btn btn-p grow" href="/analysis/gap">✦ Go to Cover the Nutrition Gap &rarr;</a>
+    <!-- Expandable Fiber & Micronutrients -->
+    <details class="nh-micro-details mt">
+      <summary class="nh-micro-sum">
+        <span>🌿 Fiber &amp; Micronutrients ({{ ov.extra_rows|length }})</span>
+        <span class="mut">View details ⌄</span>
+      </summary>
+      <div class="nh-micro-grid">
+        {% for r in ov.extra_rows %}
+        <div class="nh-micro-box">
+          <div class="row between">
+            <b>{{ r.label }}</b>
+            <span class="nh-pct-chip">{{ r.pct }}%</span>
+          </div>
+          <div class="mut" style="font-size:.82rem;margin:.2rem 0">{{ r.got }} / {{ r.target }} {{ r.unit }}</div>
+          <div class="bar" style="--c:#188a1c"><i style="width:{{ r.pct }}%"></i></div>
+          <small class="mut" style="display:block;margin-top:.2rem">Pending: {{ r.gap }} {{ r.unit }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+  </section>
+
+  <!-- What's Pending for Selected Meal? -->
+  <section class="card nh-pending-card mt">
+    <div class="nh-pend-grid">
+      <div class="nh-pend-head">
+        <span class="nh-target-ico" aria-hidden="true">🎯</span>
+        <h2 class="nh-pend-title">{{ ov.whats_pending_title }}</h2>
+      </div>
+      <div class="nh-pend-chips">
+        {% set p_ico = {'kcal':'🍽️','protein':'💪','carbs':'🌾','fats':'💧'} %}
+        {% for r in ov.core_rows %}
+        <div class="nh-pend-chip">
+          <span class="nh-pend-ico" aria-hidden="true">{{ p_ico.get(r.key, '🥗') }}</span>
+          <strong class="nh-pend-val">{{ r.gap|round(0)|int if r.key == 'kcal' else r.gap }} {{ r.unit }}</strong>
+          <small class="mut">{{ r.short_label }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Actions -->
+  <div class="nh-actions-row mt">
+    <a class="btn btn-soft nh-act-sec" href="/analysis/log">↻ {{ t('scan_again') }}</a>
+    {% if ov.meal_completed %}
+    <span class="pill ok" style="padding:.8rem 1.4rem;font-size:.98rem">✓ {{ ov.meal_label }} Target Covered</span>
+    {% else %}
+    <a class="btn btn-p nh-act-pri" href="/analysis/gap?meal_time={{ ov.meal_time }}&day={{ ov.day }}">✦ {{ ov.fill_gap_label }} &rarr;</a>
+    {% endif %}
+  </div>
+  <div class="nh-dash-return">
+    <a class="btn btn-soft nh-go-dash-btn" id="goToDashboardBtn" href="/dashboard">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 12h3v8h6v-5h2v5h6v-8h3L12 3z"/></svg>
+      <span>Go to Dashboard</span>
+    </a>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}
+{{ super() }}
 <script>
-async function renameMeal(){
-  const cur = $('.meal-name-txt').textContent.trim();
-  const next = prompt('Rename this meal:', cur);
-  if(!next || !next.trim() || next.trim() === cur) return;
-  try{
-    const r = await api('/api/flow/rename', {name: next.trim()});
-    $$('.meal-name-txt').forEach(el => el.textContent = r.name);
-    toast('Meal name updated');
-  }catch(e){ toast(e.message); }
+async function adjustTodayPlan(){
+  const btn = $('#adjustPlanBtn');
+  if(!btn) return;
+  await busy(btn, async()=>{
+    await api('/api/day-plan/adjust', {
+      meal_time: {{ ov.meal_time|tojson }},
+      day: {{ ov.day|tojson }},
+      tz: getBrowserTz()
+    });
+    toast('Today\'s plan adjusted');
+    location.reload();
+  }, 'Adjusting...');
 }
 </script>
 {% endblock %}

@@ -1,0 +1,328 @@
+{% extends "app_shell.html" %}
+{% block title %}{{ t('nutrition_history') }} - NutritionHeal{% endblock %}
+{% block header_left %}
+<a class="iconbtn" href="/my-dashboard" aria-label="Back">&larr;</a>
+{% endblock %}
+{% block content %}
+<div class="nh-page">
+  <!-- Heading only (no description) -->
+  <div class="nh-page-head">
+    <a class="iconbtn desk-only" href="/my-dashboard" aria-label="Back">&larr;</a>
+    <span class="nh-recent-ico lg" aria-hidden="true">🕒</span>
+    <h1 class="nh-h1">{{ t('nutrition_history') }}</h1>
+  </div>
+
+  <!-- Date Navigation + Full Calendar Popover -->
+  <div class="nh-date-bar mt">
+    <a class="iconbtn nh-date-nav" href="/history?day={{ h.prev_day }}" aria-label="Previous day">&lsaquo;</a>
+    <div class="nh-cal-wrap" id="calWrap">
+      <button type="button" class="nh-date-picker-pill" id="calToggleBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="calPopover">
+        <span aria-hidden="true">📅</span>
+        <span class="nh-date-lbl">{{ h.display_date }}</span>
+        <span class="nh-cal-caret" aria-hidden="true">⌄</span>
+      </button>
+      <div class="nh-cal-pop hidden" id="calPopover" role="dialog" aria-label="Choose date">
+        <div class="nh-cal-head">
+          <button type="button" class="nh-cal-nav" id="calPrevMo" aria-label="Previous month">&lsaquo;</button>
+          <div class="nh-cal-selects">
+            <select id="calMonthSel" aria-label="Month"></select>
+            <select id="calYearSel" aria-label="Year"></select>
+          </div>
+          <button type="button" class="nh-cal-nav" id="calNextMo" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <div class="nh-cal-dow" aria-hidden="true">
+          <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+        <div class="nh-cal-grid" id="calGrid"></div>
+        <div class="nh-cal-foot">
+          <a class="nh-cal-today-link" href="/history">{{ t('today') }}</a>
+          <button type="button" class="nh-cal-close" id="calCloseBtn">Close</button>
+        </div>
+      </div>
+    </div>
+    {% if h.can_next %}
+    <a class="iconbtn nh-date-nav" href="/history?day={{ h.next_day }}" aria-label="Next day">&rsaquo;</a>
+    {% else %}
+    <button type="button" class="iconbtn nh-date-nav" disabled aria-label="Next day (future dates unavailable)" style="opacity:.4;cursor:not-allowed">&rsaquo;</button>
+    {% endif %}
+    <a class="nh-today-btn {{ 'on' if h.is_today }}" href="/history">{{ t('today') }}</a>
+  </div>
+
+  <!-- Daily Summary -->
+  <section class="card nh-hist-summary-v2 mt" aria-label="{{ t('daily_summary') }}">
+    <div class="nh-hs2-head">
+      <div class="row" style="gap:.5rem">
+        <span aria-hidden="true" style="font-size:1.1rem">📊</span>
+        <h2 style="margin:0;font-size:1.08rem;font-weight:800">{{ t('daily_summary') }}</h2>
+      </div>
+      <span class="nh-meals-count-pill">{{ h.meal_count }} {{ 'Meal' if h.meal_count == 1 else 'Meals' }} Logged</span>
+    </div>
+
+    <div class="nh-hs2-body">
+      <div class="nh-hs2-ring-wrap">
+        <div class="ring nh-ring-sm" style="--p:{{ [h.daily_summary.pct.kcal, 100]|min }};--c:#188a1c;--s:118px">
+          <div>
+            <span class="nh-hs2-pct">{{ h.daily_summary.pct.kcal }}%</span>
+            <small class="mut" style="font-size:.68rem;font-weight:700">Daily Goal</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="nh-hs2-stats">
+        <div class="nh-hs2-stat">
+          <span class="nh-hs2-ico" aria-hidden="true">🍽️</span>
+          <div class="nh-hs2-vals">
+            <strong>{{ h.daily_summary.consumed.kcal|round(0)|int }} kcal</strong>
+            <small class="mut">of {{ h.daily_summary.targets.kcal|round(0)|int }} kcal</small>
+          </div>
+        </div>
+        <div class="nh-hs2-stat">
+          <span class="nh-hs2-ico" aria-hidden="true">💪</span>
+          <div class="nh-hs2-vals">
+            <strong>{{ h.daily_summary.consumed.protein }} g</strong>
+            <small class="mut">of {{ h.daily_summary.targets.protein }} g</small>
+          </div>
+        </div>
+        <div class="nh-hs2-stat">
+          <span class="nh-hs2-ico" aria-hidden="true">🌾</span>
+          <div class="nh-hs2-vals">
+            <strong>{{ h.daily_summary.consumed.carbs }} g</strong>
+            <small class="mut">of {{ h.daily_summary.targets.carbs }} g</small>
+          </div>
+        </div>
+        <div class="nh-hs2-stat">
+          <span class="nh-hs2-ico" aria-hidden="true">💧</span>
+          <div class="nh-hs2-vals">
+            <strong>{{ h.daily_summary.consumed.fats }} g</strong>
+            <small class="mut">of {{ h.daily_summary.targets.fats }} g</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Logged Meals (confirmed consumed meals only, chronologically) -->
+  <div class="nh-plan-head mt">
+    <div class="row" style="gap:.5rem">
+      <span aria-hidden="true" style="font-size:1.15rem">🍴</span>
+      <h2 style="margin:0;font-size:1.15rem">{{ t('logged_meals') }}</h2>
+    </div>
+  </div>
+
+  {% if h.logged_meals %}
+  <div class="nh-hist-meals mt">
+    {% for m in h.logged_meals %}
+    {% set dish_names = m.dishes | map(attribute='name') | list %}
+    <details class="card nh-hm-card" {{ 'open' if open_meal == m.meal_time }}>
+      <summary class="nh-hm-sum">
+        <div class="nh-hm-left">
+          <span class="nh-meal-ico sm ico-{{ m.meal_icon }}" aria-hidden="true">
+            {% if m.meal_icon == 'sunrise' or m.meal_icon == 'dawn' %}🌅
+            {% elif m.meal_icon == 'sun' %}☀️
+            {% elif m.meal_icon == 'moon' or m.meal_icon == 'night' %}🌙
+            {% elif m.meal_icon == 'tea' %}☕
+            {% elif m.meal_icon == 'apple' %}🍎
+            {% else %}🍽️{% endif %}
+          </span>
+          <div>
+            <div class="nh-hm-name">{{ m.meal_label }}</div>
+            {% if m.logged_time %}<small class="mut">{{ m.logged_time }}</small>{% endif %}
+          </div>
+        </div>
+        <div class="nh-hm-stats">
+          <span class="nh-hm-kcal">{{ m.consumed.kcal|round(0)|int }} kcal</span>
+          <span class="nh-hm-sep" aria-hidden="true">|</span>
+          <span class="nh-hm-pro">{{ m.consumed.protein }} g protein</span>
+        </div>
+        <span class="nh-mp-chev" aria-hidden="true">⌄</span>
+      </summary>
+
+      <div class="nh-hm-body">
+        <div class="nh-hm-split">
+          <!-- Left (Desktop): Dish names only -->
+          <div class="nh-hm-dishes-desk">
+            <div class="nh-hm-sec-title">Dishes ({{ dish_names|length }})</div>
+            <ul class="nh-dish-name-list">
+              {% for dname in dish_names %}
+              <li>{{ dname }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <!-- Mobile: Independently collapsible Dishes -->
+          <details class="nh-hm-dishes-mob">
+            <summary class="nh-hm-sub-sum">
+              <span>Dishes ({{ dish_names|length }})</span>
+              <span class="nh-sub-chev" aria-hidden="true">⌄</span>
+            </summary>
+            <ul class="nh-dish-name-list">
+              {% for dname in dish_names %}
+              <li>{{ dname }}</li>
+              {% endfor %}
+            </ul>
+          </details>
+
+          <!-- Right (Desktop) / Below (Mobile): Compact Nutrition Summary bars -->
+          <div class="nh-hm-nut-col">
+            <div class="nh-hm-sec-title"><span aria-hidden="true">📊</span> Nutrition Summary</div>
+            {% set bar_rows = [
+              ('kcal', 'Calories', 'kcal', '#188a1c'),
+              ('protein', 'Protein', 'g', '#22a033'),
+              ('carbs', 'Carbs', 'g', '#f5b800'),
+              ('fats', 'Fats', 'g', '#f59e0b')
+            ] %}
+            {% for k, lbl, unit, col in bar_rows %}
+            {% set c_val = m.consumed[k]|round(0)|int if k == 'kcal' else m.consumed[k] %}
+            {% set t_val = m.target[k]|round(0)|int if k == 'kcal' else m.target[k] %}
+            {% set bar_pct = ([m.pct[k], 100]|min) if m.has_target else (100 if m.consumed[k] > 0 else 0) %}
+            <div class="nh-hm-bar-row">
+              <span class="nh-hm-bar-lbl">{{ lbl }}</span>
+              <div class="bar nh-hm-bar" style="--c:{{ col }}"><i style="width:{{ bar_pct }}%"></i></div>
+              <span class="nh-hm-bar-val">
+                <b>{{ c_val }}</b>{% if m.has_target %} / {{ t_val }}{% endif %} {{ unit }}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Collapsed Fibre & Micronutrients section -->
+        <details class="nh-hm-micro mt">
+          <summary class="nh-hm-sub-sum">
+            <span>🌿 Fibre &amp; Micronutrients</span>
+            <span class="nh-sub-chev" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="nh-micro-grid">
+            {% for k in ['fiber', 'vitc', 'calcium', 'iron'] %}
+            <div class="nh-micro-box">
+              <small class="mut">{{ nd.LABEL[k] }}</small>
+              <div>
+                <b>{{ m.consumed[k] }}</b>{% if m.has_target %} / {{ m.target[k]|round(0)|int if k == 'calcium' else m.target[k] }}{% endif %} {{ nd.UNIT[k] }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </details>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card center mt" style="padding:2rem 1.2rem">
+    <div style="font-size:2.2rem;margin-bottom:.4rem" aria-hidden="true">🍽️</div>
+    <h3 style="margin:0">{{ t('no_meals_date') }}</h3>
+    {% if h.is_today %}
+    <p class="mut" style="margin:.35rem 0 1rem">Confirm a meal from Smart Nutrition Tools to see it recorded here.</p>
+    <a class="btn btn-p btn-sm" href="/analysis/start">+ {{ t('log_meal') }}</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+(function(){
+  const selectedIso = {{ h.day|tojson }};
+  const todayIso = {{ h.today|tojson }};
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  const wrap = $('#calWrap');
+  const toggleBtn = $('#calToggleBtn');
+  const pop = $('#calPopover');
+  const monthSel = $('#calMonthSel');
+  const yearSel = $('#calYearSel');
+  const grid = $('#calGrid');
+  const prevMo = $('#calPrevMo');
+  const nextMo = $('#calNextMo');
+  const closeBtn = $('#calCloseBtn');
+  if(!wrap || !toggleBtn || !pop) return;
+
+  const [selY, selM] = selectedIso.split('-').map(Number);
+  const [todY, todM] = todayIso.split('-').map(Number);
+  let viewY = selY;
+  let viewM = selM - 1; // 0-indexed
+
+  MONTHS.forEach((m, idx)=>{
+    const opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = m;
+    monthSel.appendChild(opt);
+  });
+  const minYear = Math.min(2020, selY - 2);
+  for(let y = todY; y >= minYear; y--){
+    const opt = document.createElement('option');
+    opt.value = String(y);
+    opt.textContent = String(y);
+    yearSel.appendChild(opt);
+  }
+
+  function isoOf(y, m0, d){
+    return `${y}-${String(m0 + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  function renderCal(){
+    monthSel.value = String(viewM);
+    yearSel.value = String(viewY);
+    const atMaxMonth = (viewY > todY) || (viewY === todY && viewM >= todM - 1);
+    nextMo.disabled = atMaxMonth;
+
+    const firstDow = new Date(viewY, viewM, 1).getDay();
+    const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+    let html = '';
+    for(let i = 0; i < firstDow; i++){
+      html += '<span class="nh-cal-empty"></span>';
+    }
+    for(let d = 1; d <= daysInMonth; d++){
+      const iso = isoOf(viewY, viewM, d);
+      const isFuture = iso > todayIso;
+      const isSel = iso === selectedIso;
+      const isTod = iso === todayIso;
+      const cls = ['nh-cal-day', isSel ? 'is-sel' : '', isTod ? 'is-today' : '', isFuture ? 'is-dis' : ''].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}" data-iso="${iso}" ${isFuture ? 'disabled' : ''}>${d}</button>`;
+    }
+    grid.innerHTML = html;
+    $$('.nh-cal-day:not([disabled])', grid).forEach(btn=>{
+      btn.onclick = ()=>{ location = '/history?day=' + encodeURIComponent(btn.dataset.iso); };
+    });
+  }
+
+  function openCal(){
+    renderCal();
+    pop.classList.remove('hidden');
+    toggleBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeCal(){
+    pop.classList.add('hidden');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  toggleBtn.onclick = (e)=>{
+    e.stopPropagation();
+    if(pop.classList.contains('hidden')) openCal(); else closeCal();
+  };
+  closeBtn.onclick = closeCal;
+  prevMo.onclick = ()=>{
+    viewM -= 1;
+    if(viewM < 0){ viewM = 11; viewY -= 1; }
+    if(viewY < minYear){ viewY = minYear; viewM = 0; }
+    renderCal();
+  };
+  nextMo.onclick = ()=>{
+    if(nextMo.disabled) return;
+    viewM += 1;
+    if(viewM > 11){ viewM = 0; viewY += 1; }
+    renderCal();
+  };
+  monthSel.onchange = ()=>{ viewM = parseInt(monthSel.value, 10); renderCal(); };
+  yearSel.onchange = ()=>{ viewY = parseInt(yearSel.value, 10); renderCal(); };
+
+  document.addEventListener('click', (e)=>{
+    if(!pop.classList.contains('hidden') && !wrap.contains(e.target)) closeCal();
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape' && !pop.classList.contains('hidden')) closeCal();
+  });
+})();
+</script>
+{% endblock %}

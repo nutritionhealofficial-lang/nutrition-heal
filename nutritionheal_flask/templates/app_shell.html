@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel with context %}
+{% from "_macros.html" import logo, langsel, themebtn with context %}
 {% block body_class %}bg-dash{% endblock %}
 {% block body %}
 <div class="shell">
@@ -8,46 +8,49 @@
   <a href="/dashboard" class="{{ 'on' if active == 'dashboard' }}">
     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h6v-5h2v5h6v-8h3L12 3z"/></svg> Dashboard
   </a>
-  <a href="/dashboard?open=analysis">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg> {{ t('nutritional_analysis') }}
+  <a href="/my-dashboard" class="{{ 'on' if active == 'my_dashboard' }}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 13h4v7H4zm6-5h4v12h-4zm6-4h4v16h-4z"/></svg> {{ t('my_dashboard') }}
   </a>
-  <a href="/fasting" class="{{ 'on' if active == 'fasting' }}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg> {{ t('fasting_mode') }}
+  <a href="/history" class="{{ 'on' if active == 'history' }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> {{ t('nutrition_history') }}
   </a>
-  <a href="/analysis/start">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg> {{ t('scanning') }}
+  <a href="/goals" class="{{ 'on' if active == 'goals' }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg> {{ t('my_goals_plans') }}
   </a>
-  <a href="/recipes" class="{{ 'on' if active == 'recipes' }}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg> {{ t('recipes') }}
-  </a>
-  <a href="/remedy" class="{{ 'on' if active == 'remedy' }}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg> {{ t('remedy') }}
-  </a>
-  <hr style="border:0;border-top:1px solid #2c5a38;margin:.8rem 0">
+  <hr style="border:0;border-top:1px solid #2c5a38;margin:.6rem 0">
   <a href="/settings" class="{{ 'on' if active == 'settings' }}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> {{ t('settings') }}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> {{ t('settings') }}
   </a>
+  <button type="button" class="side-btn" data-theme-toggle data-dark-lbl="{{ t('dark_mode') }}" data-light-lbl="{{ t('light_mode') }}" onclick="toggleTheme()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+    <span data-theme-lbl>{{ t('dark_mode') }}</span>
+  </button>
   <a href="/logout" onclick="doLogout();return false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout
   </a>
 </aside>
 <main class="main">
-  <div class="row between">
-    <div class="row">
+  <header class="shell-topbar">
+    <div class="shell-top-left">
       <button class="iconbtn burger" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">☰</button>
       <span class="mob-brand">{{ logo(show_mark=False) }}</span>
+      {% block header_left %}{% endblock %}
     </div>
-    <span class="grow"></span>
-    <div class="row">
-      <span class="desk-lang">{{ langsel(short=True) }}</span>
-      <a class="iconbtn bell-btn" href="/my-dashboard" aria-label="Progress">
+    <div class="shell-top-right">
+      {{ langsel(short=True) }}
+      {{ themebtn(id='hdrThemeToggle') }}
+      <a class="iconbtn bell-btn" href="/history" aria-label="Notifications">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="bell-dot"></span>
       </a>
-      <a class="iconbtn avatar-btn" href="/settings" title="{{ user.name or 'User' }}">{{ (user.name or 'U')[0]|upper }}</a>
     </div>
+  </header>
+  {% if user and user.needs_routine_setup and active != 'goals' %}
+  <div class="routine-prompt" role="status">
+    <span>🍽️ {{ t('setup_routine_banner') }}</span>
+    <a class="btn btn-p btn-sm" href="/goals?edit=1">{{ t('configure_now') }} &rarr;</a>
   </div>
-  <div class="mob-lang-row">{{ langsel(short=True) }}</div>
+  {% endif %}
   {% block content %}{% endblock %}
 </main>
 </div>
