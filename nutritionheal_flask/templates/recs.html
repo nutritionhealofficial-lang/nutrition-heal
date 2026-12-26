@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel with context %}
+{% from "_macros.html" import logo, langsel, themebtn with context %}
 {% block title %}Recommended Meals for You - NutritionHeal{% endblock %}
 {% block body_class %}recs-page-body{% endblock %}
 {% block body %}
@@ -12,25 +12,26 @@
       </a>
     </div>
     <nav class="recs-nav">
-      <a href="/dashboard"><span>🏠</span> Home</a>
-      <a href="/analysis/recommendations" class="active"><span>📊</span> Nutritional Analysis</a>
-      <a href="/fasting"><span>🕐</span> Fasting Mode</a>
-      <a href="/log"><span>📷</span> Food Scanning</a>
-      <a href="/recipes"><span>👨‍🍳</span> Recipes</a>
-      <a href="/remedy"><span>🌿</span> Remedy to Junk Food</a>
-      <a href="/history"><span>📅</span> Meal History</a>
-      <a href="/my-dashboard"><span>▦</span> My Dashboard</a>
-      <a href="/settings"><span>⚙️</span> Settings</a>
+      <a href="/dashboard"><span>🏠</span> Dashboard</a>
+      <a href="/my-dashboard"><span>📊</span> {{ t('my_dashboard') }}</a>
+      <a href="/history"><span>📅</span> {{ t('nutrition_history') }}</a>
+      <a href="/goals"><span>🎯</span> {{ t('my_goals_plans') }}</a>
+      <a href="/settings"><span>⚙️</span> {{ t('settings') }}</a>
+      <button type="button" class="side-btn" style="padding:.58rem .85rem;font-size:.9rem" data-theme-toggle data-dark-lbl="{{ t('dark_mode') }}" data-light-lbl="{{ t('light_mode') }}" onclick="toggleTheme()">
+        <span>🌙</span> <span data-theme-lbl>{{ t('dark_mode') }}</span>
+      </button>
+      <a href="/logout" onclick="doLogout();return false"><span>↪</span> Logout</a>
     </nav>
   </aside>
 
   <div class="recs-main-wrap">
     <header class="recs-topbar">
-      <a class="pill-nav recs-back" href="/analysis/gap">&larr; <span class="hide-sm">Go Back</span></a>
-      <div class="recs-brand">{{ logo(show_mark=True) }}</div>
+      <a class="pill-nav recs-back" href="/analysis/gap{% if meal_time %}?meal_time={{ meal_time }}&day={{ day }}{% endif %}">&larr; <span class="hide-sm">Go Back</span></a>
+      <div class="recs-brand">{{ logo(show_mark=False) }}</div>
       <div class="recs-top-actions">
-        {{ langsel(short=False) }}
-        <a class="iconbtn" href="/notifications" aria-label="Notifications">🔔</a>
+        {{ langsel(short=True) }}
+        {{ themebtn() }}
+        <a class="iconbtn" href="/history" aria-label="Notifications">🔔</a>
         <a class="iconbtn recs-home-ico" href="/dashboard" aria-label="Home">🏠</a>
       </div>
     </header>
@@ -39,19 +40,19 @@
       <section class="recs-hero">
         <div class="recs-hero-ico" aria-hidden="true">🍴</div>
         <div>
-          <h1 class="recs-title">{{ t('recommended') if t('recommended') != 'recommended' else 'Recommended Meals for You' }}</h1>
-          <p class="recs-subtitle">Nutrition Combos to cover your remaining daily nutrients.</p>
+          <h1 class="recs-title">{{ ('Fill ' ~ meal_label ~ ' Nutrition Gap') if meal_label else (t('recommended') if t('recommended') != 'recommended' else 'Recommended Meals for You') }}</h1>
+          <p class="recs-subtitle">{{ ('Nutrition Combos for your pending ' ~ meal_label ~ ' nutrients.') if meal_label else 'Nutrition Combos to cover your remaining nutrients.' }}</p>
         </div>
       </section>
 
       <section class="recs-rem-card" aria-label="Your Remaining Nutrition">
         <div class="recs-rem-head">
-          <div class="recs-rem-title">🎯 Your Remaining Nutrition</div>
-          <div class="recs-prio-badge" id="prioBadge">🔥 Priority: <span id="primLbl">{{ nd.LABEL[primary_gap] if primary_gap != 'carbs' else 'Carbs' }}</span></div>
+          <div class="recs-rem-title">🎯 {{ ('Pending for ' ~ meal_label) if meal_label else 'Your Remaining Nutrition' }}</div>
+          <div class="recs-prio-badge" id="prioBadge">🎯 Priority: <span id="primLbl">{{ nd.LABEL[primary_gap] if primary_gap != 'carbs' else 'Carbs' }}</span></div>
         </div>
         <div class="recs-tiles" id="remTiles">
           {% set t_meta = [
-            ('kcal', '🔥', 'Calories', 'kcal', 'rt-kcal'),
+            ('kcal', '🍽️', 'Calories', 'kcal', 'rt-kcal'),
             ('protein', '💪', 'Protein', 'g', 'rt-pro'),
             ('carbs', '🌾', 'Carbs', 'g', 'rt-carb'),
             ('fats', '💧', 'Fats', 'g', 'rt-fat'),
@@ -192,7 +193,8 @@
 
 {% block scripts %}
 <script>
-const MEAL_TIME = {{ (session.get('flow', {}).get('meal_time') or 'o')|tojson }};
+const MEAL_TIME = {{ (meal_time or session.get('flow', {}).get('meal_time') or '')|tojson }};
+const MEAL_DAY = {{ (day or session.get('flow', {}).get('day') or local_today)|tojson }};
 const PRICES_AVAIL = {{ 'true' if prices_available else 'false' }};
 const ROW_TINTS = ['tint-green', 'tint-yellow', 'tint-blue', 'tint-purple'];
 const TXT = {
@@ -619,8 +621,8 @@ async function confirmAndLogSelection(){
   try{
     const res = await fetch('/api/gap/log', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf()},
-      body: JSON.stringify({meal_time: MEAL_TIME, items, cuisine: cu, budget: bu, idempotency_key: idemKey})
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf(), 'X-User-Timezone': getBrowserTz()},
+      body: JSON.stringify({meal_time: MEAL_TIME, day: MEAL_DAY, tz: getBrowserTz(), items, cuisine: cu, budget: bu, idempotency_key: idemKey})
     });
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || 'Could not log dishes');
@@ -724,6 +726,7 @@ function renderCombos(){
           <div class="rch-title-block">
             <div class="rch-title-row">
               <strong>Nutrition Combo ${c.combo_num || (idx + 1)}</strong>
+              ${c.category_label ? `<span class="recs-cat-chip cat-${esc(c.category || 'fully_healthy')}">${esc(c.category_label)}</span>` : ''}
               <span class="recs-food-chip">${c.size} ${c.size === 1 ? 'Food' : 'Foods'}</span>
             </div>
             ${keyNutTxt ? `<div class="rch-sub">${esc(TXT.coversKey)} <b>${esc(keyNutTxt)}</b></div>` : ''}
@@ -829,15 +832,19 @@ async function loadCombos(append){
     $('#filterNote').classList.add('hidden');
   }
   try{
-    const url = `/api/gap/combos?cuisine=${encodeURIComponent(cu)}&budget=${encodeURIComponent(bu)}&meal_time=${encodeURIComponent(MEAL_TIME)}&page=${curPage}`;
-    const res = await fetch(url);
+    const url = `/api/gap/combos?cuisine=${encodeURIComponent(cu)}&budget=${encodeURIComponent(bu)}&meal_time=${encodeURIComponent(MEAL_TIME)}&day=${encodeURIComponent(MEAL_DAY)}&page=${curPage}`;
+    const res = await fetch(url, {headers: {'X-User-Timezone': getBrowserTz()}});
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || 'Failed to load combos');
     $('#skeletonBox').classList.add('hidden');
     budgetCapped = !!data.budget_capped;
     budgetMax = data.budget_max === undefined ? null : data.budget_max;
-    if(data.remaining) remainingData = data.remaining;
-    updateRemainingUI(data.summary);
+    if(data.remaining){
+      remainingData = data.remaining;
+      updateRemainingUI({left: data.remaining, primary_gap: data.priority});
+    } else if(data.summary) {
+      updateRemainingUI(data.summary);
+    }
 
     const fn = $('#filterNote');
     if(data.note){

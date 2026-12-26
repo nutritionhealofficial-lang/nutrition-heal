@@ -12,8 +12,8 @@
 
   <div class="wizard">
     <div class="wizard-card">
-      <div class="center" style="color:var(--g1);font-weight:800;font-size:.86rem;letter-spacing:.05em" id="stepLbl">STEP 1 OF 4</div>
-      <div class="steps"><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="center" style="color:var(--g1);font-weight:800;font-size:.86rem;letter-spacing:.05em" id="stepLbl">STEP 1 OF 5</div>
+      <div class="steps"><i class="on"></i><i></i><i></i><i></i><i></i></div>
 
       <div data-step="1">
         <h1 class="center">Let's Get to Know You</h1>
@@ -125,6 +125,25 @@
         <p class="hint">General wellness guidance only, not medical advice. You can update all of these details anytime from Settings.</p>
       </div>
 
+      <div data-step="5" class="hidden">
+        <h1 class="center">{{ t('meal_routine_q') }}</h1>
+        <p class="center mut" style="margin-bottom:1.1rem">{{ t('meal_routine_sub') }}</p>
+        <div class="routine-grid" id="routineGrid" role="group" aria-label="Daily Meal Routine">
+          {% set saved_rt = p.saved_routine or [] %}
+          {% for mid, eng, w, kind, rng, ico in mc.MEAL_TYPES %}
+          {% set is_on = mid in saved_rt %}
+          <button type="button" class="routine-opt {{ 'sel' if is_on }}" data-mid="{{ mid }}" role="checkbox" aria-checked="{{ 'true' if is_on else 'false' }}">
+            <span class="routine-check" aria-hidden="true">{{ '✓' if is_on else '' }}</span>
+            <span class="routine-info">
+              <strong>{{ meal_label(mid) }}</strong>
+              <small class="mut">{{ rng }}</small>
+            </span>
+          </button>
+          {% endfor %}
+        </div>
+        <p class="hint center mt">Select at least one meal. You can edit this anytime in {{ t('my_goals_plans') }}.</p>
+      </div>
+
       <div class="err center" id="err"></div>
       <div class="mob-sticky-bar">
         <div class="wiz-actions">
@@ -139,13 +158,34 @@
 {% endblock %}
 {% block scripts %}
 <script>
-let step = 1; const total = 4;
+let step = 1; const total = 5;
 const need = {
   1: ['name', 'age', 'gender', 'height', 'weight'],
   2: ['goal', 'activity'],
   3: ['water'],
-  4: []
+  4: [],
+  5: []
 };
+const selectedRoutine = new Set({{ (p.saved_routine or [])|tojson }});
+function syncRoutineUI(){
+  $$('#routineGrid .routine-opt').forEach(btn=>{
+    const on = selectedRoutine.has(btn.dataset.mid);
+    btn.classList.toggle('sel', on);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    const chk = btn.querySelector('.routine-check');
+    if (chk) chk.textContent = on ? '✓' : '';
+  });
+}
+if ($('#routineGrid')) {
+  $('#routineGrid').onclick = e=>{
+    const btn = e.target.closest('.routine-opt');
+    if (!btn) return;
+    const mid = btn.dataset.mid;
+    if (selectedRoutine.has(mid)) selectedRoutine.delete(mid); else selectedRoutine.add(mid);
+    syncRoutineUI();
+  };
+  syncRoutineUI();
+}
 const selectedDiets = new Set({{ (p.diet or [])|tojson }});
 if (!selectedDiets.size) selectedDiets.add('Vegetarian');
 
@@ -212,12 +252,17 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
       return;
     }
   }
+  if (step === 5) {
+    if (!selectedRoutine.size) { $('#err').textContent = {{ t('meal_routine_req')|tojson }}; return; }
+  }
   if (step < total) { step++; render(); return; }
   const d = {};
   ['name','age','gender','height','weight','goal','target_weight','activity','allergies','water','notes'].forEach(k=>{
     const el = $('#'+k); d[k] = el ? el.value.trim() : '';
   });
   d.diet = [...selectedDiets];
+  d.meal_routine = [...selectedRoutine];
+  d.tz = getBrowserTz();
   const r = await api('/api/profile', d); location = r.next;
 });
 render();

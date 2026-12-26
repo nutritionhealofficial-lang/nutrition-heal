@@ -3,29 +3,29 @@
 {% block title %}Personalize Your Meal Suggestion - NutritionHeal{% endblock %}
 {% block body_class %}bg-sky{% endblock %}
 {% block body %}
-{{ flowhead('/my-dashboard') }}
+{{ flowhead('/analysis/overview?meal_time=' ~ meal_time ~ '&day=' ~ day if meal_time else '/my-dashboard') }}
 <div class="flowbody">
   <div class="center">
     <div class="row" style="justify-content:center;gap:.55rem">
       <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%;font-size:1.15rem">🍴</span>
-      <h1 style="margin:0">Personalize Your Meal Suggestion</h1>
+      <h1 style="margin:0">{{ ('Fill ' ~ meal_label ~ ' Nutrition Gap') if meal_label else 'Personalize Your Meal Suggestion' }}</h1>
     </div>
-    <p class="mut" style="margin-top:.3rem">Recommendations are computed fresh from today's pending nutrition on your dashboard.</p>
+    <p class="mut" style="margin-top:.3rem">{{ ('Recommendations are computed from your pending ' ~ meal_label ~ ' nutrients only.') if meal_label else "Recommendations are computed fresh from today's pending nutrition." }}</p>
   </div>
 
   {% if goal_completed %}
-  <div class="card center mt" style="background:#e8f7e6;border:1.5px solid #9ee59a;padding:1.4rem">
-    <h2 style="margin:0;color:#0b7a1c">✓ {{ t('goal_completed') }}</h2>
+  <div class="card center mt nh-notice-ok" style="padding:1.4rem">
+    <h2 style="margin:0">✓ {{ t('goal_completed') }}</h2>
     <p class="mut" style="margin:.4rem 0 0">All core nutrients are within 5% of your daily target.</p>
     <a class="btn btn-p mt" href="/my-dashboard">📊 {{ t('my_dashboard') }} &rarr;</a>
   </div>
   {% else %}
   <details class="card mt gap-summary-mob" style="background:linear-gradient(135deg,#e9fae7,#f8fff7);padding:.85rem 1rem">
     <summary class="row between" style="cursor:pointer;font-weight:800">
-      <span>🎯 Today's Pending Nutrition (Focus: {{ nd.LABEL[primary_gap] }})</span><span>⌄</span>
+      <span>🎯 {{ ('Pending for ' ~ meal_label) if meal_label else "Today's Pending Nutrition" }} (Focus: {{ nd.LABEL[primary_gap] }})</span><span>⌄</span>
     </summary>
     <div class="mt">
-      {% set g_ico = {'kcal':'🔥','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
+      {% set g_ico = {'kcal':'🍽️','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
       {% for r in rows %}
       <div class="status">
         <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}{% if r.key == primary_gap %} <small class="pill" style="padding:.08rem .4rem;font-size:.7rem;background:#d1fae5;color:#065f46">Primary</small>{% endif %}</span>
@@ -37,9 +37,9 @@
 
   <div class="split mt" style="grid-template-columns:1fr 2fr">
     <div class="card gap-desk-card" style="background:linear-gradient(135deg,#e9fae7,#f8fff7)">
-      <h3 style="margin-top:0">🎯 Today's Pending Nutrition</h3>
+      <h3 style="margin-top:0">🎯 {{ ('Pending for ' ~ meal_label) if meal_label else "Today's Pending Nutrition" }}</h3>
       <p class="mut" style="font-size:.82rem;margin-top:-.3rem">Primary focus: <b style="color:var(--g1)">{{ nd.LABEL[primary_gap] }}</b></p>
-      {% set g_ico = {'kcal':'🔥','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
+      {% set g_ico = {'kcal':'🍽️','protein':'💪','carbs':'🌾','fats':'💧','fiber':'🌿'} %}
       {% for r in rows %}
       <div class="status">
         <span>{{ g_ico.get(r.key,'')|safe }} {{ r.label }}{% if r.key == primary_gap %} <small class="pill" style="padding:.08rem .4rem;font-size:.7rem;background:#d1fae5;color:#065f46">Primary</small>{% endif %}</span>
@@ -94,7 +94,13 @@
 function sel(box){ if(!box) return; $$('.opt',box).forEach(o=>o.onclick=()=>{ $$('.opt',box).forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); }); }
 sel($('#cu')); sel($('#bu'));
 if($('#show')){
-  $('#show').onclick = ()=>{ location = '/analysis/recommendations?cuisine='+encodeURIComponent($('#cu .sel').dataset.v)+'&budget='+$('#bu .sel').dataset.v; };
+  const mt = {{ (meal_time or '')|tojson }}, day = {{ (day or '')|tojson }};
+  $('#show').onclick = ()=>{
+    const qs = new URLSearchParams({cuisine: $('#cu .sel').dataset.v, budget: $('#bu .sel').dataset.v});
+    if (mt) qs.set('meal_time', mt);
+    if (day) qs.set('day', day);
+    location = '/analysis/recommendations?' + qs.toString();
+  };
 }
 </script>
 {% endblock %}

@@ -1,0 +1,159 @@
+{% extends "app_shell.html" %}
+{% block title %}{{ t('my_goals_plans') }} - NutritionHeal{% endblock %}
+{% block header_left %}
+<a class="iconbtn" href="/my-dashboard" aria-label="Back">&larr;</a>
+{% endblock %}
+{% block content %}
+<div class="nh-page">
+  <div class="nh-page-head">
+    <a class="iconbtn desk-only" href="/my-dashboard" aria-label="Back">&larr;</a>
+    <span class="tile-ico ti-g" style="width:44px;height:44px;border-radius:14px;font-size:1.25rem" aria-hidden="true">🎯</span>
+    <div>
+      <h1 class="nh-h1">{{ t('my_goals_plans') }}</h1>
+      <p class="mut nh-sub">Your personalised daily nutrition targets and meal-wise plan</p>
+    </div>
+  </div>
+
+  <!-- Daily Requirement Summary -->
+  <section class="card nh-daily-req mt" aria-label="Daily Requirement">
+    <div class="nh-dr-main">
+      <span class="nh-stat-ico ico-green" aria-hidden="true">🍽️</span>
+      <div>
+        <div class="mut" style="font-size:.82rem;font-weight:700">Daily Requirement (Your Goal)</div>
+        <div class="nh-dr-kcal" id="dailyKcal">{{ gdata.daily.kcal|round(0)|int }} kcal</div>
+      </div>
+    </div>
+    <div class="nh-dr-macros">
+      <div class="nh-dr-item"><span aria-hidden="true">💪</span><div><small class="mut">Protein</small><b>{{ gdata.daily.protein }} g</b></div></div>
+      <div class="nh-dr-item"><span aria-hidden="true">🌾</span><div><small class="mut">Carbs</small><b>{{ gdata.daily.carbs }} g</b></div></div>
+      <div class="nh-dr-item"><span aria-hidden="true">💧</span><div><small class="mut">Fats</small><b>{{ gdata.daily.fats }} g</b></div></div>
+      <div class="nh-dr-item"><span aria-hidden="true">🚰</span><div><small class="mut">Water</small><b>{{ gdata.daily.water }} L</b></div></div>
+    </div>
+  </section>
+
+  <!-- Meal-wise Nutrition Plan Header & Routine Bar -->
+  <div class="nh-plan-head mt">
+    <div class="row" style="gap:.5rem">
+      <span aria-hidden="true" style="font-size:1.2rem">📋</span>
+      <h2 style="margin:0;font-size:1.15rem">Meal-wise Nutrition Plan</h2>
+    </div>
+    <div class="nh-routine-pill-wrap">
+      <span class="nh-routine-summary">
+        Your Meal Routine: <b>{{ gdata.meals | map(attribute='label') | join(' · ') }}</b>
+      </span>
+      <button type="button" class="btn btn-soft btn-sm" id="editRoutineBtn" onclick="openRoutineModal()">✎ {{ t('edit_meal_routine') }}</button>
+    </div>
+  </div>
+
+  <!-- Chronological Selected Meal Requirement Cards ONLY -->
+  <div class="nh-meal-plan-list mt" id="mealPlanList">
+    {% for m in gdata.meals %}
+    <details class="card nh-mp-card">
+      <summary class="nh-mp-summary">
+        <div class="nh-mp-left">
+          <span class="nh-meal-ico sm ico-{{ m.icon }}" aria-hidden="true">
+            {% if m.icon == 'sunrise' or m.icon == 'dawn' %}🌅
+            {% elif m.icon == 'sun' %}☀️
+            {% elif m.icon == 'moon' or m.icon == 'night' %}🌙
+            {% elif m.icon == 'tea' %}☕
+            {% elif m.icon == 'apple' %}🍎
+            {% else %}🍽️{% endif %}
+          </span>
+          <div>
+            <div class="nh-mp-name">{{ m.label }}</div>
+            {% if m.time_range %}<small class="mut">{{ m.time_range }}</small>{% endif %}
+          </div>
+        </div>
+        <span class="nh-mp-kcal">&asymp; {{ m.targets.kcal|round(0)|int }} kcal</span>
+        <div class="nh-mp-macros">
+          <span><small class="mut">Protein</small><b>{{ m.targets.protein }} g</b></span>
+          <span><small class="mut">Carbs</small><b>{{ m.targets.carbs }} g</b></span>
+          <span><small class="mut">Fats</small><b>{{ m.targets.fats }} g</b></span>
+        </div>
+        <span class="nh-mp-chev" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="nh-mp-extra">
+        <div class="nh-micro-grid">
+          <div class="nh-micro-box"><small class="mut">🌿 Fiber</small><b>{{ m.targets.fiber }} g</b></div>
+          <div class="nh-micro-box"><small class="mut">🍊 Vitamin C</small><b>{{ m.targets.vitc }} mg</b></div>
+          <div class="nh-micro-box"><small class="mut">🥛 Calcium</small><b>{{ m.targets.calcium|round(0)|int }} mg</b></div>
+          <div class="nh-micro-box"><small class="mut">🩸 Iron</small><b>{{ m.targets.iron }} mg</b></div>
+        </div>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Edit Meal Routine Modal -->
+<div class="modal" id="mRoutine" role="dialog" aria-modal="true" aria-labelledby="rtModalTitle">
+  <div class="sheet" style="max-width:560px">
+    <button type="button" class="x" onclick="closeRoutineModal()" aria-label="Close">&times;</button>
+    <h2 id="rtModalTitle" style="margin-top:0">{{ t('edit_meal_routine') }}</h2>
+    <p class="mut" style="margin-top:0;font-size:.9rem">{{ t('meal_routine_sub') }}</p>
+
+    <div class="routine-grid" id="editRoutineGrid" role="group" aria-label="Meal Routine Options">
+      {% for o in gdata.all_options %}
+      <button type="button" class="routine-opt {{ 'sel' if o.in_routine }}" data-mid="{{ o.id }}" role="checkbox" aria-checked="{{ 'true' if o.in_routine else 'false' }}">
+        <span class="routine-check" aria-hidden="true">{{ '✓' if o.in_routine else '' }}</span>
+        <span class="routine-info">
+          <strong>{{ o.label }}</strong>
+          <small class="mut">{{ o.time_range }}</small>
+        </span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="card mt nh-soft-box">
+      <label class="row" style="gap:.55rem;cursor:pointer;font-weight:700;font-size:.9rem">
+        <input type="checkbox" id="applyTodayChk" checked style="width:20px;height:20px;accent-color:var(--g1)">
+        <span>Also update today's meal targets (logged meals and past history are always preserved)</span>
+      </label>
+    </div>
+
+    <div class="err mt" id="rtErr"></div>
+    <div class="row mt" style="justify-content:flex-end;gap:.6rem">
+      <button type="button" class="btn btn-soft" onclick="closeRoutineModal()">Cancel</button>
+      <button type="button" class="btn btn-p" id="saveRoutineBtn" onclick="saveRoutine()">Save Meal Routine</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+const editRt = new Set({{ gdata.routine|tojson }});
+function syncEditRt(){
+  $$('#editRoutineGrid .routine-opt').forEach(btn=>{
+    const on = editRt.has(btn.dataset.mid);
+    btn.classList.toggle('sel', on);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    const chk = btn.querySelector('.routine-check');
+    if(chk) chk.textContent = on ? '✓' : '';
+  });
+}
+$('#editRoutineGrid').onclick = e=>{
+  const btn = e.target.closest('.routine-opt');
+  if(!btn) return;
+  const mid = btn.dataset.mid;
+  if(editRt.has(mid)) editRt.delete(mid); else editRt.add(mid);
+  syncEditRt();
+};
+function openRoutineModal(){ $('#rtErr').textContent = ''; syncEditRt(); $('#mRoutine').classList.add('open'); }
+function closeRoutineModal(){ $('#mRoutine').classList.remove('open'); }
+async function saveRoutine(){
+  $('#rtErr').textContent = '';
+  if(!editRt.size){ $('#rtErr').textContent = {{ t('meal_routine_req')|tojson }}; return; }
+  await busy($('#saveRoutineBtn'), async()=>{
+    await api('/api/routine', {
+      routine: [...editRt],
+      apply_today: $('#applyTodayChk').checked,
+      tz: getBrowserTz()
+    }, 'PUT');
+    toast('Meal routine saved');
+    location.href = '/goals';
+  }, 'Saving...');
+}
+if(new URLSearchParams(location.search).get('edit') === '1') openRoutineModal();
+</script>
+{% endblock %}

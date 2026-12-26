@@ -8,8 +8,19 @@ const getAuthBase = () => {
   return '/api/auth';
 };
 
+function getBrowserTz() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch (_) {
+    return '';
+  }
+}
+
 async function api(url, data, method, opts) {
-  const o = {method: method || (data ? 'POST' : 'GET'), headers: {'X-CSRF-Token': csrf()}};
+  const tz = getBrowserTz();
+  const headers = {'X-CSRF-Token': csrf()};
+  if (tz) headers['X-User-Timezone'] = tz;
+  const o = {method: method || (data ? 'POST' : 'GET'), headers};
   if (data instanceof FormData) o.body = data;
   else if (data) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(data); }
   const timeoutMs = (opts && opts.timeoutMs) || (url.indexOf('/api/scan') !== -1 ? 60000 : 0);
@@ -150,9 +161,68 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') $$('.modal.open').forEach(m => m.classList.remove('open'));
 });
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('nh_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+  syncThemeButtons();
+}
+
+function syncThemeButtons() {
+  const isDark = document.documentElement.classList.contains('dark');
+  $$('[data-theme-toggle]').forEach(btn => {
+    const lbl = btn.querySelector('[data-theme-lbl]');
+    if (lbl) lbl.textContent = isDark ? (btn.dataset.lightLbl || 'Light Mode') : (btn.dataset.darkLbl || 'Dark Mode');
+    const ico = btn.querySelector('[data-theme-ico]');
+    if (ico) ico.textContent = isDark ? '☀️' : '🌙';
+    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    btn.title = isDark ? (btn.dataset.lightLbl || 'Switch to Light Mode') : (btn.dataset.darkLbl || 'Switch to Dark Mode');
+  });
+}
+
+let _lastDateCheck = 0;
+async function syncTimezoneAndDate(force) {
+  const tz = getBrowserTz();
+  if (!tz) return;
+  const now = Date.now();
+  if (!force && now - _lastDateCheck < 30000) return;
+  _lastDateCheck = now;
+  const bodyEl = document.body;
+  if (!bodyEl) return;
+  const pageDate = bodyEl.dataset.localDate || '';
+  const pageTz = bodyEl.dataset.tz || '';
+  try {
+    const r = await api('/api/timezone', {tz});
+    if (r && r.local_date) {
+      if (pageDate && r.local_date !== pageDate) {
+        bodyEl.dataset.localDate = r.local_date;
+        bodyEl.dataset.tz = r.tz || tz;
+        // Local midnight rollover or timezone date change -> refresh live view automatically
+        const p = location.pathname;
+        if (p === '/dashboard' || p === '/my-dashboard' || p === '/goals' || p === '/history' || p.startsWith('/analysis/')) {
+          location.reload();
+        }
+      } else if (pageTz && r.tz && r.tz !== pageTz) {
+        bodyEl.dataset.tz = r.tz;
+      }
+    }
+  } catch (_) {}
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  syncThemeButtons();
   if (document.body.dataset.authCheck === '1') {
     try { await authApi('/me'); }
-    catch (_) { location = '/logout?next=auth'; }
+    catch (_) { location = '/logout?next=auth'; return; }
   }
+  const tz = getBrowserTz();
+  if (tz && document.body && document.body.dataset.tz !== tz) {
+    syncTimezoneAndDate(true);
+  }
+  // Periodic midnight rollover check every 60 seconds while site stays open
+  setInterval(() => syncTimezoneAndDate(false), 60000);
 });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') syncTimezoneAndDate(true);
+});
+window.addEventListener('focus', () => syncTimezoneAndDate(false));

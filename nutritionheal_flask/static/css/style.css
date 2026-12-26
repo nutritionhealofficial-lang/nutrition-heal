@@ -955,3 +955,942 @@ select.lang{border:0;background:transparent;font:700 .88rem inherit;color:var(--
   .rv-dish-info strong { word-break: normal; overflow-wrap: break-word; font-size: .88rem; }
   .rv-tot-line { flex-wrap: wrap; font-size: .88rem; gap: .3rem; }
 }
+
+
+/* ============================================================================
+   Master Upgrade — Shell Header, Home, My Dashboard, Goals, History, Analysis,
+   Routine Selector, 4-Category Badges & Dark Mode
+   ============================================================================ */
+.side-btn{
+  display:flex;gap:.7rem;align-items:center;padding:.72rem .9rem;border-radius:14px;
+  margin:.18rem 0;font-weight:600;font-size:.93rem;color:#d3ead6;background:transparent;
+  border:0;cursor:pointer;font-family:inherit;text-align:left;transition:.2s;width:100%;
+}
+.side-btn svg{width:19px;height:19px;flex-shrink:0}
+.side-btn:hover{background:#bff0b0;color:#0d4a14}
+
+.shell-topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:.65rem;
+  margin-bottom:.65rem;min-height:44px;
+}
+.shell-top-left{display:flex;align-items:center;gap:.55rem;min-width:0}
+.shell-top-right{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.desk-only{display:inline-grid}
+
+.routine-prompt{
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
+  background:linear-gradient(135deg,#e8f8e6,#f4fff2);border:1.5px solid #a7e0a8;
+  border-radius:18px;padding:.75rem 1.05rem;margin-bottom:.9rem;font-weight:600;font-size:.92rem;
+}
+
+/* Shared upgraded page container */
+.nh-home,.nh-page{max-width:940px;margin:0 auto}
+.nh-page-head{display:flex;align-items:center;gap:.75rem;margin:.2rem 0 .85rem}
+.nh-h1{margin:0;font-size:clamp(1.45rem,3vw,2.15rem);font-weight:800;letter-spacing:-.025em}
+.nh-sub{margin:.15rem 0 0;font-size:.92rem}
+
+/* Home Dashboard */
+.nh-greet{margin:.25rem 0 1.15rem}
+.nh-greet h1{margin:0;font-size:clamp(1.95rem,4.4vw,2.85rem);font-weight:800;letter-spacing:-.03em}
+.nh-greet-sub{margin:.25rem 0 0;font-size:clamp(1rem,1.7vw,1.18rem);font-weight:500}
+.nh-big-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.nh-big-grid .bigcard{padding:1.3rem 1.45rem;font-size:1.25rem;min-height:84px}
+.bigcard-arr{font-size:1.3rem;font-weight:800;opacity:.85}
+
+/* Today's Goal (Home) */
+.nh-today-goal{
+  display:flex;align-items:center;justify-content:space-between;gap:1.4rem;
+  padding:1.15rem 1.45rem;
+}
+.nh-tg-left{display:flex;align-items:center;gap:.9rem;flex-shrink:0}
+.nh-tg-ico{
+  width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,#e2f8df,#c8f2c2);font-size:1.6rem;flex-shrink:0;
+}
+.nh-tg-lbl{font-size:.88rem;font-weight:700;color:var(--mut)}
+.nh-tg-kcal{font-size:1.7rem;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.nh-tg-right{flex:1;min-width:220px}
+.nh-tg-bar-row{display:flex;align-items:center;gap:.8rem}
+.nh-tg-bar{flex:1;height:13px;border-radius:999px;background:#e4ece4}
+.nh-tg-pct{
+  background:#e4f6dc;color:var(--g1);font-weight:800;font-size:.95rem;
+  padding:.25rem .7rem;border-radius:999px;flex-shrink:0;
+}
+.nh-tg-meta{
+  display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;
+  margin-top:.55rem;font-size:.9rem;color:var(--mut);
+}
+.nh-tg-meta b{color:var(--ink)}
+.nh-sep{opacity:.4}
+
+/* Recent Meal History (Home) */
+.nh-recent-card{padding:1.15rem 1.4rem}
+.nh-recent-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.85rem}
+.nh-recent-ico{
+  width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;
+  background:#e4f6dc;color:var(--g1);font-size:1.05rem;flex-shrink:0;
+}
+.nh-recent-ico.lg{width:42px;height:42px;font-size:1.3rem}
+.nh-recent-title{margin:0;font-size:1.15rem;font-weight:800}
+.nh-view-all{
+  display:inline-flex;align-items:center;gap:.3rem;background:#e8f6e5;color:var(--g1);
+  font-weight:700;font-size:.86rem;padding:.38rem .85rem;border-radius:999px;
+}
+.nh-recent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem}
+.nh-recent-item{
+  display:flex;align-items:center;gap:.7rem;padding:.78rem .85rem;border-radius:18px;
+  background:#f8fcf8;border:1px solid #e4f0e4;transition:transform .15s,box-shadow .15s;
+}
+.nh-recent-item:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(16,90,40,.08)}
+.nh-ri-info{min-width:0;flex:1}
+.nh-ri-name{font-weight:800;font-size:.94rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nh-ri-time{font-size:.78rem}
+.nh-ri-kcal{
+  background:#e4f6dc;color:var(--g1);font-weight:800;font-size:.82rem;
+  padding:.24rem .6rem;border-radius:999px;white-space:nowrap;
+}
+.nh-ri-chev{display:none;color:var(--mut);font-size:1.2rem;font-weight:700}
+.nh-empty-recent{text-align:center;padding:1rem .5rem}
+
+/* Meal Icons */
+.nh-meal-ico{
+  width:52px;height:52px;border-radius:16px;display:inline-grid;place-items:center;
+  font-size:1.55rem;flex-shrink:0;background:#fff4df;
+}
+.nh-meal-ico.sm{width:42px;height:42px;border-radius:13px;font-size:1.25rem}
+.ico-sun{background:#fef9c3}.ico-sunrise,.ico-dawn{background:#ffedd5}
+.ico-moon,.ico-night{background:#ede9fe}.ico-tea{background:#fce7f3}
+.ico-apple{background:#dcfce7}.ico-plate{background:#e0f2fe}
+
+/* My Dashboard */
+.nh-link-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:1.05rem 1.35rem;border-radius:22px;border:1.5px solid rgba(255,255,255,.85);
+  box-shadow:var(--sh);font-weight:800;font-size:1.15rem;transition:transform .15s;
+}
+.nh-link-banner:hover{transform:translateY(-2px)}
+.nh-lb-title{font-weight:800}.nh-lb-arr{font-size:1.3rem}
+.nh-two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.nh-stat-card{padding:1.15rem 1.3rem}
+.nh-stat-ico{
+  width:48px;height:48px;border-radius:16px;display:inline-grid;place-items:center;
+  font-size:1.45rem;flex-shrink:0;
+}
+.ico-green{background:linear-gradient(135deg,#dcfce7,#bbf7d0)}
+.ico-blue{background:linear-gradient(135deg,#dbeafe,#bfdbfe)}
+.nh-stat-lbl{font-size:.84rem;font-weight:700}
+.nh-stat-val{font-size:1.5rem;font-weight:800;line-height:1.15;margin:.12rem 0}
+.nh-stat-sub{font-size:.82rem}
+.nh-water-btns{display:flex;gap:.35rem}
+.nh-wbtn{
+  width:32px;height:32px;border-radius:10px;border:1.5px solid #bfdbfe;background:#eff6ff;
+  color:#1d4ed8;font-weight:800;font-size:1.05rem;cursor:pointer;display:grid;place-items:center;
+}
+.nh-progress-card{padding:1.35rem 1.5rem}
+.nh-prog-grid{display:grid;grid-template-columns:210px 1fr;gap:1.5rem;align-items:center}
+.nh-prog-ring-wrap{display:flex;flex-direction:column;align-items:center}
+.nh-ring-lg>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem}
+.nh-ring-pct{font-size:1.85rem;font-weight:800;line-height:1}
+.nh-ring-lbl{font-size:.72rem;font-weight:700;max-width:96px;line-height:1.15}
+.nh-prog-macros{display:flex;flex-direction:column;gap:.95rem}
+.nh-mr-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.3rem}
+.nh-mr-name{font-weight:700;font-size:.95rem}
+.nh-mr-nums{font-size:.9rem;display:flex;align-items:center;gap:.45rem}
+.nh-mr-rem{font-size:.78rem;margin-top:.2rem}
+.nh-pct-chip{
+  display:inline-block;background:#e4f6dc;color:var(--g1);font-weight:800;
+  font-size:.78rem;padding:.14rem .5rem;border-radius:999px;
+}
+
+/* My Goals & Plans */
+.nh-daily-req{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;padding:1.2rem 1.4rem}
+.nh-dr-main{display:flex;align-items:center;gap:.85rem}
+.nh-dr-kcal{font-size:1.65rem;font-weight:800;line-height:1.1}
+.nh-dr-macros{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+.nh-dr-item{display:flex;align-items:center;gap:.45rem}
+.nh-dr-item small{display:block;font-size:.76rem;line-height:1.1}
+.nh-dr-item b{font-size:1rem}
+.nh-plan-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.nh-routine-pill-wrap{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.nh-routine-summary{
+  background:rgba(255,255,255,.88);border:1px solid #d5ead5;border-radius:999px;
+  padding:.38rem .85rem;font-size:.84rem;
+}
+.nh-meal-plan-list{display:flex;flex-direction:column;gap:.8rem}
+.nh-mp-card{padding:0;overflow:hidden}
+.nh-mp-summary{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:1rem 1.25rem;cursor:pointer;flex-wrap:wrap;
+}
+.nh-mp-summary::-webkit-details-marker{display:none}
+.nh-mp-left{display:flex;align-items:center;gap:.8rem;min-width:170px}
+.nh-mp-name{font-weight:800;font-size:1.05rem}
+.nh-mp-kcal{
+  background:#e8f6e5;color:var(--g1);font-weight:800;font-size:.95rem;
+  padding:.32rem .85rem;border-radius:999px;white-space:nowrap;
+}
+.nh-mp-macros{display:flex;align-items:center;gap:1.1rem}
+.nh-mp-macros span{display:flex;flex-direction:column;font-size:.88rem;min-width:54px}
+.nh-mp-macros small{font-size:.74rem}
+.nh-mp-chev{font-size:1.1rem;color:var(--mut);font-weight:800;transition:transform .2s}
+details[open] .nh-mp-chev{transform:rotate(180deg)}
+.nh-mp-extra{padding:0 1.25rem 1.1rem;border-top:1px solid #edf5ed}
+
+/* Routine Multi-select Grid (Onboarding + Goals Modal) */
+.routine-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.6rem}
+.routine-opt{
+  display:flex;align-items:center;gap:.65rem;padding:.75rem .85rem;border-radius:16px;
+  border:1.5px solid #d4e8d4;background:#fff;cursor:pointer;text-align:left;
+  font-family:inherit;color:var(--ink);transition:border-color .15s,background .15s;
+}
+.routine-opt.sel{border-color:var(--g1);background:#e9fae7}
+.routine-check{
+  width:22px;height:22px;border-radius:7px;border:1.5px solid #9cc89e;
+  display:grid;place-items:center;font-weight:800;font-size:.85rem;flex-shrink:0;background:#fff;
+}
+.routine-opt.sel .routine-check{background:var(--g1);border-color:var(--g1);color:#fff}
+.routine-info{display:flex;flex-direction:column;min-width:0}
+.routine-info strong{font-size:.9rem;line-height:1.2}
+.routine-info small{font-size:.75rem}
+
+/* Flow Meal-Time Routine Highlight */
+.opt.is-routine{border-color:#7fd482}
+.opt-tag{
+  display:inline-block;font-size:.68rem;font-weight:800;padding:.12rem .48rem;
+  border-radius:999px;margin-bottom:.35rem;
+}
+.tag-rt{background:#dcfce7;color:#15803d}
+.tag-occ{background:#f1f5f9;color:#475569}
+
+/* Meal Nutrition Analysis */
+.nh-warn-card{background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:#fcd34d;padding:1rem 1.2rem}
+.nh-meal-banner{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.05rem 1.35rem}
+.nh-mb-left{display:flex;align-items:center;gap:.85rem}
+.nh-mb-title{font-size:1.3rem;font-weight:800;line-height:1.15}
+.nh-mb-time{font-size:.86rem}
+.nh-mb-divider{width:1px;height:42px;background:#dceadc}
+.nh-mb-right{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.nh-logged-pill{
+  display:inline-flex;align-items:center;gap:.45rem;background:#e8f7e6;color:#14532d;
+  padding:.5rem .95rem;border-radius:999px;font-size:.92rem;
+}
+.nh-overview-card{padding:1.3rem 1.45rem}
+.nh-ov-grid{display:grid;grid-template-columns:190px 1fr;gap:1.5rem;align-items:center}
+.nh-ov-ring-wrap{display:flex;justify-content:center}
+.nh-card-title{margin:0 0 .85rem;font-size:1.12rem;font-weight:800;display:flex;align-items:center;gap:.45rem}
+.nh-bar-row{display:grid;grid-template-columns:108px 1fr 48px;gap:.75rem;align-items:center;margin-bottom:.75rem}
+.nh-bar-name{font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:.35rem}
+.nh-bar-vals{font-size:.82rem;margin-bottom:.25rem;color:var(--mut)}
+.nh-bar-vals b{color:var(--ink)}
+.nh-micro-details{border-top:1px solid #e6f2e5;padding-top:.85rem}
+.nh-micro-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700;font-size:.92rem}
+.nh-micro-sum::-webkit-details-marker{display:none}
+.nh-micro-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;margin-top:.75rem}
+.nh-micro-box{background:#f7fbf7;border:1px solid #e2efe2;border-radius:14px;padding:.65rem .75rem;font-size:.84rem}
+.nh-pending-card{padding:1.15rem 1.35rem;background:linear-gradient(135deg,#f3fff1,#ffffff)}
+.nh-pend-grid{display:flex;align-items:center;justify-content:space-between;gap:1.1rem;flex-wrap:wrap}
+.nh-pend-head{display:flex;align-items:center;gap:.75rem}
+.nh-target-ico{
+  width:46px;height:46px;border-radius:50%;background:#dcfce7;
+  display:inline-grid;place-items:center;font-size:1.4rem;flex-shrink:0;
+}
+.nh-pend-title{margin:0;font-size:1.08rem;font-weight:800;max-width:210px;line-height:1.25}
+.nh-pend-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;flex:1;min-width:280px}
+.nh-pend-chip{
+  background:#fff;border:1px solid #e2efe2;border-radius:16px;padding:.7rem .55rem;
+  text-align:center;display:flex;flex-direction:column;align-items:center;gap:.12rem;
+}
+.nh-pend-ico{font-size:1.15rem}
+.nh-pend-val{font-size:1rem;font-weight:800;color:var(--ink)}
+.nh-actions-row{display:flex;align-items:center;justify-content:center;gap:.9rem;flex-wrap:wrap}
+.nh-act-sec{min-width:170px}.nh-act-pri{min-width:260px}
+
+/* Nutrition History */
+.nh-date-bar{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap}
+.nh-date-picker-pill{
+  position:relative;display:inline-flex;align-items:center;gap:.5rem;background:#fff;
+  border:1.5px solid #d4e8d4;border-radius:999px;padding:.52rem 1.15rem;font-weight:700;
+  cursor:pointer;box-shadow:0 3px 10px rgba(16,90,40,.06);
+}
+.nh-date-picker-pill input[type="date"]{
+  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+}
+.nh-today-btn{
+  display:inline-flex;align-items:center;gap:.35rem;background:#e4f6dc;color:var(--g1);
+  border-radius:999px;padding:.52rem 1rem;font-weight:700;font-size:.9rem;
+}
+.nh-today-btn.on{background:var(--g1);color:#fff}
+.nh-hist-summary{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;padding:1.2rem 1.45rem}
+.nh-hs-left{display:flex;align-items:center;gap:.9rem}
+.nh-hs-kcal{font-size:1.75rem;font-weight:800;line-height:1.1;display:flex;align-items:center;gap:.5rem}
+.nh-hs-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;min-width:270px}
+.nh-hs-m{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.35rem}
+.nh-hs-m small{display:block;font-size:.76rem}
+.nh-hs-m b{font-size:.98rem}
+.nh-pct-pill{font-weight:800;font-size:.82rem;padding:.18rem .65rem;border-radius:999px}
+.p-green{background:#dcfce7;color:#15803d}
+.p-orange{background:#ffedd5;color:#c2410c}
+.p-yellow{background:#fef9c3;color:#a16207}
+.nh-hist-meals{display:flex;flex-direction:column;gap:.75rem}
+.nh-hm-card{padding:0;overflow:hidden}
+.nh-hm-sum{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:.95rem 1.25rem;cursor:pointer;
+}
+.nh-hm-sum::-webkit-details-marker{display:none}
+.nh-hm-left{display:flex;align-items:center;gap:.8rem;min-width:140px}
+.nh-hm-name{font-weight:800;font-size:1.02rem}
+.nh-hm-stats{display:flex;align-items:center;gap:1.2rem;font-weight:700;font-size:.94rem}
+.nh-hm-body{padding:.9rem 1.25rem 1.15rem;border-top:1px solid #edf5ed}
+.nh-hm-sec-title{font-weight:800;font-size:.88rem;color:var(--g1);margin-bottom:.45rem}
+.nh-hm-dishes{display:flex;flex-direction:column;gap:.45rem}
+.nh-hm-dish{
+  display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;
+  background:#f8fcf8;border:1px solid #e6f2e5;border-radius:12px;padding:.55rem .8rem;
+}
+
+/* 4-Category Recommendation Chips */
+.recs-cat-chip{
+  display:inline-block;font-size:.72rem;font-weight:800;padding:.16rem .58rem;
+  border-radius:999px;vertical-align:middle;
+}
+.cat-fully_healthy{background:#dcfce7;color:#15803d}
+.cat-healthy_heavy{background:#ffedd5;color:#b45309}
+.cat-healthy_packaged{background:#dbeafe;color:#1d4ed8}
+.cat-packaged_combo{background:#f3e8ff;color:#7e22ce}
+
+/* Responsive Breakpoints (Tablet & Mobile) */
+@media (max-width: 800px){
+  .desk-only{display:none !important}
+  .shell-topbar{padding:.15rem 0 .45rem}
+  .mob-brand .logo{font-size:1.22rem}
+  .nh-big-grid,.nh-two-col,.nh-prog-grid,.nh-ov-grid{grid-template-columns:1fr !important}
+  .nh-big-grid .bigcard{padding:1.25rem 1.3rem;font-size:1.18rem;min-height:78px}
+  .nh-today-goal{flex-direction:column;align-items:stretch;gap:.85rem;padding:1.1rem}
+  .nh-recent-grid{grid-template-columns:1fr}
+  .nh-ri-chev{display:inline}
+  .nh-mb-divider{display:none}
+  .nh-mb-right{justify-content:flex-start}
+  .nh-bar-row{grid-template-columns:92px 1fr 44px;gap:.5rem}
+  .nh-pend-chips{grid-template-columns:1fr 1fr;min-width:0;width:100%}
+  .nh-micro-grid{grid-template-columns:1fr 1fr}
+  .nh-hs-macros{width:100%;min-width:0}
+  .nh-hm-pro{display:none}
+  .nh-mp-macros{width:100%;justify-content:space-between}
+  .routine-grid{grid-template-columns:1fr}
+  .nh-actions-row .btn{width:100%}
+}
+
+/* Dark Mode Support */
+html.dark{
+  --ink:#eaf5ec; --mut:#9db8a4; --bg:#0b1710; --card:#132319; --gl:#193824;
+  --sh:0 8px 28px rgba(0,0,0,.38);
+}
+html.dark body,
+html.dark body.bg-dash,
+html.dark body.bg-sky,
+html.dark body.bg-mydash,
+html.dark body.bg-log,
+html.dark body.bg-waves{
+  background:linear-gradient(180deg,#09140e 0%,#0f2017 55%,#0b1710 100%) fixed !important;
+  color:var(--ink);
+}
+html.dark .card,
+html.dark .sheet,
+html.dark .wizard-card,
+html.dark .auth-card,
+html.dark .opt,
+html.dark .routine-opt,
+html.dark .nh-date-picker-pill,
+html.dark .nh-routine-summary,
+html.dark .lang-wrap,
+html.dark .iconbtn,
+html.dark .pill-nav{
+  background:rgba(19,35,25,.94);border-color:#264532;color:var(--ink);
+}
+html.dark .bigcard.bg-g,html.dark .nh-link-banner.bg-g{background:linear-gradient(135deg,#13361f,#1b472a);border-color:#2c6a40;color:#eaf5ec}
+html.dark .bigcard.bg-p,html.dark .nh-link-banner.bg-p{background:linear-gradient(135deg,#2a1d42,#372654);border-color:#533b7d;color:#f3e8ff}
+html.dark .ring>div{background:#132319;color:var(--ink)}
+html.dark .bar{background:#243d2d}
+html.dark .nh-recent-item,
+html.dark .nh-micro-box,
+html.dark .nh-pend-chip,
+html.dark .nh-hm-dish,
+html.dark .list li{
+  background:#182d20;border-color:#284834;color:var(--ink);
+}
+html.dark .nh-pending-card{background:linear-gradient(135deg,#12291a,#173120)}
+html.dark .field input,html.dark .field select,html.dark .field textarea,html.dark select.lang{
+  background:#16291e;border-color:#2c4d38;color:var(--ink);
+}
+html.dark .logo{color:#f1f5f9}
+html.dark .btn-soft{background:#1a3624;border-color:#2b543a;color:#dff5e4}
+html.dark .routine-opt.sel{background:#193d25;border-color:#22c55e}
+html.dark .routine-prompt{background:#153320;border-color:#2a603c;color:#eaf5ec}
+
+
+/* ============================================================================
+   UI & Navigation Update — Full Calendar Popover, Nutrition History v2,
+   Overview Go to Dashboard Button, & Comprehensive Dark Mode Fix
+   ============================================================================ */
+
+/* Overview Go to Dashboard Button */
+.nh-dash-return{display:flex;justify-content:center;margin-top:.85rem}
+.nh-go-dash-btn{
+  min-width:220px;gap:.55rem;font-weight:700;
+}
+
+/* Full Calendar Popover (Nutrition History) */
+.nh-cal-wrap{position:relative;display:inline-flex}
+.nh-cal-caret{font-size:1rem;opacity:.75;margin-left:.1rem}
+.nh-cal-pop{
+  position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  width:min(316px,92vw);background:#fff;border:1.5px solid #cde5ca;border-radius:20px;
+  box-shadow:0 18px 44px rgba(15,61,27,.18);padding:.9rem;z-index:80;
+}
+.nh-cal-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.65rem}
+.nh-cal-selects{display:flex;align-items:center;gap:.35rem;flex:1;justify-content:center}
+.nh-cal-selects select{
+  border:1px solid #d4e8d4;border-radius:10px;padding:.28rem .45rem;font:700 .84rem inherit;
+  background:#f8fcf8;color:var(--ink);cursor:pointer;
+}
+.nh-cal-nav{
+  width:32px;height:32px;border-radius:10px;border:1px solid #d4e8d4;background:#f4fbf3;
+  color:var(--ink);font-size:1.15rem;font-weight:800;cursor:pointer;display:grid;place-items:center;
+}
+.nh-cal-nav:disabled{opacity:.35;cursor:not-allowed}
+.nh-cal-dow{
+  display:grid;grid-template-columns:repeat(7,1fr);text-align:center;
+  font-size:.74rem;font-weight:700;color:var(--mut);margin-bottom:.35rem;
+}
+.nh-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.22rem}
+.nh-cal-day{
+  aspect-ratio:1;border-radius:10px;border:1px solid transparent;background:transparent;
+  color:var(--ink);font:600 .84rem inherit;cursor:pointer;display:grid;place-items:center;
+}
+.nh-cal-day:hover:not(:disabled){background:#e4f6dc;color:var(--g1)}
+.nh-cal-day.is-today{border-color:var(--g2);color:var(--g1);font-weight:800}
+.nh-cal-day.is-sel{background:var(--g1);color:#fff;font-weight:800}
+.nh-cal-day.is-dis,.nh-cal-day:disabled{opacity:.32;cursor:not-allowed}
+.nh-cal-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:.65rem;padding-top:.55rem;border-top:1px solid #e6f2e5;
+}
+.nh-cal-today-link{color:var(--g1);font-weight:700;font-size:.84rem}
+.nh-cal-close{
+  border:0;background:#eef5ee;color:var(--ink);border-radius:999px;
+  padding:.26rem .75rem;font:700 .8rem inherit;cursor:pointer;
+}
+
+/* Nutrition History v2 — Daily Summary */
+.nh-hist-summary-v2{padding:1.15rem 1.4rem}
+.nh-hs2-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.95rem}
+.nh-meals-count-pill{
+  background:#e4f6dc;color:var(--g1);font-weight:700;font-size:.82rem;
+  padding:.28rem .78rem;border-radius:999px;white-space:nowrap;
+}
+.nh-hs2-body{display:grid;grid-template-columns:136px 1fr;gap:1.25rem;align-items:center}
+.nh-hs2-ring-wrap{display:flex;justify-content:center}
+.nh-ring-sm>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05rem}
+.nh-hs2-pct{font-size:1.45rem;font-weight:800;line-height:1}
+.nh-hs2-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem}
+.nh-hs2-stat{
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25rem;
+  padding:.45rem .35rem;border-radius:14px;
+}
+.nh-hs2-ico{font-size:1.35rem;line-height:1}
+.nh-hs2-vals strong{display:block;font-size:1.05rem;font-weight:800;line-height:1.2}
+.nh-hs2-vals small{display:block;font-size:.78rem}
+
+/* Nutrition History v2 — Expanded Meal Card */
+.nh-hm-sep{opacity:.35;margin:0 .15rem}
+.nh-hm-split{display:grid;grid-template-columns:1fr 1.25fr;gap:1.35rem;align-items:start}
+.nh-hm-dishes-mob{display:none}
+.nh-dish-name-list{margin:.35rem 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.42rem}
+.nh-dish-name-list li{
+  position:relative;padding-left:1rem;font-size:.93rem;font-weight:600;line-height:1.35;
+}
+.nh-dish-name-list li::before{
+  content:"";position:absolute;left:0;top:.48em;width:7px;height:7px;
+  border-radius:50%;background:var(--g2);
+}
+.nh-hm-bar-row{
+  display:grid;grid-template-columns:72px 1fr 118px;gap:.65rem;align-items:center;
+  margin-top:.55rem;font-size:.86rem;
+}
+.nh-hm-bar-lbl{font-weight:700}
+.nh-hm-bar{height:9px}
+.nh-hm-bar-val{text-align:right;white-space:nowrap;font-size:.83rem;color:var(--mut)}
+.nh-hm-bar-val b{color:var(--ink)}
+.nh-hm-micro{
+  background:#f4fbf3;border:1px solid #d9edd9;border-radius:14px;padding:.65rem .9rem;
+}
+.nh-hm-sub-sum{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;font-weight:700;font-size:.9rem;
+}
+.nh-hm-sub-sum::-webkit-details-marker{display:none}
+.nh-sub-chev{color:var(--mut);font-weight:800;transition:transform .2s}
+details[open] > .nh-hm-sub-sum .nh-sub-chev{transform:rotate(180deg)}
+
+@media (max-width: 800px){
+  .nh-hs2-body{grid-template-columns:112px 1fr;gap:.9rem}
+  .nh-hs2-stats{grid-template-columns:1fr;gap:.38rem}
+  .nh-hs2-stat{flex-direction:row;text-align:left;padding:.2rem 0;gap:.5rem}
+  .nh-hs2-vals{display:flex;align-items:baseline;gap:.35rem;flex-wrap:wrap}
+  .nh-hs2-vals strong{font-size:.92rem}
+  .nh-hm-split{grid-template-columns:1fr;gap:.85rem}
+  .nh-hm-dishes-desk{display:none}
+  .nh-hm-dishes-mob{
+    display:block;background:#f4fbf3;border:1px solid #d9edd9;border-radius:14px;padding:.65rem .85rem;
+  }
+  .nh-hm-sep{display:none}
+  .nh-hm-bar-row{grid-template-columns:64px 1fr auto;gap:.5rem}
+  .nh-hm-bar-val{font-size:.8rem}
+  .nh-cal-pop{left:50%;transform:translateX(-50%)}
+}
+
+/* ============================================================================
+   Comprehensive Dark Mode — High-Contrast Cards, Popups, Tools, Modals, Recs
+   ============================================================================ */
+html.dark{
+  --ink:#edf7ef;
+  --mut:#a7c4ae;
+  --bg:#0a150f;
+  --card:#13241a;
+  --gl:#193825;
+  --rc-bg:#0a150f;
+  --rc-card:#13241a;
+  --rc-ink:#edf7ef;
+  --rc-muted:#a7c4ae;
+  --rc-border:#274734;
+  --rc-green:#22c55e;
+  --rc-green-hover:#16a34a;
+  --rc-green-soft:#143521;
+  --rc-yellow-soft:#2d2612;
+  --rc-blue-soft:#13253b;
+  --rc-purple-soft:#24193a;
+  --rc-orange-soft:#332012;
+  --rc-orange:#fbbf24;
+  --rc-blue:#60a5fa;
+}
+
+/* Dark Modals & Smart Nutrition Tools Popup (eliminates white text on light cards) */
+html.dark .modal{background:rgba(4,12,8,.72)}
+html.dark .sheet{background:#112218;border:1px solid #284b36;color:#edf7ef;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+html.dark .sheet-analysis{background:linear-gradient(180deg,#11261a 0%,#0d1d14 100%);border:1px solid #284b36;color:#edf7ef}
+html.dark .x{background:#1d3928;color:#edf7ef;border:1px solid #2e593f}
+html.dark .x:hover{background:#274d36}
+
+html.dark .tool{color:#f2fbf4;border:1.5px solid #2a4d38;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+html.dark .tool .tool-arrow{color:#d4f4dc;opacity:1}
+html.dark .tool.bg-g{background:linear-gradient(135deg,#133620 0%,#1a492b 100%);border-color:#2d6e43}
+html.dark .tool.bg-p{background:linear-gradient(135deg,#271a40 0%,#352356 100%);border-color:#573c87}
+html.dark .tool.bg-t{background:linear-gradient(135deg,#103634 0%,#164b47 100%);border-color:#26736c}
+html.dark .tool.bg-o{background:linear-gradient(135deg,#382610 0%,#4b3316 100%);border-color:#7a5324}
+html.dark .tool.bg-k{background:linear-gradient(135deg,#3c1726 0%,#522035 100%);border-color:#823354}
+
+/* Dark Pills, Badges, Chips, Icons, Buttons */
+html.dark .pill,
+html.dark .nh-pct-chip,
+html.dark .nh-tg-pct,
+html.dark .nh-ri-kcal,
+html.dark .nh-mp-kcal,
+html.dark .nh-view-all,
+html.dark .nh-meals-count-pill,
+html.dark .nh-logged-pill,
+html.dark .nh-today-btn,
+html.dark .tag-rt{
+  background:#193d26;color:#86efac;border-color:#2a613e;
+}
+html.dark .nh-today-btn.on{background:#1f9e24;color:#fff}
+html.dark .tag-occ{background:#1f2e3a;color:#cbd5e1}
+html.dark .nh-tg-ico,
+html.dark .nh-recent-ico,
+html.dark .nh-target-ico,
+html.dark .ico-green{background:#193d26;color:#86efac}
+html.dark .ico-blue{background:#142c47;color:#93c5fd}
+html.dark .nh-meal-ico{background:#22382b;color:#f8fafc}
+html.dark .ico-sun{background:#3a3114}.ico-sunrise,.ico-dawn{background:#3d2412}
+html.dark .ico-moon,.ico-night{background:#281e42}.ico-tea{background:#3d1b2c}
+html.dark .ico-apple{background:#173822}.ico-plate{background:#152e42}
+html.dark .nh-wbtn{background:#162f4a;border-color:#2b5482;color:#93c5fd}
+html.dark .nh-warn-card{background:linear-gradient(135deg,#33260f,#291e0c);border-color:#855c18;color:#fef3c7}
+html.dark .nh-hm-micro,
+html.dark .nh-hm-dishes-mob,
+html.dark .nh-micro-details{background:#162b1f;border-color:#284a36;color:#edf7ef}
+html.dark .nh-hm-body,
+html.dark .nh-mp-extra,
+html.dark .nh-cal-foot{border-color:#244330}
+html.dark .nh-cal-pop{background:#12241a;border-color:#2a5039;color:#edf7ef;box-shadow:0 20px 48px rgba(0,0,0,.55)}
+html.dark .nh-cal-selects select,
+html.dark .nh-cal-nav,
+html.dark .nh-cal-close{background:#1a3324;border-color:#2e583e;color:#edf7ef}
+html.dark .nh-cal-day{color:#e2f3e6}
+html.dark .nh-cal-day:hover:not(:disabled){background:#1e472c;color:#86efac}
+html.dark .nh-cal-day.is-sel{background:#22c55e;color:#052e16}
+html.dark .nh-cal-today-link{color:#86efac}
+html.dark .btn{background:#172d20;color:#86efac;border-color:#2e6b43}
+html.dark .btn-p{background:linear-gradient(180deg,#22a829 0%,#157d1d 100%);color:#fff;border-color:#157d1d}
+html.dark .btn-soft{background:#1a3625;border-color:#2d5b3f;color:#e4f7e8}
+html.dark .chip{background:#162b1f;border-color:#2a4f38;color:#e4f7e8}
+html.dark .chip.sel{background:#194228;border-color:#22c55e;color:#86efac}
+html.dark .drop{background:rgba(20,42,29,.9);border-color:#2f6c45;color:#edf7ef}
+html.dark .qty{background:#193825;color:#edf7ef}
+html.dark .qty button{background:#112419;border-color:#2e6b43;color:#edf7ef}
+html.dark .more-bar{background:#193825;color:#edf7ef}
+html.dark .field label{color:#d4ebd9}
+html.dark .motto-rule{color:#9db8a4}
+html.dark .motto-rule::before,html.dark .motto-rule::after{background:#284835}
+html.dark .status{border-color:#233f2e}
+html.dark .diet-conflict{background:#33230d;border-color:#b45309;color:#fde68a}
+html.dark .gap-desk-card,html.dark .gap-summary-mob{background:linear-gradient(135deg,#132b1d,#183424) !important;border-color:#2a553a;color:#edf7ef}
+html.dark .recs-page-body{background:#0a150f !important;color:#edf7ef}
+html.dark .recs-topbar,
+html.dark .recs-rem-card,
+html.dark .recs-combo-card,
+html.dark .recs-filter-pill,
+html.dark .recs-state-card,
+html.dark .recs-sticky-bar,
+html.dark .rv-modal,
+html.dark .rv-summary-card,
+html.dark .rv-dish-row{background:#13241a;border-color:#284a36;color:#edf7ef}
+html.dark .recs-combo-head:hover{background:#183022}
+html.dark .recs-dish-row{border-color:#264633;color:#edf7ef}
+html.dark .recs-dish-row.tint-green{background:#142d1f}
+html.dark .recs-dish-row.tint-yellow{background:#282313}
+html.dark .recs-dish-row.tint-blue{background:#132336}
+html.dark .recs-dish-row.tint-purple{background:#221833}
+html.dark .sel-combo-btn,html.dark .sel-dish-btn,html.dark .qty-btn,html.dark .rv-stepper button{
+  background:#193324;border-color:#2e5b40;color:#edf7ef;
+}
+html.dark .sel-combo-btn.is-all,html.dark .sel-dish-btn.is-all{background:#1f9e24;border-color:#22c55e;color:#fff}
+html.dark .recs-filter-pill select{background:transparent;color:#edf7ef}
+html.dark .recs-filter-pill select option{background:#13241a;color:#edf7ef}
+html.dark .recs-cat-chip.cat-fully_healthy{background:#163d24;color:#86efac}
+html.dark .recs-cat-chip.cat-healthy_heavy{background:#3d2410;color:#fdba74}
+html.dark .recs-cat-chip.cat-healthy_packaged{background:#142c4a;color:#93c5fd}
+html.dark .recs-cat-chip.cat-packaged_combo{background:#2d1947;color:#d8b4fe}
+html.dark .p-green{background:#163d24;color:#86efac}
+html.dark .p-orange{background:#3d2410;color:#fdba74}
+html.dark .p-yellow{background:#382e10;color:#fde047}
+
+.nh-soft-box{background:#f4fbf3;padding:.85rem 1rem;border-radius:16px;border:1px solid #d9edd9}
+html.dark .nh-soft-box{background:#162d20;border-color:#2a5039;color:#edf7ef}
+
+
+/* ============================================================================
+   Global UI, Complete Dark Mode & Mobile Responsiveness Refinement
+   ============================================================================ */
+
+/* Shared theme-aware utility components */
+.nh-select{
+  flex:1;min-width:0;width:100%;padding:.55rem .75rem;border-radius:12px;
+  border:1.5px solid #d4ebd4;background:#fff;color:var(--ink);
+  font:600 .86rem inherit;cursor:pointer;
+}
+.nh-notice-warn{
+  margin-top:.7rem;padding:.55rem .8rem;border-radius:12px;
+  background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.85rem;font-weight:600;
+}
+.nh-notice-err{
+  margin-bottom:.5rem;padding:.55rem .75rem;border-radius:12px;
+  background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:.85rem;font-weight:600;
+}
+.nh-notice-ok{
+  padding:.7rem .9rem;border-radius:14px;
+  background:#e8f7e6;border:1.5px solid #22c55e;color:#0b7a1c;font-weight:700;
+}
+.nh-search-drop{
+  margin-top:.35rem;border:1px solid #d4ebd4;border-radius:12px;
+  background:#fff;color:var(--ink);max-height:220px;overflow-y:auto;
+}
+.det-hero-img{width:100%;max-height:220px;object-fit:cover;border-radius:18px;display:block}
+.det-add-wrap{margin-top:1.1rem;padding-top:.9rem;border-top:1px solid #e3efe3}
+.theme-hdr-btn{font-size:1rem}
+
+/* Complete Global Dark Mode Overrides (eliminating all unintended light patches) */
+html.dark body.bg-landing,
+html.dark body.bg-hills,
+html.dark body.bg-peach{
+  background:linear-gradient(180deg,#09140e 0%,#0f2117 55%,#0a150f 100%) fixed !important;
+  color:var(--ink);
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder{color:#7da087;opacity:1}
+html.dark select option{background:#13241a;color:#edf7ef}
+html.dark .nh-select,
+html.dark .nh-search-drop{background:#16291e;border-color:#2b4f39;color:#edf7ef}
+html.dark .add-opt{background:#16291e !important;color:#edf7ef !important;border-color:#264633 !important}
+html.dark .add-opt:hover{background:#1e3a29 !important}
+html.dark .nh-notice-warn{background:#33240d;border-color:#b45309;color:#fde68a}
+html.dark .nh-notice-err{background:#38161a;border-color:#b91c1c;color:#fecaca}
+html.dark .nh-notice-ok{background:#13351f;border-color:#22c55e;color:#86efac}
+html.dark .det-add-wrap{border-color:#254532}
+html.dark .det-summary-grid > div,
+html.dark .det-item-card,
+html.dark .det-card,
+html.dark .det-box{background:#162b1f !important;border-color:#284a36 !important;color:#edf7ef !important}
+html.dark .dish-thumb{background:#1c3626}
+html.dark #selChips .pill{background:#173322 !important;border-color:#2b5d3f !important;color:#dcfce7 !important}
+html.dark #selChips button{color:#fca5a5 !important}
+html.dark .stepper .step-node{color:#9db8a4}
+html.dark .stepper span.dot{background:#233e2d;color:#9db8a4}
+html.dark .stepper span.dot.on{background:#22c55e;color:#052e16}
+html.dark .stepper hr{background:#233e2d}
+html.dark .stepper hr.on{background:#22c55e}
+html.dark .opt.sel{background:linear-gradient(180deg,#163822 0%,#122b1b 100%);border-color:#22c55e;color:#edf7ef}
+html.dark .tabs .btn{border-color:#2b513a;color:#dff4e4}
+html.dark .tabs .btn.btn-p{border-color:#22c55e;color:#fff}
+html.dark .btn[disabled],
+html.dark button[disabled]{opacity:.45}
+html.dark .nav{background:rgba(19,36,26,.78)}
+html.dark .nav a{color:#dff4e4}
+html.dark .nav a.on,html.dark .nav a:hover{background:#1a4329;color:#86efac}
+html.dark .trust-strip,
+html.dark .badge,
+html.dark .land-drawer{background:rgba(19,36,26,.94);color:#edf7ef;border:1px solid #284a36}
+html.dark .trust-item:not(:last-child){border-color:#254231}
+html.dark .trust-ico{background:#193d26;color:#86efac}
+html.dark .heart{background:#172e20;color:#fca5a5}
+html.dark .meal .ph{background:linear-gradient(135deg,#1d3324,#26422f)}
+html.dark .recs-tile{border-color:#294c37;color:#edf7ef}
+html.dark .recs-tile.rt-kcal{background:#163322}
+html.dark .recs-tile.rt-pro{background:#1a2e22}
+html.dark .recs-tile.rt-carb{background:#2d2512}
+html.dark .recs-tile.rt-fat{background:#142538}
+html.dark .recs-tile.rt-fib{background:#183024}
+html.dark .recs-prio-badge{background:#193d26;color:#86efac;border-color:#2a5f3e}
+html.dark .recs-btn-outline{background:#162d20;border-color:#2e5b40;color:#edf7ef}
+html.dark .price-pill{background:#183323;border-color:#2c583e;color:#86efac}
+html.dark .rv-close{background:#1c3827;color:#edf7ef}
+html.dark .rv-rm{background:#3a191e;color:#fecaca}
+html.dark .rv-err{background:#38161a;border-color:#b91c1c;color:#fecaca}
+html.dark .recs-budget-ok{background:#153a23;color:#86efac}
+html.dark .recs-budget-above{background:#3b1a1f;color:#fecaca}
+html.dark .bell-dot{border-color:#13241a}
+html.dark .inp-ico{color:#8fb89a}
+html.dark .err{color:#fca5a5}
+
+/* Global Mobile Responsiveness Refinements */
+.nh-pend-val{white-space:nowrap}
+.nh-pend-title{overflow-wrap:break-word;word-break:normal}
+.nh-mb-title,.nh-ri-name,.nh-mp-name,.nh-hm-name{overflow-wrap:anywhere}
+
+@media (max-width: 800px){
+  /* Clean, uncrowded mobile header with [☰] Logo ... [EN ▾] [🌙] [🔔] */
+  .shell-topbar{gap:.35rem;flex-wrap:nowrap}
+  .shell-top-left{gap:.4rem;min-width:0;flex:1 1 auto}
+  .shell-top-right{gap:.32rem;flex-shrink:0}
+  .shell-topbar .iconbtn{width:36px;height:36px;font-size:.95rem;flex-shrink:0}
+  .shell-topbar .lang-wrap{padding:.22rem .48rem;gap:.2rem}
+  .shell-topbar select.lang{font-size:.78rem;padding-right:0}
+  .mob-brand .logo{font-size:1.1rem;white-space:nowrap}
+
+  /* Overview: "What's Pending for [Meal]?" stacked cleanly ABOVE 2x2 nutrient grid */
+  .nh-pend-grid{flex-direction:column;align-items:stretch;gap:.75rem}
+  .nh-pend-head{width:100%}
+  .nh-pend-title{max-width:none;font-size:1.05rem}
+  .nh-pend-chips{grid-template-columns:repeat(2,1fr);gap:.55rem;width:100%;min-width:0}
+  .nh-pend-chip{padding:.65rem .5rem}
+  .nh-pend-val{font-size:.96rem;white-space:nowrap}
+
+  /* Compact placeholder images & upload drop zone on mobile */
+  .det-hero-img{max-height:165px}
+  .drop{padding:1.25rem 1rem}
+  .drop .em{font-size:2.2rem}
+
+  /* Consistent buttons & calendar accessibility on narrow phones */
+  .nh-date-bar{gap:.4rem}
+  .nh-date-picker-pill{padding:.45rem .85rem;font-size:.86rem}
+  .nh-today-btn{padding:.45rem .8rem;font-size:.84rem}
+  .nh-cal-pop{width:min(308px,calc(100vw - 24px))}
+}
+
+@media (max-width: 390px){
+  .mob-brand .logo{font-size:1rem}
+  .shell-topbar .iconbtn{width:34px;height:34px}
+  .shell-topbar .lang-wrap svg{width:14px;height:14px}
+}
+
+
+/* ============================================================================
+   Final UI, Dark Mode & Responsive Fixes
+   ============================================================================ */
+
+/* Professional SVG Sun/Moon Theme Switch */
+.theme-hdr-btn{color:var(--ink)}
+.theme-hdr-btn .ico-sun-svg{display:none}
+.theme-hdr-btn .ico-moon-svg{display:block}
+html.dark .theme-hdr-btn .ico-sun-svg{display:block;color:#fde047}
+html.dark .theme-hdr-btn .ico-moon-svg{display:none}
+
+/* Eliminate rectangular artifact inside language selector in both themes */
+select.lang,
+html.dark select.lang{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  outline:none !important;
+  appearance:auto;
+  -webkit-appearance:menulist;
+}
+
+/* Spacious, clean Sidebar */
+.side{padding:1.5rem 1rem;gap:.18rem}
+.side a,.side-btn{padding:.82rem 1rem;font-size:.95rem;border-radius:14px}
+
+/* Dark Mode: Remove white backgrounds behind sticky bars, Continue/Next/Add/Scan Again buttons, and Landing Hero */
+html.dark .mob-sticky-bar{
+  background:rgba(13,29,20,.96) !important;
+  border-top:1px solid #264833 !important;
+  box-shadow:0 -8px 24px rgba(0,0,0,.42) !important;
+}
+html.dark .log-cont-wrap{
+  background:#0c1b12 !important;
+  border-color:#264833 !important;
+}
+html.dark .hero h1 b{color:#f1f9f3}
+html.dark .hero h1 span{color:#4ade80}
+html.dark .hero-sub,
+html.dark .script-note{color:#c5decb}
+html.dark .auth-kicker{color:#a7c4ae}
+html.dark .recs-combo-foot{border-color:#254532}
+html.dark .recs-tbl-head{color:#a7c4ae;border-color:#254532}
+
+/* Nutrition History Full Calendar — Opaque Background, 7 Equal Columns, Zero Clipping */
+.nh-cal-pop{
+  background:#ffffff !important;
+  opacity:1 !important;
+  border:1.5px solid #c5e0c2;
+  border-radius:20px;
+  padding:1rem;
+  width:320px;
+  max-width:calc(100vw - 24px);
+  z-index:120;
+}
+html.dark .nh-cal-pop{
+  background:#102117 !important;
+  border-color:#2d583e;
+  color:#edf7ef;
+}
+.nh-cal-dow,
+.nh-cal-grid{
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:.25rem;
+}
+.nh-cal-day{
+  min-width:0;
+  width:100%;
+  padding:0;
+  height:36px;
+  aspect-ratio:auto;
+  font-size:.84rem;
+}
+@media (max-width: 640px){
+  .nh-cal-pop{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:min(332px,calc(100vw - 24px));
+    max-height:86vh;
+    overflow-y:auto;
+    box-shadow:0 20px 50px rgba(0,0,0,.35),0 0 0 100vmax rgba(0,0,0,.42);
+  }
+}
+
+/* Review Your Selection Modal — Larger, Centrally Aligned, Spacious, Readable */
+.rv-overlay{
+  display:flex;
+  align-items:center !important;
+  justify-content:center !important;
+  padding:1rem !important;
+  background:rgba(8,24,14,.58);
+  backdrop-filter:blur(5px);
+}
+.rv-modal{
+  width:min(680px,calc(100vw - 24px)) !important;
+  max-width:680px !important;
+  max-height:90vh !important;
+  padding:1.45rem 1.55rem !important;
+  border-radius:24px !important;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden !important;
+}
+.rv-dish-list{
+  flex:1 1 auto;
+  max-height:42vh;
+  overflow-y:auto;
+  padding-right:.2rem;
+}
+.rv-bottom{
+  margin-top:1rem;
+  padding-top:.85rem;
+  border-top:1px solid #e2efe2;
+  flex-shrink:0;
+}
+html.dark .rv-bottom{border-color:#264633}
+.rv-continue-bot{width:100%;min-height:46px;font-size:1rem;font-weight:800}
+@media (max-width: 640px){
+  .rv-overlay{padding:.75rem !important}
+  .rv-modal{
+    width:calc(100vw - 20px) !important;
+    padding:1.1rem 1rem !important;
+    border-radius:20px !important;
+  }
+}
+
+/* Overview: "What's Pending for [Meal]?" — Mobile 2x2 Grid below full-width heading */
+@media (max-width: 800px){
+  .nh-pend-grid{
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:.75rem !important;
+  }
+  .nh-pend-head{
+    width:100% !important;
+    justify-content:flex-start;
+  }
+  .nh-pend-title{
+    max-width:none !important;
+    flex:1 1 auto;
+    word-break:normal !important;
+    overflow-wrap:break-word !important;
+  }
+  .nh-pend-chips{
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:.55rem !important;
+    width:100% !important;
+    min-width:0 !important;
+  }
+  .nh-pend-chip{min-width:0}
+  .nh-pend-val{white-space:nowrap !important}
+}
+
+
+/* ============================================================================
+   Minor Dark Mode Text Fixes (Scanned Food Detected & Review Your Selection)
+   ============================================================================ */
+/* 1. Scanned Food Detected: white text for nutrient names, values & units on dark nutrient cards */
+html.dark .det-sum-cell small,
+html.dark .det-sum-cell b{
+  color:#ffffff !important;
+}
+
+/* 2. Detected Meal / Scanned Items: white serving-size text (e.g., "1 pc (90g)") on dark card */
+html.dark .det-portion{
+  color:#ffffff !important;
+}
+
+/* 3. Review Your Selection modal: white dish names, black quantity on light stepper pill */
+html.dark .rv-dish-info strong{
+  color:#ffffff !important;
+}
+html.dark .rv-stepper span{
+  color:#11221b !important;
+}

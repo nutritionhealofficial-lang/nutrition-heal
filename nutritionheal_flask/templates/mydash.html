@@ -1,128 +1,126 @@
-{% extends "base.html" %}
-{% from "_macros.html" import logo, langsel with context %}
-{% block title %}My Dashboard - NutritionHeal{% endblock %}
-{% block body_class %}bg-mydash{% endblock %}
-{% block body %}
-<div class="flowhead">
-  {{ logo(show_mark=False) }}
-  <span class="grow"></span>
-  {{ langsel() }}
-</div>
-
-<div class="flowbody">
-  <div class="center">
-    <h1>📊 {{ t('my_dashboard') }} <span class="pill upd">✓ Updated</span></h1>
-    <p class="mut">Consumed &amp; pending nutrition based on your body profile and today's meals ({{ s.meals_today }} logged).</p>
-    <div class="row wrapf" style="justify-content:center;gap:.4rem;margin-top:.45rem">
-      <span class="pill" style="font-size:.78rem">{{ user.age or 25 }} yrs &bull; {{ user.gender or 'Other' }} &bull; {{ user.height or 168 }} cm &bull; {{ user.weight or 65 }} kg</span>
-      <span class="pill" style="font-size:.78rem">Goal: {{ user.goal or 'Maintain Health' }}{% if user.target_weight %} &rarr; {{ user.target_weight }} kg{% endif %}</span>
-      <span class="pill" style="font-size:.78rem">{{ user.activity or 'Lightly Active' }} &bull; {{ user.diet_label or 'Vegetarian' }}</span>
-      <span class="pill" style="font-size:.78rem">💧 Water: {{ user.water or '—' }} / {{ s.targets.water }} L</span>
-      {% if user.allergies and user.allergies|lower not in ('none','no','nil','na','n/a','') %}<span class="pill" style="font-size:.78rem">Allergies: {{ user.allergies }}</span>{% endif %}
-      {% if user.notes %}<span class="pill" style="font-size:.78rem">Focus: {{ user.notes }}</span>{% endif %}
-    </div>
+{% extends "app_shell.html" %}
+{% block title %}{{ t('my_dashboard') }} - NutritionHeal{% endblock %}
+{% block header_left %}
+<a class="iconbtn" href="/dashboard" aria-label="Back">&larr;</a>
+{% endblock %}
+{% block content %}
+<div class="nh-page">
+  <!-- 1. My Dashboard heading -->
+  <div class="nh-page-head">
+    <span class="tile-ico ti-g" style="width:44px;height:44px;border-radius:14px;font-size:1.25rem" aria-hidden="true">📊</span>
+    <h1 class="nh-h1">{{ t('my_dashboard') }}</h1>
   </div>
 
-  <div class="card row wrapf mt" style="gap:1.5rem;align-items:center">
-    <div class="ring" style="--p:{{ s.covered }};--s:152px">
-      <div style="font-size:1.55rem">{{ s.covered }}%<br><small class="mut" style="font-size:.66rem">Daily Goal<br>Covered</small></div>
-    </div>
-    <div class="grow" style="min-width:260px">
-      <div class="row between">
-        <h3 style="margin-top:0">Today's Nutrition Progress</h3>
-        <small class="mut"><b>{{ s.left.kcal|int }} kcal</b> pending</small>
-      </div>
-      <div class="mydash-macros4">
-        {% for k, ico, col in [('kcal','🔥','#188a1c'),('protein','💪','#188a1c'),('carbs','🌾','#188a1c'),('fats','💧','#188a1c')] %}
-        <div class="mydash-macro-box">
-          <div>{{ ico|safe }} <b>{{ 'Carbs' if k == 'carbs' else nd.LABEL[k] }}</b></div>
-          <div class="mut" style="margin:.2rem 0">{{ s.consumed[k]|round(0)|int if k == 'kcal' else s.consumed[k]|round(1) }} / {{ s.targets[k]|round(0)|int }} {{ nd.UNIT[k] }}</div>
-          <div class="bar" style="--c:{{ col }}"><i style="width:{{ s.pct[k] }}%"></i></div>
-          <div class="row between" style="margin-top:.2rem">
-            <small class="mut">{{ s.left[k]|round(0)|int if k == 'kcal' else s.left[k]|round(1) }} {{ nd.UNIT[k] }} left</small>
-            <b>{{ s.pct[k] }}%</b>
+  <!-- 2. Nutrition History — prominent full-width card immediately below heading -->
+  <a class="nh-link-banner bg-p mt" href="/history">
+    <span class="row" style="gap:.85rem">
+      <span class="tile-ico ti-p" style="width:44px;height:44px;border-radius:14px;font-size:1.2rem" aria-hidden="true">📅</span>
+      <span class="nh-lb-title">{{ t('nutrition_history') }}</span>
+    </span>
+    <span class="nh-lb-arr" aria-hidden="true">&rarr;</span>
+  </a>
+
+  <!-- 3. Daily Nutrition Goal & 4. Water Intake -->
+  <div class="nh-two-col mt">
+    <section class="card nh-stat-card" aria-label="{{ t('daily_nutrition_goal') }}">
+      <div class="row" style="gap:.9rem">
+        <span class="nh-stat-ico ico-green" aria-hidden="true">🎯</span>
+        <div class="grow">
+          <div class="mut nh-stat-lbl">{{ t('daily_nutrition_goal') }}</div>
+          <div class="nh-stat-val">{{ s.targets.kcal|round(0)|int }} kcal</div>
+          <div class="mut nh-stat-sub">
+            Consumed: <b>{{ s.consumed.kcal|round(0)|int }} kcal</b> &bull; Remaining: <b>{{ s.left.kcal|round(0)|int }} kcal</b>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card nh-stat-card" aria-label="{{ t('water_intake') }}">
+      <div class="row between" style="gap:.8rem;align-items:flex-start">
+        <div class="row" style="gap:.85rem">
+          <span class="nh-stat-ico ico-blue" aria-hidden="true">💧</span>
+          <div>
+            <div class="mut nh-stat-lbl">{{ t('water_intake') }}</div>
+            <div class="nh-stat-val">
+              <span id="waterCur">{{ s.water_current }}</span> L <small class="mut" style="font-size:.86rem;font-weight:600">/ <span id="waterTgt">{{ s.water_target }}</span> L</small>
+            </div>
+            <div class="mut nh-stat-sub">Remaining: <b id="waterLeft">{{ s.water_left }}</b> L</div>
+          </div>
+        </div>
+        <div class="nh-water-btns">
+          <button type="button" class="nh-wbtn" onclick="adjWater(-0.25)" aria-label="Decrease water">−</button>
+          <button type="button" class="nh-wbtn" onclick="adjWater(0.25)" aria-label="Increase water">+</button>
+        </div>
+      </div>
+      <div class="row mt" style="gap:.7rem;margin-top:.75rem">
+        <div class="bar grow" style="--c:#2a8ff0"><i id="waterBar" style="width:{{ s.water_pct }}%"></i></div>
+        <b id="waterPct" style="font-size:.86rem">{{ s.water_pct }}%</b>
+      </div>
+    </section>
+  </div>
+
+  <!-- 5. Daily Calorie Progress chart & 6. Protein, Carbohydrates and Fats progress -->
+  <section class="card nh-progress-card mt" aria-label="{{ t('daily_calorie_progress') }}">
+    <div class="nh-prog-grid">
+      <div class="nh-prog-ring-wrap">
+        <div class="ring nh-ring-lg" style="--p:{{ s.pct.kcal }};--c:#188a1c;--s:164px">
+          <div>
+            <span class="nh-ring-pct">{{ s.pct.kcal }}%</span>
+            <small class="mut nh-ring-lbl">{{ t('daily_calorie_progress') }}</small>
+          </div>
+        </div>
+        <div class="mut center" style="font-size:.82rem;margin-top:.5rem">
+          <b>{{ s.consumed.kcal|round(0)|int }}</b> / {{ s.targets.kcal|round(0)|int }} kcal
+        </div>
+      </div>
+
+      <div class="nh-prog-macros">
+        {% set macros = [
+          ('protein', '💪', 'Protein', '#18a02f'),
+          ('carbs', '🌾', 'Carbohydrates', '#f07a1a'),
+          ('fats', '💧', 'Fats', '#f5c400')
+        ] %}
+        {% for k, ico, lbl, col in macros %}
+        <div class="nh-macro-row">
+          <div class="nh-mr-top">
+            <span class="nh-mr-name"><span aria-hidden="true">{{ ico }}</span> {{ lbl }}</span>
+            <span class="nh-mr-nums">
+              <b>{{ s.consumed[k]|round(1) }}</b> / {{ s.targets[k]|round(1) }} g
+              <span class="nh-pct-chip">{{ s.pct[k] }}%</span>
+            </span>
+          </div>
+          <div class="bar" style="--c:{{ col }}"><i style="width:{{ s.pct[k] }}%"></i></div>
+          <div class="mut nh-mr-rem">Remaining: {{ s.left[k]|round(1) }} g</div>
         </div>
         {% endfor %}
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="split mt">
-    <div class="card">
-      <h3 style="margin-top:0">Nutrient Status</h3>
-      <div class="row" style="gap:1.4rem;align-items:center">
-        <div class="ring" style="width:98px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#188a1c calc({{ s.covered }}*1%),#f5c400 0)">
-          <div style="width:68%;aspect-ratio:1;border-radius:50%;background:#fff"></div>
-        </div>
-        <div>
-          <div class="ok" style="margin-bottom:.45rem">● Completed &nbsp; <b>{{ s.covered }}%</b></div>
-          <div style="color:#d97706;font-weight:700"><span style="color:#f5c400">●</span> Pending &nbsp; <b>{{ 100 - s.covered }}%</b></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">What's Pending?</h3>
-      <div class="gapgrid" id="whatsPendingList">
-        <div><span>🌿 Fiber</span><b>{{ s.left['fiber']|round(1) }} g left</b></div>
-        <div><span>🍊 Vitamin C</span><b>{{ s.left['vitc']|round(0)|int }} mg left</b></div>
-        <div><span>🥛 Calcium</span><b>{{ s.left['calcium']|round(0)|int }} mg left</b></div>
-        <div><span>🩸 Iron</span><b>{{ s.left['iron']|round(1) }} mg left</b></div>
-      </div>
-    </div>
-  </div>
-
-  {% if s.today_meals %}
-  <details class="card mt" open>
-    <summary class="row between" style="cursor:pointer;font-weight:800">
-      <span>🍴 Today's Logged Meals ({{ s.meals_today }})</span>
-      <a href="/analysis/log" style="color:var(--g1);font-size:.88rem">+ Log Meal</a>
-    </summary>
-    <ul class="list mt" id="todayMeals">
-      {% for m in s.today_meals %}
-      <li>
-        <div class="grow">
-          <b>{{ m.name }}</b> <small class="pill" style="font-size:.72rem;padding:.12rem .5rem">{{ m.meal_time }}</small>{% if m.has_ai_estimate %} <small class="pill" style="font-size:.7rem;padding:.12rem .45rem;background:#fef3c7;color:#92400e">{{ t('approx_ai') }}</small>{% endif %}<br>
-          <small class="mut">{{ m.kcal }} kcal &bull; P {{ m.protein }}g &bull; C {{ m.carbs }}g &bull; F {{ m.fats }}g</small>
-        </div>
-        <button type="button" class="iconbtn" style="width:32px;height:32px;font-size:.85rem" onclick="delMeal({{ m.id }})" aria-label="Remove meal">&times;</button>
-      </li>
-      {% endfor %}
-    </ul>
-  </details>
-  {% endif %}
-
-  <div class="card mt row between mydash-banner">
-    <div class="row">
-      <span class="tile-ico ti-g" style="width:42px;height:42px;border-radius:50%">✓</span>
-      <div>
-        <b style="font-size:1.08rem">{{ 'Great Progress!' if s.covered >= 50 else 'Good start!' }}</b><br>
-        <span class="mut">You've covered {{ s.covered }}% of your daily nutrition goal ({{ s.consumed.kcal|int }} / {{ s.targets.kcal|int }} kcal). Keep going to complete the remaining {{ 100 - s.covered }}%!</span>
-      </div>
-    </div>
-    <svg viewBox="0 0 110 80" width="94" height="68" aria-hidden="true" style="flex-shrink:0">
-      <path d="M12 24 L20 28 M10 38 L18 39 M14 52 L21 48" stroke="#f5c400" stroke-width="2.5" stroke-linecap="round"/>
-      <ellipse cx="62" cy="40" rx="28" ry="15" fill="#188a1c"/><circle cx="50" cy="36" r="8" fill="#ef4444"/><circle cx="72" cy="37" r="7" fill="#f97316"/><circle cx="62" cy="33" r="7" fill="#facc15"/><circle cx="58" cy="41" r="6" fill="#22c55e"/>
-      <path d="M30 42 C30 62 46 68 62 68 C78 68 94 62 94 42 Z" fill="#ffffff" stroke="#d4ebd4" stroke-width="2"/>
-    </svg>
-  </div>
-
-  <div class="row mt wrapf" style="margin-top:1.2rem;max-width:560px;margin-left:auto;margin-right:auto;gap:.7rem;justify-content:center">
-    {% if s.goal_completed %}
-    <div class="pill grow center" id="goalDoneMsg" style="background:#e8f7e6;color:#0b7a1c;font-weight:800;padding:.8rem 1rem;font-size:.98rem">✓ {{ t('goal_completed') }}</div>
-    {% else %}
-    <a class="btn btn-p grow" id="fillGapBtn" href="/analysis/gap">🎯 {{ t('fill_gap') }} &rarr;</a>
-    {% endif %}
-    <a class="btn grow" href="/dashboard">🏠 {{ t('nav_home') }} &rarr;</a>
-  </div>
+  <!-- 7. My Goals & Plans — prominent card below Fats -->
+  <a class="nh-link-banner bg-g mt" href="/goals">
+    <span class="row" style="gap:.85rem">
+      <span class="tile-ico ti-g" style="width:44px;height:44px;border-radius:14px;font-size:1.2rem" aria-hidden="true">🎯</span>
+      <span class="nh-lb-title">{{ t('my_goals_plans') }}</span>
+    </span>
+    <span class="nh-lb-arr" aria-hidden="true">&rarr;</span>
+  </a>
 </div>
 {% endblock %}
 {% block scripts %}
+{{ super() }}
 <script>
-async function delMeal(id){
-  try{ await api(`/api/meals/${id}/delete`, {}); location.reload(); }
-  catch(e){ toast(e.message); }
+async function adjWater(delta){
+  try{
+    const r = await api('/api/water', {delta, tz: getBrowserTz()});
+    const s = r.summary;
+    if(!s) return;
+    $('#waterCur').textContent = s.water_current;
+    $('#waterTgt').textContent = s.water_target;
+    $('#waterLeft').textContent = s.water_left;
+    $('#waterPct').textContent = s.water_pct + '%';
+    $('#waterBar').style.width = s.water_pct + '%';
+  }catch(e){ toast(e.message); }
 }
 </script>
 {% endblock %}

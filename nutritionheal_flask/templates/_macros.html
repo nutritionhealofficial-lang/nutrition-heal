@@ -16,6 +16,13 @@
 </span>
 {%- endmacro %}
 
+{% macro themebtn(id='') -%}
+<button type="button" class="iconbtn theme-hdr-btn"{% if id %} id="{{ id }}"{% endif %} data-theme-toggle data-dark-lbl="{{ t('dark_mode') }}" data-light-lbl="{{ t('light_mode') }}" onclick="toggleTheme()" aria-label="Toggle dark or light mode" title="Toggle theme">
+  <svg class="ico-moon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+  <svg class="ico-sun-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+</button>
+{%- endmacro %}
+
 {% macro flowhead(back, home_pill=False, show_mark=False, back_label='') -%}
 <div class="flowhead">
   {% if home_pill %}
@@ -26,8 +33,9 @@
     <a class="iconbtn" href="{{ back }}" aria-label="Back">&larr;</a>
   {% endif %}
   {{ logo(show_mark=show_mark) }}
-  <div class="row">
-    {{ langsel() }}
+  <div class="row" style="gap:.45rem">
+    {{ langsel(short=True) }}
+    {{ themebtn() }}
     {% if not home_pill %}<a class="iconbtn" href="/dashboard" aria-label="Home">🏠</a>{% endif %}
   </div>
 </div>

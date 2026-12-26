@@ -17,11 +17,15 @@
   {% if step < 3 %}
   <div class="{{ 'opts-4' if step == 1 else 'opts-meals' }} mt" id="opts">
     {% for o in options %}
-    <div class="opt {{ 'sel' if selected == o.id }}" data-id="{{ o.id }}" tabindex="0" role="button">
+    <div class="opt {{ 'sel' if selected == o.id }} {{ 'is-routine' if step == 2 and o.in_routine }}" data-id="{{ o.id }}" data-in-routine="{{ '1' if o.in_routine else '0' }}" tabindex="0" role="button">
+      {% if step == 2 %}
+      <span class="opt-tag {{ 'tag-rt' if o.in_routine else 'tag-occ' }}">{{ t('routine_meal_badge') if o.in_routine else t('occasional_meal_badge') }}</span>
+      {% endif %}
       <div class="opt-media">
         <img src="{{ o.img }}" alt="{{ o.label }}">
       </div>
       <div>{{ o.label }}</div>
+      {% if step == 2 and o.time_range %}<small class="mut" style="display:block;font-size:.74rem;margin-top:.15rem">{{ o.time_range }}</small>{% endif %}
     </div>
     {% endfor %}
   </div>
@@ -141,6 +145,9 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
   } else {
     if(!val){ toast('Please choose an option'); return; }
     payload={[key]:val};
+    if (key === 'meal_time') {
+      payload.day = document.body.dataset.localDate || '';
+    }
   }
   await api('/api/flow', payload); location = nextUrl;
 });

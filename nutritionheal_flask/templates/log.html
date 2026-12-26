@@ -19,14 +19,14 @@
       <button type="button" class="btn mt" style="border-color:#d4ebd4;color:var(--ink)" id="choosePhotoBtn">⬆ <span data-i18n="choose_photo">{{ t('choose_photo') }}</span></button>
       <p class="mt" style="margin-bottom:0"><button type="button" id="camLink" class="btn-link" style="background:none;border:0;padding:0;color:var(--g1);font-weight:700;cursor:pointer;font:inherit">📷 <span data-i18n="open_camera">{{ t('open_camera') }}</span></button></p>
       <input type="file" id="scanCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-      <div id="photoNotice" class="hidden" role="status" style="margin-top:.75rem;padding:.6rem .8rem;border-radius:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:.86rem;font-weight:600"></div>
+      <div id="photoNotice" class="hidden nh-notice-warn" role="status"></div>
     </div>
 
     <div class="or-badge"><span class="iconbtn" style="font-size:.78rem;font-weight:800;width:38px;height:38px" data-i18n="or_label">{{ t('or_label') }}</span></div>
 
     <div style="min-width:0">
       <div class="row wrapf" style="gap:.5rem;margin-bottom:.55rem">
-        <select id="stateSec" aria-label="State or Cuisine Section" style="flex:1;min-width:0;width:100%;padding:.52rem .75rem;border-radius:12px;border:1.5px solid #d4ebd4;background:#fff;font:inherit;font-size:.86rem;font-weight:600">
+        <select id="stateSec" class="nh-select" aria-label="State or Cuisine Section">
           <option value="__all__" selected id="optAllCuisines">
             {% if selected_cuisine %}{{ t('all_cuisines_lbl') }} ({{ selected_cuisine }}){% else %}{{ t('all_cuisines_lbl') }}{% endif %}
           </option>
@@ -34,7 +34,7 @@
           <option value="{{ s.name }}">{{ s.name }} ({{ s.count }})</option>
           {% endfor %}
         </select>
-        <select id="subReg" aria-label="Sub-region" class="hidden" style="min-width:0;width:100%;padding:.52rem .7rem;border-radius:12px;border:1.5px solid #d4ebd4;background:#fff;font:inherit;font-size:.84rem">
+        <select id="subReg" class="nh-select hidden" aria-label="Sub-region">
           <option value="">All Sub-Regions</option>
         </select>
       </div>
@@ -62,7 +62,7 @@
           <b id="matchTitle" data-i18n="closest_matches">{{ t('closest_matches') }}</b>
           <small class="mut" data-i18n="select_items_hint">{{ t('select_items_hint') }}</small>
         </div>
-        <div id="emptyMsg" class="hidden" style="padding:.55rem .7rem;margin-bottom:.5rem;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:.86rem;font-weight:600" data-i18n="no_dish_found">{{ t('no_dish_found') }}</div>
+        <div id="emptyMsg" class="hidden nh-notice-err" data-i18n="no_dish_found">{{ t('no_dish_found') }}</div>
         <div id="suggHead" class="hidden mut" style="font-size:.82rem;font-weight:700;margin-bottom:.3rem" data-i18n="closest_suggestions">{{ t('closest_suggestions') }}:</div>
         <ul class="list" id="list" style="max-height:360px;overflow-y:auto"></ul>
         <div class="center mt" id="moreWrap">
@@ -72,7 +72,7 @@
     </div>
   </div>
 
-  <div class="card mt hidden" id="basketWrap" style="max-width:740px;margin:1rem auto 0;padding:.9rem 1.1rem;background:#f4fbf3;border:1.5px solid #c7e6c4">
+  <div class="card mt hidden nh-soft-box" id="basketWrap" style="max-width:740px;margin:1rem auto 0;padding:.9rem 1.1rem">
     <div class="row between wrapf" style="margin-bottom:.45rem;gap:.4rem">
       <b>🍴 <span data-i18n="selected_dishes">{{ t('selected_dishes') }}</span> (<span id="selCount">0</span>)</b>
       <small class="mut"><b id="selKcal">0</b> <span data-i18n="kcal_total">{{ t('kcal_total') }}</span> &bull; <button type="button" id="clearSel" style="background:none;border:none;color:#b91c1c;font-weight:700;cursor:pointer;padding:0" data-i18n="clear_all">{{ t('clear_all') }}</button></small>
