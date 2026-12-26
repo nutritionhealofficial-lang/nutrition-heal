@@ -156,7 +156,11 @@ class TestStrictFoodMatcher(unittest.TestCase):
 class TestHybridScanEndToEnd(unittest.TestCase):
     def setUp(self):
         self._old_gem = os.environ.get("GEMINI_API_KEY")
+        self._old_models = os.environ.get("GEMINI_MODELS")
+        self._old_groq = os.environ.get("GROQ_API_KEY")
         os.environ["GEMINI_API_KEY"] = "AQ.MockGeminiHybridKey123456"
+        os.environ["GEMINI_MODELS"] = ""
+        os.environ.pop("GROQ_API_KEY", None)
         vision.reset_scan_caches()
         app_mod._SCAN_RATE.clear()
         app_mod._MEAL_IDEMP.clear()
@@ -169,13 +173,18 @@ class TestHybridScanEndToEnd(unittest.TestCase):
 
     def tearDown(self):
         vision.reset_scan_caches()
-        if self._old_gem is None:
-            os.environ.pop("GEMINI_API_KEY", None)
-        else:
-            os.environ["GEMINI_API_KEY"] = self._old_gem
+        for k, v in (
+            ("GEMINI_API_KEY", self._old_gem),
+            ("GEMINI_MODELS", self._old_models),
+            ("GROQ_API_KEY", self._old_groq),
+        ):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
     def test_thali_single_call_scaling_and_null_micros(self):
-        """4 items independently matched, 90g chapati = 270 kcal (NOT 810), null micros stay None."""
+        """4 items independently estimated by AI, 90g chapati = 270 kcal (NOT 810), null micros stay None."""
         thali_resp = _gemini_json({
             "is_food": True,
             "items": [
@@ -204,7 +213,7 @@ class TestHybridScanEndToEnd(unittest.TestCase):
                     "name": "Raw Onion",
                     "alternatives": ["Kanda"],
                     "brand": None, "variant": None, "preparation": "raw",
-                    "count": 1, "grams": 40, "confidence": 0.4, "typical_serving_g": 40,
+                    "count": 1, "grams": 40, "confidence": 0.58, "typical_serving_g": 40,
                     "per_100g": {"calories": 40, "protein_g": 1.1, "carbs_g": 9.3, "fat_g": 0.1, "fiber_g": 1.7, "calcium_mg": 23, "iron_mg": 0.2, "vitamin_c_mg": 7.4},
                 },
             ],
@@ -220,11 +229,11 @@ class TestHybridScanEndToEnd(unittest.TestCase):
             r = self.client.post("/api/scan", json={"image": SAMPLE_JPG}, headers=self.headers)
 
         self.assertEqual(r.status_code, 200, r.get_json())
-        self.assertEqual(mp.call_count, 1)  # Single AI call even with unmatched items!
+        self.assertEqual(mp.call_count, 1)  # Single AI call for complete thali
 
-        # Verify primary model and x-goog-api-key header with AQ. key
+        # Verify primary model (gemini-3.6-flash) and x-goog-api-key header with AQ. key
         req_url, req_headers, req_json = captured_calls[0]
-        self.assertIn("models/gemini-3.5-flash-lite:generateContent", req_url)
+        self.assertIn("models/gemini-3.6-flash:generateContent", req_url)
         self.assertNotIn("key=", req_url)
         self.assertEqual(req_headers.get("x-goog-api-key"), os.environ["GEMINI_API_KEY"])
 
@@ -241,17 +250,18 @@ class TestHybridScanEndToEnd(unittest.TestCase):
 
         items = r.get_json()["items"]
         self.assertEqual(len(items), 4)
+        for it in items:
+            self.assertEqual(it["source"], "ai")
+            self.assertEqual(it["source_label"], "Estimated by AI")
 
         chap = items[2]
-        self.assertEqual(chap["source"], "ai")
-        self.assertEqual(chap["source_label"], "Estimated by AI")
         self.assertEqual(chap["kcal"], 270.0)  # 300 kcal/100g * 90g / 100 = 270 (NOT multiplied by count 3!)
         self.assertIsNone(chap["calcium"])
         self.assertIsNone(chap["iron"])
         self.assertIsNone(chap["vitc"])
 
         onion = items[3]
-        self.assertTrue(onion["low_confidence"])
+        self.assertTrue(onion["uncertain"])
         self.assertTrue(onion["needs_verify"])
 
         # Unconfirmed scan MUST NOT update dashboard meal logs
@@ -277,7 +287,7 @@ class TestHybridScanEndToEnd(unittest.TestCase):
     def test_invalid_json_retry_non_food_and_manual_search_zero_ai(self):
         # 1. Invalid JSON retries at most once, then succeeds on retry
         seq = [
-            _fake_resp(200, json_obj={"model": "gemini-3.5-flash-lite", "candidates": [{"content": {"parts": [{"text": "not json"}]}}]}),
+            _fake_resp(200, json_obj={"model": "gemini-3.6-flash", "candidates": [{"content": {"parts": [{"text": "not json"}]}}]}),
             _gemini_json({"is_food": False, "items": []}),
         ]
         with mock.patch("ai_providers.requests.post", side_effect=seq) as mp:

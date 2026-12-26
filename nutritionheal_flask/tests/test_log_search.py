@@ -104,7 +104,7 @@ class TestLogMealSearch(unittest.TestCase):
             for key in ("log_meal", "search_placeholder", "closest_matches", "select_items_hint",
                         "view_more", "continue", "no_dish_found"):
                 self.assertIn(I18N_TEXT[lang][key], html)
-            self.assertIn("/analysis/camera", html)
+            self.assertIn('id="scanCameraInput"', html)
 
     def test_multiselect_quantity_and_dashboard_totals(self):
         before = self.client.get("/api/summary").get_json()["consumed"]["kcal"]

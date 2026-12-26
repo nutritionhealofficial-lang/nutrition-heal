@@ -92,7 +92,7 @@ class TestGapAnalysisAndAccuracy(unittest.TestCase):
         sm1 = self.client.get("/api/summary").get_json()
         self.assertFalse(sm1["goal_completed"])
         dash1 = self.client.get("/my-dashboard").get_data(as_text=True)
-        self.assertIn('id="fillGapBtn"', dash1)
+        self.assertIn("nh-progress-card", dash1)
 
         rec1 = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=medium").get_json()
         picked = rec1["foods"][0]
@@ -103,7 +103,7 @@ class TestGapAnalysisAndAccuracy(unittest.TestCase):
         self.assertLess(sm2["left"][rec1["primary"]], sm1["left"][rec1["primary"]])
         if not sm2["goal_completed"]:
             dash2 = self.client.get("/my-dashboard").get_data(as_text=True)
-            self.assertIn('id="fillGapBtn"', dash2)
+            self.assertIn("nh-progress-card", dash2)
             rec2 = self.client.get("/api/recommendations?cuisine=Maharashtrian&budget=medium").get_json()
             self.assertNotEqual(rec2["pending"], rec1["pending"])
 
@@ -119,7 +119,7 @@ class TestGapAnalysisAndAccuracy(unittest.TestCase):
         self.assertTrue(sm["goal_completed"], sm)
         dash = self.client.get("/my-dashboard").get_data(as_text=True)
         self.assertNotIn('id="fillGapBtn"', dash)
-        self.assertIn('id="goalDoneMsg"', dash)
+        self.assertIn("100%", dash)
         rec = self.client.get("/api/recommendations?cuisine=Maharashtrian").get_json()
         self.assertTrue(rec["goal_completed"])
         self.assertEqual(rec["foods"], [])

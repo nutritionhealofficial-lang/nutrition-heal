@@ -296,7 +296,7 @@ async function handleScanFile(file, inputEl){
     rd.onload = ()=>{ try{ sessionStorage.setItem('scanImg', rd.result); }catch(_){} };
     rd.readAsDataURL(shrunk);
     const r = await api('/api/scan', fd);
-    if(r.status === 'retry' || r.status === 'error'){
+    if(r.status === 'retry' || r.status === 'error' || r.status === 'no_food'){
       const msg = r.message || tr('scan_limit_err');
       showScanNotice(msg, true);
       toast(msg);
@@ -304,7 +304,7 @@ async function handleScanFile(file, inputEl){
       location = r.next;
     }
   }catch(err){
-    const msg = (err && err.status === 429) ? tr('scan_limit_err') : (err.message || 'Scan failed. Please try again.');
+    const msg = (err && err.message) ? err.message : ((err && err.status === 429) ? tr('scan_limit_err') : 'Scan failed. Please try again.');
     showScanNotice(msg, true);
     toast(msg);
   }finally{

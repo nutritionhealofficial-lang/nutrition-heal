@@ -1844,20 +1844,30 @@ def _scan_rate_ok(uid):
     return True
 
 
+_SCAN_ERR_I18N_MAP = {
+    "api_config_missing": "scan_err_config",
+    "service_unavailable": "scan_err_unavailable",
+    "quota_exhausted": "scan_err_quota",
+    "invalid_photo": "scan_err_invalid_photo",
+    "scan_timeout": "scan_err_timeout",
+}
+
+
 @app.post("/api/scan")
 @login_required()
 def api_scan():
     lang = session.get("lang", "en")
     u = me()
     if not _scan_rate_ok(u["id"]):
-        msg = translate("scan_failed_err", lang)
-        return jsonify(status="error", error=msg, message=msg), 429
+        msg = translate("scan_err_quota", lang)
+        return jsonify(status="error", error_code="quota_exhausted", error=msg, message=msg), 429
     raw_image = None
     upload = request.files.get("image") if request.files else None
     if upload and upload.filename:
         raw_bytes = upload.read()
         if not raw_bytes:
-            return jsonify(error="Please choose or capture a food photo to scan"), 400
+            msg = translate("scan_err_invalid_photo", lang)
+            return jsonify(status="error", error_code="invalid_photo", error=msg, message=msg), 400
         mime = (upload.mimetype or "").lower().strip()
         if mime == "image/jpg":
             mime = "image/jpeg"
@@ -1865,25 +1875,33 @@ def api_scan():
             ext = Path(upload.filename).suffix.lower()
             mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}.get(ext, "")
         if mime not in ("image/jpeg", "image/png", "image/webp"):
-            return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
+            msg = translate("scan_err_invalid_photo", lang)
+            return jsonify(status="error", error_code="invalid_photo", error=msg, message=msg), 400
         raw_image = f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
     else:
         d = request.get_json(silent=True)
         if isinstance(d, dict):
             raw_image = d.get("image")
     if not raw_image:
-        return jsonify(error="Please choose or capture a food photo to scan"), 400
+        msg = translate("scan_err_invalid_photo", lang)
+        return jsonify(status="error", error_code="invalid_photo", error=msg, message=msg), 400
     try:
         clean_url = vision.validate_data_url(raw_image)
     except ValueError:
-        return jsonify(error="Please upload a valid food image (JPG, PNG, or WEBP)"), 400
+        msg = translate("scan_err_invalid_photo", lang)
+        return jsonify(status="error", error_code="invalid_photo", error=msg, message=msg), 400
 
     try:
         res = vision.scan_plate(clean_url, nd)
+    except vision.ai_providers.VisionScanError as exc:
+        app.logger.warning("Food camera scan failed: code=%s detail=%s", exc.code, exc)
+        i18n_key = _SCAN_ERR_I18N_MAP.get(exc.code, "scan_err_unavailable")
+        msg = translate(i18n_key, lang)
+        return jsonify(status="error", error_code=exc.code, error=msg, message=msg), exc.http_status
     except Exception:
-        app.logger.exception("Food camera scan failed across all providers")
-        msg = translate("scan_failed_err", lang)
-        return jsonify(status="error", error=msg, message=msg), 500
+        app.logger.exception("Unexpected error during food camera scan")
+        msg = translate("scan_err_unavailable", lang)
+        return jsonify(status="error", error_code="service_unavailable", error=msg, message=msg), 500
 
     if not res.get("is_food") or not res.get("items"):
         return jsonify(
@@ -2001,6 +2019,8 @@ def flow_detected():
                 "brand": i.get("brand"),
                 "variant": i.get("variant"),
                 "preparation": i.get("preparation"),
+                "serving_label": i.get("serving_label"),
+                "alternatives": i.get("alternatives") or [],
                 "count": i.get("count"),
                 "grams": i.get("grams"),
                 "typical_serving_g": i.get("typical_serving_g"),
