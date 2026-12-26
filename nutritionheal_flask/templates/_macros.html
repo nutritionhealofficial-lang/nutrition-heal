@@ -27,6 +27,66 @@
 </button>
 {%- endmacro %}
 
+{% macro pw_eye_btn() -%}
+<button type="button" class="eye pw-eye-btn" onclick="togglePw(this)" aria-label="{{ t('show_password') }}" aria-pressed="false" title="{{ t('show_password') }}">
+  <svg class="pw-ico-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+  <svg class="pw-ico-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+</button>
+{%- endmacro %}
+
+{% macro profile_menu() -%}
+{% if user %}
+<div class="prof-wrap" data-prof-wrap>
+  <button type="button" class="iconbtn prof-trigger" onclick="toggleProfileMenu(this)" aria-haspopup="menu" aria-expanded="false" aria-label="{{ t('profile_menu') }}">
+    {% if user.is_guest %}
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+    {% else %}
+    <span class="prof-initials" data-prof-initials>{{ user.initials or 'U' }}</span>
+    {% endif %}
+  </button>
+  <div class="prof-menu hidden" role="menu">
+    <div class="prof-head">
+      <div class="prof-avatar" aria-hidden="true">
+        {% if user.is_guest %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+        {% else %}
+        <span data-prof-initials>{{ user.initials or 'U' }}</span>
+        {% endif %}
+      </div>
+      <div class="prof-meta">
+        {% if user.is_guest %}
+        <div class="prof-name">{{ t('guest_user') }}</div>
+        {% else %}
+        <div class="prof-name" data-prof-name>{{ user.name or (user.email.split('@')[0] if user.email else 'User') }}</div>
+        {% if user.email %}<div class="prof-email">{{ user.email }}</div>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+    <hr class="prof-sep">
+    {% if user.is_guest %}
+    <a class="prof-item" role="menuitem" href="/auth" onclick="closeProfileMenus()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      <span>{{ t('login_signup') }}</span>
+    </a>
+    <a class="prof-item" role="menuitem" href="/settings" onclick="closeProfileMenus()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>{{ t('edit_profile') }}</span>
+    </a>
+    {% else %}
+    <a class="prof-item" role="menuitem" href="/settings" onclick="closeProfileMenus()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>{{ t('edit_profile') }}</span>
+    </a>
+    <button type="button" class="prof-item prof-logout" role="menuitem" onclick="closeProfileMenus();doLogout()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>{{ t('logout') }}</span>
+    </button>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
+
 {% macro flowhead(back, home_pill=False, show_mark=False, back_label='') -%}
 <div class="flowhead">
   {% if home_pill %}
@@ -40,7 +100,8 @@
   <div class="row" style="gap:.45rem">
     {{ langsel(short=True) }}
     {{ themebtn() }}
-    {% if not home_pill %}<a class="iconbtn" href="/dashboard" aria-label="Home">🏠</a>{% endif %}
+    {{ profile_menu() }}
+    {% if not home_pill and not user %}<a class="iconbtn" href="/dashboard" aria-label="Home">🏠</a>{% endif %}
   </div>
 </div>
 {%- endmacro %}

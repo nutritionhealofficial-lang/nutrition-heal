@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel, themebtn with context %}
+{% from "_macros.html" import logo, langsel, themebtn, profile_menu with context %}
 {% block title %}Recommended Meals for You - NutritionHeal{% endblock %}
 {% block body_class %}recs-page-body{% endblock %}
 {% block body %}
@@ -15,10 +15,7 @@
       <a href="/history"><span>📅</span> {{ t('nutrition_history') }}</a>
       <a href="/goals"><span>🎯</span> {{ t('my_goals_plans') }}</a>
       <a href="/settings"><span>⚙️</span> {{ t('settings') }}</a>
-      <button type="button" class="side-btn" style="padding:.58rem .85rem;font-size:.9rem" data-theme-toggle data-dark-lbl="{{ t('dark_mode') }}" data-light-lbl="{{ t('light_mode') }}" onclick="toggleTheme()">
-        <span>🌙</span> <span data-theme-lbl>{{ t('dark_mode') }}</span>
-      </button>
-      <a href="/logout" onclick="doLogout();return false"><span>↪</span> Logout</a>
+      <a href="/logout" onclick="doLogout();return false"><span>↪</span> {{ t('logout') }}</a>
     </nav>
   </aside>
 
@@ -29,7 +26,7 @@
       <div class="recs-top-actions">
         {{ langsel(short=True) }}
         {{ themebtn() }}
-        <a class="iconbtn" href="/history" aria-label="Notifications">🔔</a>
+        {{ profile_menu() }}
         <a class="iconbtn recs-home-ico" href="/dashboard" aria-label="Home">🏠</a>
       </div>
     </header>

@@ -283,10 +283,12 @@ class TestMasterUpgrade(unittest.TestCase):
         self.assertIn('href="/dashboard"', ov_html)
         self.assertIn("Go to Dashboard", ov_html)
 
-        # Sidebar refinement: keep only Dashboard, My Dashboard, Nutrition History, My Goals & Plans, Settings, Dark Mode, Logout
+        # Sidebar refinement: keep only Dashboard, My Dashboard, Nutrition History, My Goals & Plans, Settings, Logout (theme toggle in header)
         side_html = home_html.split('<aside class="side" id="side">', 1)[1].split("</aside>", 1)[0]
-        for keep in ("/dashboard", "/my-dashboard", "/history", "/goals", "/settings", "toggleTheme()", "/logout"):
+        for keep in ("/dashboard", "/my-dashboard", "/history", "/goals", "/settings", "/logout"):
             self.assertIn(keep, side_html)
+        self.assertNotIn("toggleTheme()", side_html)
+        self.assertIn('id="hdrThemeToggle"', home_html)
         for removed in ("/fasting", "/recipes", "/remedy", "/analysis/start", "?open=analysis"):
             self.assertNotIn(removed, side_html)
         # All 5 tools remain functional inside Smart Nutrition Tools popup (#mTools)

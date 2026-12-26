@@ -1,4 +1,5 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import pw_eye_btn with context %}
 {% block title %}Settings &amp; Profile - NutritionHeal{% endblock %}
 {% block content %}
 <h1>{{ t('settings') }} &amp; Profile</h1>
@@ -76,6 +77,39 @@
     <button class="btn btn-p" id="save">Save Profile Changes</button>
   </div>
 
+  {% if user and not user.is_guest %}
+  <hr style="margin:1.4rem 0;border:0;border-top:1px solid #dfe9df">
+  <h3 style="margin:0 0 .6rem">{{ t('change_pw_title') }}</h3>
+  <div class="field">
+    <label>{{ t('current_pw_lbl') }}</label>
+    <div class="inp-wrap pw">
+      <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+      <input id="curPass" type="password" placeholder="{{ t('current_pw_ph') }}" autocomplete="current-password">
+      {{ pw_eye_btn() }}
+    </div>
+  </div>
+  <div class="row wrapf">
+    <div class="field grow" style="min-width:180px">
+      <label>{{ t('new_pw_lbl') }}</label>
+      <div class="inp-wrap pw">
+        <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <input id="newPass" type="password" placeholder="{{ t('new_pw_ph') }}" autocomplete="new-password">
+        {{ pw_eye_btn() }}
+      </div>
+    </div>
+    <div class="field grow" style="min-width:180px">
+      <label>{{ t('confirm_new_pw_lbl') }}</label>
+      <div class="inp-wrap pw">
+        <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <input id="newPass2" type="password" placeholder="{{ t('confirm_new_pw_ph') }}" autocomplete="new-password">
+        {{ pw_eye_btn() }}
+      </div>
+    </div>
+  </div>
+  <div class="err" id="pwErr" role="status"></div>
+  <button type="button" class="btn btn-soft" id="savePw">{{ t('update_pw_btn') }}</button>
+  {% endif %}
+
   <hr style="margin:1.4rem 0;border:0;border-top:1px solid #dfe9df">
   <p class="mut">Delete your account and all stored data (profile, meals, favourites). This cannot be undone.</p>
   <button class="btn" id="del" style="border-color:#b91c1c;color:#b91c1c">Delete my account</button>
@@ -135,9 +169,37 @@ $('#save').onclick = ()=>busy($('#save'), async()=>{
       $('#liveTarget').innerHTML = `${Math.round(tg.kcal)} kcal &bull; ${tg.water} L water`;
       $('#liveMacros').innerHTML = `Protein ${Math.round(tg.protein)}g &bull; Carbs ${Math.round(tg.carbs)}g &bull; Fats ${Math.round(tg.fats)}g`;
     }
+    if (d.name && typeof updateHeaderProfile === 'function') {
+      updateHeaderProfile(d.name);
+    }
     toast('Profile & targets updated');
   }catch(e){ $('#err').textContent = e.message; }
 }, 'Saving...');
+
+const savePwBtn = $('#savePw');
+if (savePwBtn) {
+  savePwBtn.onclick = ()=>busy(savePwBtn, async()=>{
+    const errEl = $('#pwErr');
+    errEl.textContent = '';
+    errEl.style.color = '';
+    try{
+      const r = await authApi('/change-password', {
+        currentPassword: $('#curPass').value,
+        newPassword: $('#newPass').value,
+        confirmPassword: $('#newPass2').value
+      });
+      $('#curPass').value = '';
+      $('#newPass').value = '';
+      $('#newPass2').value = '';
+      errEl.style.color = 'var(--g1)';
+      errEl.textContent = r.message || 'Password updated successfully.';
+      toast(r.message || 'Password updated successfully.');
+    }catch(e){
+      errEl.style.color = 'var(--err)';
+      errEl.textContent = e.message;
+    }
+  }, 'Updating...');
+}
 
 $('#del').onclick = async()=>{
   if (!confirm('Delete your account and all data permanently?')) return;

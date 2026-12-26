@@ -71,10 +71,11 @@ def handle_server_error(err):
     return err
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "nutritionheal.db"))
 SHOW_OTP = os.environ.get("DEV_SHOW_OTP", "0" if PROD else "1") == "1"
-CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hello@example.com")
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "nutritionheal.team@gmail.com")
 AUTH_API_URL = os.environ.get("AUTH_API_URL", "").strip().rstrip("/")
 db.init(DB_PATH)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_AUTH_RATE = {}
 
 
 # ---------------------------------------------------------------- helpers
@@ -105,18 +106,38 @@ def run(sql, args=()):
     return cur
 
 
+def _user_initials(name, email, is_guest):
+    if is_guest:
+        return "G"
+    src = str(name or "").strip()
+    if src:
+        parts = [p for p in re.split(r"\s+", src) if p]
+        if len(parts) >= 2:
+            return (parts[0][0] + parts[-1][0]).upper()
+        return src[:2].upper() if len(src) >= 2 else src[0].upper()
+    em = str(email or "").strip()
+    return em[0].upper() if em else "U"
+
+
 def me():
     if "user" not in g:
         g.user = None
         if session.get("uid"):
-            r = q1("SELECT u.id, u.email, u.is_guest, p.name, p.age, p.gender, p.height, p.weight, "
+            r = q1("SELECT u.id, u.email, u.is_guest, COALESCE(u.session_version, 1) AS session_version, "
+                   "p.name, p.age, p.gender, p.height, p.weight, "
                    "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, "
                    "p.targets_json, p.meal_routine, p.tz, p.onboarded "
                    "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?", (session["uid"],))
             if r:
+                sess_sv = session.get("sv")
+                if sess_sv is not None and int(sess_sv) != int(r["session_version"]):
+                    session.clear()
+                    g.user = None
+                    return None
                 d_user = dict(r)
                 d_user["diet"] = nd.parse_diets(d_user.get("diet")) or ["Vegetarian"]
                 d_user["diet_label"] = ", ".join(d_user["diet"])
+                d_user["initials"] = _user_initials(d_user.get("name"), d_user.get("email"), d_user.get("is_guest"))
                 saved_rt = mc.parse_routine(d_user.get("meal_routine"))
                 d_user["saved_routine"] = saved_rt
                 d_user["has_meal_routine"] = bool(saved_rt)
@@ -863,7 +884,7 @@ def send_otp_email(email, code, title="Verify your email"):
     pw = (os.environ.get("SMTP_PASSWORD") or os.environ.get("SMTP_PASS") or "").replace(" ", "").strip()
     if not host or not user or not pw:
         if SHOW_OTP:
-            app.logger.warning("OTP for %s is %s (email provider not configured)", email, code)
+            app.logger.warning("Email provider not configured; OTP generated for %s (code withheld from logs)", email)
             return
         raise RuntimeError("Email not configured. Set EMAIL_WEBHOOK_URL or BREVO_API_KEY (HTTPS) on Render Free Tier.")
 
@@ -891,26 +912,120 @@ def send_otp_email(email, code, title="Verify your email"):
         ) from exc
 
 
-def hash_code(email, code):
-    return hashlib.sha256((app.config["SECRET_KEY"] + email + code).encode()).hexdigest()
+def _norm_email(val):
+    return str(val or "").strip().lower()
 
 
-def check_otp(email, code):
-    row = q1("SELECT * FROM otps WHERE email=?", (email,))
-    if not row or row["expires_at"] < time.time() or row["attempts"] >= 5:
+def _password_valid(pw):
+    s = str(pw or "")
+    if len(s) < 8:
+        return False, "Password must be at least 8 characters"
+    if not (any(c.isalpha() for c in s) and any(c.isdigit() for c in s)):
+        return False, "Password must include at least one letter and one number"
+    return True, ""
+
+
+def _auth_rate_ok(bucket, limit=20, window=300):
+    ip = (request.remote_addr or "local") if has_request_context() else "local"
+    key = (ip, bucket)
+    now = time.time()
+    hits = [t for t in _AUTH_RATE.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        _AUTH_RATE[key] = hits
         return False
-    run("UPDATE otps SET attempts=attempts+1 WHERE email=?", (email,))
-    if secrets.compare_digest(row["code_hash"], hash_code(email, str(code).strip())):
-        run("DELETE FROM otps WHERE email=?", (email,))
-        return True
-    return False
+    hits.append(now)
+    _AUTH_RATE[key] = hits
+    return True
+
+
+def _auth_sid():
+    sid = session.get("auth_sid")
+    if not sid:
+        sid = secrets.token_hex(16)
+        session["auth_sid"] = sid
+    return sid
+
+
+def hash_code(email, code, purpose="register"):
+    return hashlib.sha256((app.config["SECRET_KEY"] + "|" + purpose + "|" + email + "|" + code).encode()).hexdigest()
+
+
+def _issue_otp(email, purpose):
+    code = "%06d" % secrets.randbelow(10 ** 6)
+    now = time.time()
+    run(
+        "REPLACE INTO auth_otps(email, purpose, code_hash, expires_at, sent_at, attempts, "
+        "verified_token_hash, verified_session_id, verified_expires_at) "
+        "VALUES(?,?,?,?,?,0,NULL,NULL,NULL)",
+        (email, purpose, hash_code(email, code, purpose), now + 600, now),
+    )
+    return code
+
+
+def _verify_otp_code(email, purpose, code):
+    row = q1("SELECT * FROM auth_otps WHERE email=? AND purpose=?", (email, purpose))
+    now = time.time()
+    if not row or not row["code_hash"]:
+        return False, "", "Invalid or expired verification code. Please request a new OTP."
+    if row["expires_at"] < now:
+        return False, "", "Verification code has expired. Please request a new OTP."
+    if row["attempts"] >= 5:
+        return False, "", "Too many incorrect attempts. Please request a new OTP."
+    run("UPDATE auth_otps SET attempts=attempts+1 WHERE email=? AND purpose=?", (email, purpose))
+    if not secrets.compare_digest(row["code_hash"], hash_code(email, str(code or "").strip(), purpose)):
+        return False, "", "Incorrect verification code. Please try again."
+    tok = secrets.token_urlsafe(24)
+    sid = _auth_sid()
+    tok_hash = hash_code(email, tok, f"{purpose}:verified")
+    run(
+        "UPDATE auth_otps SET code_hash=NULL, verified_token_hash=?, verified_session_id=?, verified_expires_at=? "
+        "WHERE email=? AND purpose=?",
+        (tok_hash, sid, now + 600, email, purpose),
+    )
+    return True, tok, ""
+
+
+def _consume_verified_or_otp(email, purpose, verification_token="", otp=""):
+    now = time.time()
+    row = q1("SELECT * FROM auth_otps WHERE email=? AND purpose=?", (email, purpose))
+    if not row:
+        return False, "Please verify your email with an OTP first."
+    tok = str(verification_token or "").strip()
+    if tok and row["verified_token_hash"]:
+        if (row["verified_expires_at"] or 0) < now:
+            run("DELETE FROM auth_otps WHERE email=? AND purpose=?", (email, purpose))
+            return False, "Verification expired. Please request a new OTP."
+        sid = session.get("auth_sid", "")
+        if row["verified_session_id"] and not secrets.compare_digest(row["verified_session_id"], sid):
+            return False, "Verification session mismatch. Please verify your email again."
+        expected = hash_code(email, tok, f"{purpose}:verified")
+        if secrets.compare_digest(row["verified_token_hash"], expected):
+            run("DELETE FROM auth_otps WHERE email=? AND purpose=?", (email, purpose))
+            return True, ""
+        return False, "Invalid email verification. Please verify your email again."
+    raw_otp = str(otp or "").strip()
+    if raw_otp and row["code_hash"]:
+        if row["expires_at"] < now:
+            return False, "Verification code has expired. Please request a new OTP."
+        if row["attempts"] >= 5:
+            return False, "Too many incorrect attempts. Please request a new OTP."
+        run("UPDATE auth_otps SET attempts=attempts+1 WHERE email=? AND purpose=?", (email, purpose))
+        if secrets.compare_digest(row["code_hash"], hash_code(email, raw_otp, purpose)):
+            run("DELETE FROM auth_otps WHERE email=? AND purpose=?", (email, purpose))
+            return True, ""
+        return False, "Incorrect verification code. Please try again."
+    return False, "Please verify your email with an OTP first."
 
 
 def start_session(uid, remember=True):
+    row = q1("SELECT COALESCE(session_version, 1) AS sv FROM users WHERE id=?", (uid,))
+    sv = int(row["sv"]) if row else 1
     session.clear()
     session["uid"] = uid
+    session["sv"] = sv
     session["csrf"] = secrets.token_hex(16)
     session.permanent = bool(remember)
+    g.pop("user", None)
 
 
 def new_user(email=None, pw=None, guest=0):
@@ -967,16 +1082,21 @@ def demo():
 # ---------------------------------------------------------------- auth API
 @app.post("/api/auth/send-otp")
 def send_otp():
-    email = str(body().get("email", "")).strip().lower()
+    if not _auth_rate_ok("send_otp", limit=15, window=300):
+        msg = "Too many OTP requests. Please wait a few minutes and try again."
+        return jsonify(success=False, error=msg, message=msg), 429
+    email = _norm_email(body().get("email", ""))
     if not EMAIL_RE.match(email):
         return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
-    row = q1("SELECT sent_at FROM otps WHERE email=?", (email,))
+    # Check DB BEFORE generating or sending any OTP
+    if q1("SELECT 1 FROM users WHERE LOWER(TRIM(email))=?", (email,)):
+        msg = "This email address is already registered. Please try logging in."
+        return jsonify(success=False, already_registered=True, error=msg, message=msg), 409
+    row = q1("SELECT sent_at FROM auth_otps WHERE email=? AND purpose='register'", (email,))
     if row and time.time() - row["sent_at"] < 30:
         msg = "Please wait 30 seconds before requesting another code"
         return jsonify(success=False, error=msg, message=msg), 429
-    code = "%06d" % secrets.randbelow(10 ** 6)
-    run("REPLACE INTO otps(email, code_hash, expires_at, sent_at, attempts) VALUES(?,?,?,?,0)",
-        (email, hash_code(email, code), time.time() + 600, time.time()))
+    code = _issue_otp(email, "register")
     try:
         send_otp_email(email, code, "Verify your email")
     except Exception as exc:  # noqa: BLE001
@@ -991,26 +1111,57 @@ def send_otp():
     return jsonify(resp)
 
 
+@app.post("/api/auth/verify-otp")
+def verify_otp():
+    if not _auth_rate_ok("verify_otp", limit=25, window=300):
+        msg = "Too many verification attempts. Please wait a few minutes."
+        return jsonify(success=False, error=msg, message=msg), 429
+    d = body()
+    email = _norm_email(d.get("email", ""))
+    purpose = str(d.get("purpose", "register")).strip().lower()
+    if purpose not in ("register", "reset"):
+        return jsonify(success=False, error="Invalid verification purpose", message="Invalid verification purpose"), 400
+    if not EMAIL_RE.match(email):
+        return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    otp_code = str(d.get("otp", "")).strip()
+    if not otp_code:
+        msg = "Please enter the 6-digit OTP"
+        return jsonify(success=False, error=msg, message=msg), 400
+    ok, tok, err_msg = _verify_otp_code(email, purpose, otp_code)
+    if not ok:
+        return jsonify(success=False, verified=False, error=err_msg, message=err_msg), 400
+    return jsonify(ok=True, success=True, verified=True, verification_token=tok, message="Email verified successfully.")
+
+
 @app.post("/api/auth/signup")
 def signup():
     d = body()
-    email, pw = str(d.get("email", "")).strip().lower(), str(d.get("password", ""))
+    email, pw = _norm_email(d.get("email", "")), str(d.get("password", ""))
     conf = d.get("confirmPassword") if "confirmPassword" in d else d.get("confirm")
     rem = d.get("rememberMe") if "rememberMe" in d else d.get("remember", True)
     if not EMAIL_RE.match(email):
         return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
-    if len(pw) < 8:
-        msg = "Password must be at least 8 characters"
-        return jsonify(success=False, error=msg, message=msg), 400
+    pw_ok, pw_err = _password_valid(pw)
+    if not pw_ok:
+        return jsonify(success=False, error=pw_err, message=pw_err), 400
     if pw != conf:
         return jsonify(success=False, error="Passwords do not match", message="Passwords do not match"), 400
-    if q1("SELECT 1 FROM users WHERE email=?", (email,)):
-        msg = "An account with this email already exists. Please login."
-        return jsonify(success=False, error=msg, message=msg), 409
-    if not check_otp(email, d.get("otp", "")):
-        msg = "Invalid or expired verification code"
-        return jsonify(success=False, error=msg, message=msg), 400
-    uid = new_user(email, pw)
+    if q1("SELECT 1 FROM users WHERE LOWER(TRIM(email))=?", (email,)):
+        msg = "This email address is already registered. Please try logging in."
+        return jsonify(success=False, already_registered=True, error=msg, message=msg), 409
+    ok, v_err = _consume_verified_or_otp(
+        email,
+        "register",
+        verification_token=d.get("verificationToken", ""),
+        otp=d.get("otp", ""),
+    )
+    if not ok:
+        return jsonify(success=False, error=v_err, message=v_err), 400
+    try:
+        uid = new_user(email, pw)
+    except sqlite3.IntegrityError:
+        msg = "This email address is already registered. Please try logging in."
+        return jsonify(success=False, already_registered=True, error=msg, message=msg), 409
     start_session(uid, rem)
     return jsonify(ok=True, success=True, message="Account created successfully.",
                    user={"id": uid, "email": email, "profileCompleted": False},
@@ -1020,9 +1171,9 @@ def signup():
 @app.post("/api/auth/login")
 def login():
     d = body()
-    email = str(d.get("email", "")).strip().lower()
+    email = _norm_email(d.get("email", ""))
     rem = d.get("rememberMe") if "rememberMe" in d else d.get("remember", True)
-    u = q1("SELECT u.id, u.email, u.password_hash, p.onboarded FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.email=?", (email,))
+    u = q1("SELECT u.id, u.email, u.password_hash, p.onboarded FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE LOWER(TRIM(u.email))=?", (email,))
     if not u or not check_password_hash(u["password_hash"] or "", str(d.get("password", ""))):
         msg = "Incorrect email or password"
         return jsonify(success=False, error=msg, message=msg), 401
@@ -1036,6 +1187,7 @@ def login():
 @app.post("/api/auth/logout")
 def api_logout():
     session.clear()
+    g.pop("user", None)
     return jsonify(ok=True, success=True, message="Logged out successfully.")
 
 
@@ -1044,19 +1196,24 @@ def api_me():
     u = me()
     if not u:
         return jsonify(success=False, message="Not logged in. Please login first."), 401
-    return jsonify(success=True, user={"id": u["id"], "email": u["email"], "profileCompleted": bool(u["onboarded"])})
+    return jsonify(success=True, user={"id": u["id"], "email": u["email"], "name": u.get("name") or "", "isGuest": bool(u.get("is_guest")), "profileCompleted": bool(u["onboarded"])})
 
 
 @app.post("/api/auth/forgot-password")
 def forgot_password():
-    email = str(body().get("email", "")).strip().lower()
+    if not _auth_rate_ok("forgot_password", limit=15, window=300):
+        msg = "Too many password reset requests. Please wait a few minutes."
+        return jsonify(success=False, error=msg, message=msg), 429
+    email = _norm_email(body().get("email", ""))
     if not EMAIL_RE.match(email):
         return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    row = q1("SELECT sent_at FROM auth_otps WHERE email=? AND purpose='reset'", (email,))
+    if row and time.time() - row["sent_at"] < 30:
+        msg = "Please wait 30 seconds before requesting another code"
+        return jsonify(success=False, error=msg, message=msg), 429
     dev_otp = None
-    if q1("SELECT 1 FROM users WHERE email=?", (email,)):
-        code = "%06d" % secrets.randbelow(10 ** 6)
-        run("REPLACE INTO otps(email, code_hash, expires_at, sent_at, attempts) VALUES(?,?,?,?,0)",
-            (email, hash_code(email, code), time.time() + 600, time.time()))
+    if q1("SELECT 1 FROM users WHERE LOWER(TRIM(email))=? AND COALESCE(is_guest,0)=0", (email,)):
+        code = _issue_otp(email, "reset")
         try:
             send_otp_email(email, code, "Reset your password")
         except Exception as exc:  # noqa: BLE001
@@ -1075,10 +1232,10 @@ def forgot_password():
 @app.post("/api/auth/bridge")
 def auth_bridge():
     d = body()
-    email = str(d.get("email", "")).strip().lower()
+    email = _norm_email(d.get("email", ""))
     if not EMAIL_RE.match(email):
         return jsonify(error="Invalid email"), 400
-    u = q1("SELECT id FROM users WHERE email=?", (email,))
+    u = q1("SELECT id FROM users WHERE LOWER(TRIM(email))=?", (email,))
     if u:
         uid = u["id"]
     else:
@@ -1103,18 +1260,56 @@ def guest():
 @app.post("/api/auth/reset-password")
 def reset_password():
     d = body()
-    email = str(d.get("email", "")).strip().lower()
+    email = _norm_email(d.get("email", ""))
     pw = str(d.get("newPassword") if "newPassword" in d else d.get("password", ""))
     if "confirmPassword" in d and pw != d.get("confirmPassword"):
         return jsonify(success=False, error="Passwords do not match", message="Passwords do not match"), 400
-    if len(pw) < 8:
-        msg = "Password must be at least 8 characters"
+    pw_ok, pw_err = _password_valid(pw)
+    if not pw_ok:
+        return jsonify(success=False, error=pw_err, message=pw_err), 400
+    user_row = q1("SELECT id FROM users WHERE LOWER(TRIM(email))=? AND COALESCE(is_guest,0)=0", (email,))
+    ok, v_err = _consume_verified_or_otp(
+        email,
+        "reset",
+        verification_token=d.get("verificationToken", ""),
+        otp=d.get("otp", ""),
+    )
+    if not user_row or not ok:
+        msg = v_err if not ok else "Invalid or expired verification code"
         return jsonify(success=False, error=msg, message=msg), 400
-    if not q1("SELECT 1 FROM users WHERE email=?", (email,)) or not check_otp(email, d.get("otp", "")):
-        msg = "Invalid or expired verification code"
+    run(
+        "UPDATE users SET password_hash=?, session_version=COALESCE(session_version, 1)+1 WHERE id=?",
+        (generate_password_hash(pw), user_row["id"]),
+    )
+    session.clear()
+    g.pop("user", None)
+    return jsonify(ok=True, success=True, message="Your password has been reset successfully. Please log in.")
+
+
+@app.post("/api/auth/change-password")
+@login_required(onboarded=False)
+def change_password():
+    u = me()
+    if u.get("is_guest") or not u.get("email"):
+        msg = "Guest accounts cannot change a password. Please sign up first."
         return jsonify(success=False, error=msg, message=msg), 400
-    run("UPDATE users SET password_hash=? WHERE email=?", (generate_password_hash(pw), email))
-    return jsonify(ok=True, success=True, message="Password reset successful. Please login with your new password.")
+    d = body()
+    cur_pw = str(d.get("currentPassword", ""))
+    new_pw = str(d.get("newPassword", ""))
+    conf_pw = str(d.get("confirmPassword", ""))
+    row = q1("SELECT password_hash, COALESCE(session_version, 1) AS sv FROM users WHERE id=?", (u["id"],))
+    if not row or not check_password_hash(row["password_hash"] or "", cur_pw):
+        msg = "Current password is incorrect"
+        return jsonify(success=False, error=msg, message=msg), 401
+    pw_ok, pw_err = _password_valid(new_pw)
+    if not pw_ok:
+        return jsonify(success=False, error=pw_err, message=pw_err), 400
+    if new_pw != conf_pw:
+        return jsonify(success=False, error="Passwords do not match", message="Passwords do not match"), 400
+    new_sv = int(row["sv"]) + 1
+    run("UPDATE users SET password_hash=?, session_version=? WHERE id=?", (generate_password_hash(new_pw), new_sv, u["id"]))
+    session["sv"] = new_sv
+    return jsonify(ok=True, success=True, message="Password updated successfully.")
 
 
 @app.post("/api/lang")

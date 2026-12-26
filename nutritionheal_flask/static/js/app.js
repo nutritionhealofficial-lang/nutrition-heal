@@ -2,9 +2,6 @@ const csrf = () => document.querySelector('meta[name=csrf-token]').content;
 const getAuthBase = () => {
   const cfg = document.body && document.body.dataset.authApi;
   if (cfg) return cfg;
-  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-    return `${location.protocol}//${location.hostname}:5000/api/auth`;
-  }
   return '/api/auth';
 };
 
@@ -71,10 +68,51 @@ async function setLang(l) { try { await api('/api/lang', {lang: l}); location.re
 
 function togglePw(btn) {
   const i = btn.parentElement.querySelector('input');
+  if (!i) return;
   const show = i.type === 'password';
   i.type = show ? 'text' : 'password';
   btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-  btn.textContent = show ? '\u{1F648}' : '\u{1F441}';
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  btn.title = show ? 'Hide password' : 'Show password';
+  const eyeOn = btn.querySelector('.pw-ico-eye');
+  const eyeOff = btn.querySelector('.pw-ico-eye-off');
+  if (eyeOn && eyeOff) {
+    eyeOn.classList.toggle('hidden', show);
+    eyeOff.classList.toggle('hidden', !show);
+  }
+}
+
+function closeProfileMenus() {
+  $$('[data-prof-wrap]').forEach(w => {
+    const m = w.querySelector('.prof-menu');
+    const b = w.querySelector('.prof-trigger');
+    if (m) m.classList.add('hidden');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function toggleProfileMenu(btn) {
+  const wrap = btn.closest('[data-prof-wrap]');
+  if (!wrap) return;
+  const menu = wrap.querySelector('.prof-menu');
+  if (!menu) return;
+  const opening = menu.classList.contains('hidden');
+  closeProfileMenus();
+  if (opening) {
+    menu.classList.remove('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+}
+
+function updateHeaderProfile(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return;
+  const parts = clean.split(/\s+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : (clean.length >= 2 ? clean.slice(0, 2).toUpperCase() : clean[0].toUpperCase());
+  $$('[data-prof-name]').forEach(el => { el.textContent = clean; });
+  $$('[data-prof-initials]').forEach(el => { el.textContent = initials; });
 }
 
 async function busy(btn, fn, loadingText) {
@@ -157,9 +195,13 @@ async function resizeImageToDataUrl(file, maxDim = 1024, quality = 0.85) {
 
 document.addEventListener('click', e => {
   if (e.target.matches('.modal')) e.target.classList.remove('open');
+  if (!e.target.closest('[data-prof-wrap]')) closeProfileMenus();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') $$('.modal.open').forEach(m => m.classList.remove('open'));
+  if (e.key === 'Escape') {
+    $$('.modal.open').forEach(m => m.classList.remove('open'));
+    closeProfileMenus();
+  }
 });
 function toggleTheme() {
   const isDark = document.documentElement.classList.toggle('dark');
