@@ -2009,7 +2009,11 @@ def flow_items():
     items = items_valid(body().get("items"))
     if not items:
         return jsonify(error="Select at least one food"), 400
+    for it in items:
+        it["_section"] = "manual"
     flow()["items"] = items
+    flow()["scan_mode"] = "manual"
+    flow().pop("scan_id", None)
     flow().pop("skipped_items", None)
     save_flow()
     return jsonify(ok=True, next=url_for("flow_detected"))
@@ -2110,11 +2114,13 @@ def api_scan():
             message=translate("no_food_detected", lang),
         )
 
-    flow().update(items=res["items"], skipped_items=[], cands=None)
+    scan_id = secrets.token_hex(8)
+    flow().update(items=res["items"], skipped_items=[], cands=None, scan_mode="scan", scan_id=scan_id)
     save_flow()
     return jsonify(
         status="ok",
         is_food=True,
+        scan_id=scan_id,
         food_name=res["food_name"],
         confidence=res["confidence"],
         nutrition=res["nutrition"],
@@ -2215,6 +2221,12 @@ def flow_detected():
                 "variant": i.get("variant"),
                 "preparation": i.get("preparation"),
                 "serving_label": i.get("serving_label"),
+                "is_packaged": bool(i.get("is_packaged")),
+                "packet_net_weight_g": i.get("packet_net_weight_g"),
+                "portion_size": i.get("portion_size"),
+                "scale_basis": i.get("scale_basis"),
+                "estimate_basis": i.get("estimate_basis"),
+                "unit_type": i.get("unit_type", "g"),
                 "alternatives": i.get("alternatives") or [],
                 "count": i.get("count"),
                 "grams": i.get("grams"),
@@ -2240,7 +2252,7 @@ def flow_detected():
                 "needs_verify": bool(i.get("needs_verify")),
                 "needs_gram_confirm": bool(i.get("needs_gram_confirm")),
                 "db_candidates": i.get("db_candidates") or [],
-                "source_label": translate("approx_ai", lang),
+                "source_label": i.get("source_label") or translate("approx_ai", lang),
                 "img": url_for("static", filename="img/foods/default_dish.svg"),
             })
         else:
@@ -2274,7 +2286,10 @@ def flow_detected():
     )
     hero_photo = url_for("static", filename="img/foods/default_dish.svg") if hero_id == "default_dish" else food_img(hero_id)
     has_ai = any(f["source"] == "ai" for f in foods)
+    is_scan_flow = (flow().get("scan_mode") == "scan") or has_ai
+    active_scan_id = flow().get("scan_id") or ""
     return render_template("detected.html", foods=foods, skipped_items=skipped_items, has_ai=has_ai,
+                           is_scan_flow=is_scan_flow, scan_id=active_scan_id,
                            title=", ".join(f["name"] for f in foods) or "Meal Items", hero_photo=hero_photo)
 
 

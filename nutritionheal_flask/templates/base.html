@@ -12,7 +12,7 @@ try { if (localStorage.getItem('nh_theme') === 'dark') document.documentElement.
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='17') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-auth-check="{{ '1' if user and not user.is_guest else '0' }}" data-auth-api="{{ auth_api_url }}" data-local-date="{{ local_today }}" data-tz="{{ user_tz }}">
 {% block body %}{% endblock %}
