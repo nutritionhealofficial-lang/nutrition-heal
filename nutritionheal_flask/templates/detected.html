@@ -161,16 +161,23 @@ function renderCard(f, idx){
     ? `<span class="pill" style="background:#fee2e2;color:#991b1b;font-size:.72rem;padding:.14rem .5rem">⚠ ${esc(VERIFY_HINT)}</span>`
     : '';
   const hasCands = f.db_candidates && f.db_candidates.length > 0;
-  const candHtml = (isAi || f.uncertain || f.ambiguous)
-    ? (hasCands
-        ? `<div class="det-cands">
-            <span class="mut" style="font-size:.78rem">Did you mean?</span>
-            <div class="det-cand-list">
-              ${f.db_candidates.slice(0,3).map(c=>`<button type="button" class="pill-nav cand-pick det-cand-btn" data-idx="${idx}" data-fid="${escAttr(c.id)}">${esc(c.name)}${isMissing(c.kcal) ? '' : ` (${Math.round(c.kcal)} kcal)`}</button>`).join('')}
-            </div>
-          </div>`
-        : `<div class="det-no-match">No close database match</div>`)
-    : '';
+  const aiAlts = Array.isArray(f.alternatives) ? f.alternatives.filter(a => a && a.toLowerCase() !== String(f.name || '').toLowerCase()) : [];
+  let candHtml = '';
+  if (isAi && (f.uncertain || f.low_confidence || needsVerify) && aiAlts.length > 0) {
+    candHtml = `<div class="det-cands">
+      <span class="mut" style="font-size:.78rem">Likely alternatives:</span>
+      <div class="det-cand-list">
+        ${aiAlts.slice(0,3).map(a=>`<button type="button" class="pill-nav alt-pick det-cand-btn" data-idx="${idx}" data-alt="${escAttr(a)}">${esc(a)}</button>`).join('')}
+      </div>
+    </div>`;
+  } else if ((isAi || f.uncertain || f.ambiguous) && hasCands) {
+    candHtml = `<div class="det-cands">
+      <span class="mut" style="font-size:.78rem">Did you mean?</span>
+      <div class="det-cand-list">
+        ${f.db_candidates.slice(0,3).map(c=>`<button type="button" class="pill-nav cand-pick det-cand-btn" data-idx="${idx}" data-fid="${escAttr(c.id)}">${esc(c.name)}${isMissing(c.kcal) ? '' : ` (${Math.round(c.kcal)} kcal)`}</button>`).join('')}
+      </div>
+    </div>`;
+  }
   const q = Number(f.qty || 1);
   const qDisp = Number.isInteger(q) ? q : Number(q.toFixed(2));
   const nutGrid = NUT_META.map(([k, lbl, unit])=>{
@@ -268,6 +275,29 @@ function render(){
     const it = ITEMS[+inp.dataset.idx];
     recalcAiFromGrams(it, inp.value);
     render();
+  });
+  $$('.alt-pick').forEach(btn=>btn.onclick=async()=>{
+    const idx = +btn.dataset.idx;
+    const it = ITEMS[idx];
+    const altName = btn.dataset.alt;
+    if(!it || !altName) return;
+    btn.disabled = true;
+    try{
+      const res = await api('/api/scan/rematch', {
+        name: altName,
+        grams: it.grams || null,
+        count: it.count || null,
+        fetch_ai: true
+      });
+      if(res && res.item){
+        res.item._section = it._section || 'scanned';
+        ITEMS[idx] = res.item;
+        render();
+      }
+    }catch(err){
+      toast((err && err.message) || 'Could not update alternative dish.');
+      btn.disabled = false;
+    }
   });
   $$('.cand-pick').forEach(btn=>btn.onclick=async()=>{
     try{

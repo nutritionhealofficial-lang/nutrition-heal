@@ -83,9 +83,9 @@ class TestMultiFoodTypesAndAssets(unittest.TestCase):
                 self.assertIsNone(ent_pat.search(html), f"Found &# entity in {path} ({lang})")
 
         dash = self.client.get("/my-dashboard").get_data(as_text=True)
-        for ico in ("🌿", "🍊", "🥛", "🩸"):
-            self.assertIn(ico, dash)
-        self.assertIn("What's Pending?", dash)
+        self.assertIn("nh-progress-card", dash)
+        self.assertIn("/history", dash)
+        self.assertIn("/goals", dash)
 
         rv_css = self.client.get("/static/css/style.css")
         css = rv_css.get_data(as_text=True)
