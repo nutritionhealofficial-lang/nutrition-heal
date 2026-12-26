@@ -1,7 +1,11 @@
 {% macro logo(show_mark=True) -%}
-<a class="logo" href="/">
-  {% if show_mark %}<img src="{{ url_for('static', filename='img/logo-n.svg') }}" alt="" class="logo-mark">{% endif %}
+<a class="logo{{ ' logo-combined' if show_mark else '' }}" href="/">
+  {% if show_mark %}
+  <img src="{{ url_for('static', filename='img/logo-full-official.png', v='2') }}" alt="NutritionHeal" class="logo-full logo-light">
+  <img src="{{ url_for('static', filename='img/logo-full-official-dark.png', v='2') }}" alt="NutritionHeal" class="logo-full logo-dark">
+  {% else %}
   <span>Nutrition<b>Heal</b></span>
+  {% endif %}
 </a>
 {%- endmacro %}
 

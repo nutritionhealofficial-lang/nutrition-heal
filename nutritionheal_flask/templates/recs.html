@@ -6,12 +6,10 @@
 <div class="recs-shell">
   <aside class="recs-sidebar" aria-label="Primary Navigation">
     <div class="recs-side-logo">
-      <a class="logo" href="/">
-        <img src="{{ url_for('static', filename='img/logo-n.svg') }}" alt="" class="logo-mark">
-        <span style="color:#fff">Nutrition<b style="color:#9ef069">Heal</b></span>
-      </a>
+      {{ logo(show_mark=True) }}
     </div>
     <nav class="recs-nav">
+      <a href="/"><span>&larr;</span> Back to Home</a>
       <a href="/dashboard"><span>🏠</span> Dashboard</a>
       <a href="/my-dashboard"><span>📊</span> {{ t('my_dashboard') }}</a>
       <a href="/history"><span>📅</span> {{ t('nutrition_history') }}</a>
