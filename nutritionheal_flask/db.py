@@ -5,9 +5,21 @@ import sqlite3
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
     id INTEGER PRIMARY KEY, email TEXT UNIQUE, password_hash TEXT,
-    is_guest INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    is_guest INTEGER DEFAULT 0, session_version INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS otps(
     email TEXT PRIMARY KEY, code_hash TEXT, expires_at REAL, sent_at REAL, attempts INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS auth_otps(
+    email TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    code_hash TEXT,
+    expires_at REAL NOT NULL,
+    sent_at REAL NOT NULL,
+    attempts INTEGER DEFAULT 0,
+    verified_token_hash TEXT,
+    verified_session_id TEXT,
+    verified_expires_at REAL,
+    PRIMARY KEY(email, purpose));
 CREATE TABLE IF NOT EXISTS profiles(
     user_id INTEGER PRIMARY KEY, name TEXT, age INTEGER, gender TEXT, height REAL, weight REAL,
     target_weight REAL, goal TEXT, diet TEXT, activity TEXT, water TEXT,
@@ -59,6 +71,14 @@ def init(path):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     conn = connect(path)
     conn.executescript(SCHEMA)
+    existing_u = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if "session_version" not in existing_u:
+        conn.execute("ALTER TABLE users ADD COLUMN session_version INTEGER DEFAULT 1")
+    try:
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_nocase "
+                     "ON users(LOWER(TRIM(email))) WHERE email IS NOT NULL AND TRIM(email) != ''")
+    except sqlite3.IntegrityError:
+        pass
     existing = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)").fetchall()}
     for col, typ in _PROFILE_MIGRATIONS:
         if col not in existing:

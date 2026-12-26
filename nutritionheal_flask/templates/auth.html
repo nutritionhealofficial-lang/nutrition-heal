@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel with context %}
+{% from "_macros.html" import logo, langsel, themebtn, pw_eye_btn with context %}
 {% block title %}Sign in - NutritionHeal{% endblock %}
 {% block body_class %}bg-hills{% endblock %}
 {% block body %}
@@ -11,7 +11,10 @@
     <a href="/#about">{{ t('nav_about') }}</a>
     <a href="/#contact">{{ t('nav_contact') }}</a>
   </nav>
-  <div class="row">{{ langsel(short=True) }}</div>
+  <div class="row" style="gap:.45rem">
+    {{ langsel(short=True) }}
+    {{ themebtn(id='authThemeToggle') }}
+  </div>
 </div>
 
 <div class="auth">
@@ -33,14 +36,14 @@
       <div style="font-size:1.2rem">&#127811;</div>
     </div>
     <div id="authHeadReset" class="center hidden">
-      <h2 style="margin:0;font-size:1.6rem">Reset Password</h2>
-      <p class="mut" style="margin:.25rem 0 .35rem;font-size:.9rem">Enter your registered email to get a verification OTP.</p>
+      <h2 style="margin:0;font-size:1.6rem">{{ t('reset_pw_title') }}</h2>
+      <p class="mut" style="margin:.25rem 0 .35rem;font-size:.9rem">{{ t('reset_pw_sub') }}</p>
       <div style="font-size:1.2rem">&#127811;</div>
     </div>
 
     <div class="tabs" id="authTabs">
-      <button class="btn" id="tabLogin" onclick="show('login')">&rarr; {{ t('login') }}</button>
-      <button class="btn" id="tabSignup" onclick="show('signup')">&#128100;+ {{ t('signup') }}</button>
+      <button class="btn" id="tabLogin" type="button" onclick="show('login')">&rarr; {{ t('login') }}</button>
+      <button class="btn" id="tabSignup" type="button" onclick="show('signup')">&#128100;+ {{ t('signup') }}</button>
     </div>
 
     <form id="login" onsubmit="return false">
@@ -51,14 +54,14 @@
       <div class="field inp-wrap pw">
         <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
         <input id="lPass" type="password" placeholder="Enter your password" autocomplete="current-password">
-        <button type="button" class="eye" onclick="togglePw(this)" aria-label="Show password">&#128065;</button>
+        {{ pw_eye_btn() }}
       </div>
       <div class="row between" style="font-size:.88rem">
         <label style="display:inline-flex;align-items:center;gap:.4rem;font-weight:600"><input type="checkbox" id="lRem" checked style="accent-color:#188a1c"> Remember Me</label>
-        <a href="#" onclick="show('reset');return false" style="color:var(--g1);font-weight:700">Forgot Password?</a>
+        <a href="#" id="forgotPwLink" onclick="openResetFromLogin();return false" style="color:var(--g1);font-weight:700">{{ t('forgot_pw') }}</a>
       </div>
-      <div class="err" id="lErr"></div>
-      <button class="btn btn-p btn-block" id="lGo">{{ t('continue') }} &rarr;</button>
+      <div class="err" id="lErr" role="status"></div>
+      <button class="btn btn-p btn-block" id="lGo" type="button">{{ t('continue') }} &rarr;</button>
       <button class="btn btn-block mt" type="button" onclick="guest(this)">&#9193; {{ t('skip_login') }}</button>
     </form>
 
@@ -70,22 +73,27 @@
       <div class="field inp-wrap otp-row">
         <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
         <input id="sOtp" inputmode="numeric" maxlength="6" placeholder="Verify Email (OTP)">
-        <button class="otp-btn" id="sSend" type="button">Send OTP</button>
+        <button class="otp-btn" id="sSend" type="button">{{ t('send_otp') }}</button>
       </div>
-      <div class="hint" id="sMsg" style="min-height:1.1rem"></div>
+      <div id="sDupErr" class="dup-email-err hidden" role="alert">
+        <div>{{ t('email_already_reg_line1') }}</div>
+        <div>{{ t('email_already_reg_prefix') }} <a href="#" id="sDupLoginLink" class="dup-login-link">{{ t('email_already_reg_link') }}</a>.</div>
+      </div>
+      <button type="button" class="verify-otp-btn hidden" id="sVerifyBtn">{{ t('verify_email') }}</button>
+      <div class="hint" id="sMsg" style="min-height:1.1rem;margin-top:.3rem"></div>
       <div class="field inp-wrap pw mt">
         <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
         <input id="sPass" type="password" placeholder="Create a password (8+ chars, letter & number)" autocomplete="new-password">
-        <button type="button" class="eye" onclick="togglePw(this)" aria-label="Show password">&#128065;</button>
+        {{ pw_eye_btn() }}
       </div>
       <div class="field inp-wrap pw">
         <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
         <input id="sPass2" type="password" placeholder="Re-enter your password" autocomplete="new-password">
-        <button type="button" class="eye" onclick="togglePw(this)" aria-label="Show password">&#128065;</button>
+        {{ pw_eye_btn() }}
       </div>
       <label style="display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.88rem"><input type="checkbox" id="sRem" checked style="accent-color:#188a1c"> Remember Me</label>
-      <div class="err" id="sErr"></div>
-      <button class="btn btn-p btn-block" id="sGo">Create Account &rarr;</button>
+      <div class="err" id="sErr" role="status"></div>
+      <button class="btn btn-p btn-block" id="sGo" type="button">Create Account &rarr;</button>
       <button class="btn btn-block mt" type="button" onclick="guest(this)">&#9193; Skip Sign Up for Now</button>
     </form>
 
@@ -93,26 +101,30 @@
       <div class="field inp-wrap otp-row">
         <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
         <input id="rEmail" type="email" placeholder="Enter your email address" autocomplete="email">
-        <button class="otp-btn" id="rSend" type="button">Send OTP</button>
+        <button class="otp-btn" id="rSend" type="button">{{ t('send_otp') }}</button>
       </div>
       <div class="hint" id="rMsg" style="min-height:1.1rem"></div>
       <div class="field inp-wrap mt">
         <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
         <input id="rOtp" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP">
       </div>
-      <div class="field inp-wrap pw">
-        <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-        <input id="rPass" type="password" placeholder="New password (8+ chars, letter & number)" autocomplete="new-password">
-        <button type="button" class="eye" onclick="togglePw(this)" aria-label="Show password">&#128065;</button>
+      <button type="button" class="verify-otp-btn hidden" id="rVerifyBtn">{{ t('verify_email') }}</button>
+      <div class="hint" id="rVerifyMsg" style="min-height:1.05rem;margin-top:.25rem"></div>
+      <div id="rPwWrap" class="hidden mt">
+        <div class="field inp-wrap pw">
+          <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <input id="rPass" type="password" placeholder="{{ t('new_pw_ph') }}" autocomplete="new-password">
+          {{ pw_eye_btn() }}
+        </div>
+        <div class="field inp-wrap pw">
+          <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <input id="rPass2" type="password" placeholder="{{ t('confirm_new_pw_ph') }}" autocomplete="new-password">
+          {{ pw_eye_btn() }}
+        </div>
+        <button class="btn btn-p btn-block" id="rGo" type="button">{{ t('reset_pw_btn') }} &rarr;</button>
       </div>
-      <div class="field inp-wrap pw">
-        <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-        <input id="rPass2" type="password" placeholder="Confirm new password" autocomplete="new-password">
-        <button type="button" class="eye" onclick="togglePw(this)" aria-label="Show password">&#128065;</button>
-      </div>
-      <div class="err" id="rErr"></div>
-      <button class="btn btn-p btn-block" id="rGo">Update Password &rarr;</button>
-      <a href="#" class="center mut" style="display:block;margin-top:.8rem;font-weight:600" onclick="show('login');return false">&larr; Back to login</a>
+      <div class="err" id="rErr" role="status"></div>
+      <a href="#" class="center mut" style="display:block;margin-top:.8rem;font-weight:600" onclick="show('login');return false">&larr; {{ t('back_to_login') }}</a>
     </form>
 
     <p class="center mut mt" style="font-size:.86rem;margin-bottom:0">&#127807; Small Steps, Big Health Benefits</p>
@@ -121,10 +133,39 @@
 {% endblock %}
 {% block scripts %}
 <script>
+const VERIFY_EMAIL_LBL = {{ t('verify_email')|tojson }};
+const VERIFIED_LBL = {{ t('verified_ok')|tojson }};
+const SEND_OTP_LBL = {{ t('send_otp')|tojson }};
+const RESET_SUCCESS_LBL = {{ t('reset_pw_success')|tojson }};
+
+let signupVerifyToken = '';
+let resetVerifyToken = '';
+
 function setStatus(el, msg, isErr){
   el.textContent = msg || '';
   el.style.color = isErr ? 'var(--err, #e5484d)' : 'var(--g1, #188a1c)';
 }
+
+function resetSignupVerifyState(hideBtn){
+  signupVerifyToken = '';
+  const vb = $('#sVerifyBtn');
+  vb.classList.remove('verified');
+  vb.disabled = false;
+  vb.textContent = VERIFY_EMAIL_LBL;
+  if (hideBtn) vb.classList.add('hidden');
+}
+
+function resetRecoveryVerifyState(hideBtn){
+  resetVerifyToken = '';
+  const vb = $('#rVerifyBtn');
+  vb.classList.remove('verified');
+  vb.disabled = false;
+  vb.textContent = VERIFY_EMAIL_LBL;
+  if (hideBtn) vb.classList.add('hidden');
+  $('#rPwWrap').classList.add('hidden');
+  setStatus($('#rVerifyMsg'), '', false);
+}
+
 function show(m){
   for (const f of ['login','signup','reset']) $('#'+f).classList.toggle('hidden', f!==m);
   $('#authTabs').classList.toggle('hidden', m==='reset');
@@ -134,30 +175,101 @@ function show(m){
   $('#authHeadSignup').classList.toggle('hidden', m!=='signup');
   $('#authHeadReset').classList.toggle('hidden', m!=='reset');
 }
+
+function openResetFromLogin(){
+  const em = ($('#lEmail').value || '').trim();
+  if (em) $('#rEmail').value = em;
+  $('#rErr').textContent = '';
+  setStatus($('#rMsg'), '', false);
+  resetRecoveryVerifyState(true);
+  show('reset');
+}
+
 show({{ mode|tojson }}==='signup' ? 'signup' : 'login');
 
+$('#sEmail').addEventListener('input', ()=>{
+  $('#sDupErr').classList.add('hidden');
+  setStatus($('#sMsg'), '', false);
+  $('#sErr').textContent = '';
+  resetSignupVerifyState(true);
+});
+
+$('#sDupLoginLink').addEventListener('click', (e)=>{
+  e.preventDefault();
+  const em = ($('#sEmail').value || '').trim();
+  if (em) $('#lEmail').value = em;
+  $('#sDupErr').classList.add('hidden');
+  $('#lErr').textContent = '';
+  show('login');
+  $('#lPass').focus();
+});
+
+$('#rEmail').addEventListener('input', ()=>{
+  setStatus($('#rMsg'), '', false);
+  $('#rErr').textContent = '';
+  resetRecoveryVerifyState(true);
+});
+
 $('#sSend').onclick = async ()=>{
-  const btn = $('#sSend'), msgEl = $('#sMsg'), errEl = $('#sErr');
-  errEl.textContent = ''; setStatus(msgEl, '', false);
+  const btn = $('#sSend'), msgEl = $('#sMsg'), errEl = $('#sErr'), dupEl = $('#sDupErr');
+  errEl.textContent = '';
+  dupEl.classList.add('hidden');
+  setStatus(msgEl, '', false);
+  resetSignupVerifyState(true);
   btn.disabled = true; btn.textContent = 'Sending...';
   try{
     const r = await authApi('/send-otp', {email: $('#sEmail').value.trim()});
     const note = (r.message || 'OTP sent.') + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
     setStatus(msgEl, note, false);
-    startOtpCountdown(btn, 60, 'Send OTP');
+    $('#sVerifyBtn').classList.remove('hidden');
+    startOtpCountdown(btn, 60, SEND_OTP_LBL);
   }catch(e){
+    if (e.status === 409 || (e.data && e.data.already_registered)) {
+      dupEl.classList.remove('hidden');
+    } else {
+      setStatus(msgEl, e.message, true);
+    }
+    btn.disabled = false; btn.textContent = SEND_OTP_LBL;
+  }
+};
+
+$('#sVerifyBtn').onclick = async ()=>{
+  const vb = $('#sVerifyBtn'), msgEl = $('#sMsg'), errEl = $('#sErr');
+  if (signupVerifyToken) return;
+  errEl.textContent = '';
+  vb.disabled = true;
+  vb.textContent = 'Verifying...';
+  try{
+    const r = await authApi('/verify-otp', {
+      email: $('#sEmail').value.trim(),
+      otp: $('#sOtp').value.trim(),
+      purpose: 'register'
+    });
+    signupVerifyToken = r.verification_token || '';
+    vb.classList.add('verified');
+    vb.textContent = '\u2713 ' + VERIFIED_LBL;
+    vb.disabled = true;
+    setStatus(msgEl, '', false);
+  }catch(e){
+    signupVerifyToken = '';
+    vb.disabled = false;
+    vb.textContent = VERIFY_EMAIL_LBL;
     setStatus(msgEl, e.message, true);
-    btn.disabled = false; btn.textContent = 'Send OTP';
   }
 };
 
 $('#sGo').onclick = ()=>busy($('#sGo'), async()=>{
   const errEl = $('#sErr'); errEl.textContent = '';
+  if (!signupVerifyToken) {
+    setStatus(errEl, 'Please verify your email with the OTP first.', true);
+    return;
+  }
   try{
     const rem = $('#sRem').checked;
     const r = await authApi('/signup', {
       email: $('#sEmail').value.trim(),
       otp: $('#sOtp').value.trim(),
+      verificationToken: signupVerifyToken,
       password: $('#sPass').value,
       confirmPassword: $('#sPass2').value,
       rememberMe: rem
@@ -168,7 +280,11 @@ $('#sGo').onclick = ()=>busy($('#sGo'), async()=>{
     }
     location = '/onboarding';
   }catch(e){
-    setStatus(errEl, e.message, true);
+    if (e.status === 409 || (e.data && e.data.already_registered)) {
+      $('#sDupErr').classList.remove('hidden');
+    } else {
+      setStatus(errEl, e.message, true);
+    }
   }
 }, 'Creating account...');
 
@@ -195,34 +311,76 @@ $('#lGo').onclick = ()=>busy($('#lGo'), async()=>{
 $('#rSend').onclick = async ()=>{
   const btn = $('#rSend'), msgEl = $('#rMsg'), errEl = $('#rErr');
   errEl.textContent = ''; setStatus(msgEl, '', false);
+  resetRecoveryVerifyState(true);
   btn.disabled = true; btn.textContent = 'Sending...';
   try{
     const r = await authApi('/forgot-password', {email: $('#rEmail').value.trim()});
-    const note = (r.message || 'OTP sent if registered.') + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
+    const note = (r.message || 'If this email is registered, an OTP has been sent to it.') + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
     setStatus(msgEl, note, false);
-    startOtpCountdown(btn, 60, 'Send OTP');
+    $('#rVerifyBtn').classList.remove('hidden');
+    startOtpCountdown(btn, 60, SEND_OTP_LBL);
   }catch(e){
     setStatus(msgEl, e.message, true);
-    btn.disabled = false; btn.textContent = 'Send OTP';
+    btn.disabled = false; btn.textContent = SEND_OTP_LBL;
+  }
+};
+
+$('#rVerifyBtn').onclick = async ()=>{
+  const vb = $('#rVerifyBtn'), vMsg = $('#rVerifyMsg'), errEl = $('#rErr');
+  if (resetVerifyToken) return;
+  errEl.textContent = '';
+  setStatus(vMsg, '', false);
+  vb.disabled = true;
+  vb.textContent = 'Verifying...';
+  try{
+    const r = await authApi('/verify-otp', {
+      email: $('#rEmail').value.trim(),
+      otp: $('#rOtp').value.trim(),
+      purpose: 'reset'
+    });
+    resetVerifyToken = r.verification_token || '';
+    vb.classList.add('verified');
+    vb.textContent = '\u2713 ' + VERIFIED_LBL;
+    vb.disabled = true;
+    $('#rPwWrap').classList.remove('hidden');
+    $('#rPass').focus();
+  }catch(e){
+    resetVerifyToken = '';
+    vb.disabled = false;
+    vb.textContent = VERIFY_EMAIL_LBL;
+    setStatus(vMsg, e.message, true);
   }
 };
 
 $('#rGo').onclick = ()=>busy($('#rGo'), async()=>{
   const errEl = $('#rErr'); errEl.textContent = '';
+  if (!resetVerifyToken) {
+    setStatus(errEl, 'Please verify your email with the OTP first.', true);
+    return;
+  }
   try{
+    const em = $('#rEmail').value.trim();
     const r = await authApi('/reset-password', {
-      email: $('#rEmail').value.trim(),
+      email: em,
       otp: $('#rOtp').value.trim(),
+      verificationToken: resetVerifyToken,
       newPassword: $('#rPass').value,
       confirmPassword: $('#rPass2').value
     });
+    $('#rPass').value = '';
+    $('#rPass2').value = '';
+    $('#rOtp').value = '';
+    resetRecoveryVerifyState(true);
+    if (em) $('#lEmail').value = em;
+    $('#lPass').value = '';
     show('login');
-    setStatus($('#lErr'), r.message || 'Password reset successful.', false);
-    toast(r.message || 'Password reset successful.');
+    const okMsg = r.message || RESET_SUCCESS_LBL;
+    setStatus($('#lErr'), okMsg, false);
+    toast(okMsg);
   }catch(e){
     setStatus(errEl, e.message, true);
   }
-}, 'Updating...');
+}, 'Resetting...');
 
 async function guest(btn){
   await busy(btn, async()=>{

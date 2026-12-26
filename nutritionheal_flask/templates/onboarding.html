@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel with context %}
+{% from "_macros.html" import logo, langsel, themebtn, profile_menu with context %}
 {% block title %}Let's get to know you - NutritionHeal{% endblock %}
 {% block body_class %}bg-hills{% endblock %}
 {% block body %}
@@ -7,7 +7,7 @@
   <div class="wizard-top">
     <span class="spacer"></span>
     {{ logo(show_mark=False) }}
-    {{ langsel(short=True) }}
+    <div class="row" style="gap:.45rem">{{ langsel(short=True) }}{{ themebtn(id='onbThemeToggle') }}{{ profile_menu() }}</div>
   </div>
 
   <div class="wizard">
