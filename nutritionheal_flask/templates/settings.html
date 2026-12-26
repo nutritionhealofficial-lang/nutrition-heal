@@ -5,13 +5,38 @@
 <h1>{{ t('settings') }} &amp; Profile</h1>
 <div class="card" style="max-width:680px">
   <div class="pill" style="margin-bottom:.8rem">You can update these details anytime</div>
-  <div class="row wrapf nh-soft-box" style="gap:.8rem;margin-bottom:.9rem">
-    <div class="grow">
-      <small class="mut">Personalized Daily Target</small>
-      <div style="font-size:1.3rem;font-weight:800;color:var(--g1)" id="liveTarget">{{ t_info.kcal|int }} kcal &bull; {{ t_info.water }} L water</div>
+  {% set _kcal = (t_info.kcal|float(0))|round(0)|int %}
+  {% set _water_raw = ('%.2f'|format(t_info.water|float(0))).rstrip('0').rstrip('.') %}
+  {% set _pro = (t_info.protein|float(0))|round(0)|int %}
+  {% set _carb = (t_info.carbs|float(0))|round(0)|int %}
+  {% set _fat = (t_info.fats|float(0))|round(0)|int %}
+  <section class="nh-soft-box nh-target-card" aria-label="Personalized Daily Target">
+    <div class="nh-target-head">Personalized Daily Target</div>
+    <div class="nh-target-primary" id="liveTarget">
+      <div class="nh-target-metric">
+        <span class="nh-target-lbl">{{ t('calories') }}</span>
+        <strong class="nh-target-val" id="liveKcal">{{ '{:,}'.format(_kcal) }} kcal</strong>
+      </div>
+      <div class="nh-target-metric">
+        <span class="nh-target-lbl">{{ t('water_intake') }}</span>
+        <strong class="nh-target-val" id="liveWater">{{ _water_raw }} L</strong>
+      </div>
     </div>
-    <small class="mut" id="liveMacros">Protein {{ t_info.protein|int }}g &bull; Carbs {{ t_info.carbs|int }}g &bull; Fats {{ t_info.fats|int }}g</small>
-  </div>
+    <div class="nh-target-macros" id="liveMacros">
+      <div class="nh-target-macro">
+        <span class="nh-target-mlbl">{{ t('protein') }}</span>
+        <b class="nh-target-mval" id="livePro">{{ _pro }} g</b>
+      </div>
+      <div class="nh-target-macro">
+        <span class="nh-target-mlbl">{{ t('carbs') }}</span>
+        <b class="nh-target-mval" id="liveCarbs">{{ _carb }} g</b>
+      </div>
+      <div class="nh-target-macro">
+        <span class="nh-target-mlbl">{{ t('fats') }}</span>
+        <b class="nh-target-mval" id="liveFats">{{ _fat }} g</b>
+      </div>
+    </div>
+  </section>
 
   <div class="field"><label>Full Name or Preferred Name</label><input id="name" value="{{ p.name or '' }}" maxlength="60"></div>
 
@@ -166,8 +191,16 @@ $('#save').onclick = ()=>busy($('#save'), async()=>{
     const r = await api('/api/profile', d, 'PUT');
     if (r.summary && r.summary.targets) {
       const tg = r.summary.targets;
-      $('#liveTarget').innerHTML = `${Math.round(tg.kcal)} kcal &bull; ${tg.water} L water`;
-      $('#liveMacros').innerHTML = `Protein ${Math.round(tg.protein)}g &bull; Carbs ${Math.round(tg.carbs)}g &bull; Fats ${Math.round(tg.fats)}g`;
+      const kcalNum = Number.isFinite(Number(tg.kcal)) ? Math.round(Number(tg.kcal)) : 0;
+      const waterNum = Number.isFinite(Number(tg.water)) ? Number(Number(tg.water).toFixed(2)) : 0;
+      const proNum = Number.isFinite(Number(tg.protein)) ? Math.round(Number(tg.protein)) : 0;
+      const carbNum = Number.isFinite(Number(tg.carbs)) ? Math.round(Number(tg.carbs)) : 0;
+      const fatNum = Number.isFinite(Number(tg.fats)) ? Math.round(Number(tg.fats)) : 0;
+      $('#liveKcal').textContent = `${kcalNum.toLocaleString('en-US')} kcal`;
+      $('#liveWater').textContent = `${waterNum} L`;
+      $('#livePro').textContent = `${proNum} g`;
+      $('#liveCarbs').textContent = `${carbNum} g`;
+      $('#liveFats').textContent = `${fatNum} g`;
     }
     if (d.name && typeof updateHeaderProfile === 'function') {
       updateHeaderProfile(d.name);

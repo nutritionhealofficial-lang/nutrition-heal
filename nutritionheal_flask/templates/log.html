@@ -12,7 +12,9 @@
 
   <div class="log-split mt">
     <div class="drop">
-      <div class="em">🖼</div>
+      <div class="drop-cam-ico" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </div>
       <h3 style="margin-top:.5rem" data-i18n="upload_photo">{{ t('upload_photo') }}</h3>
       <p class="mut" style="font-size:.88rem" data-i18n="upload_sub">{{ t('upload_sub') }}</p>
       <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
@@ -282,35 +284,63 @@ $('#choosePhotoBtn').onclick = ()=>{
   inp.value = '';
   inp.click();
 };
+let scanReqSeq = 0;
+function clearStaleScanPhoto(){
+  try{
+    sessionStorage.removeItem('scanImg');
+    sessionStorage.removeItem('scanImgId');
+  }catch(_){}
+}
+function readBlobAsDataUrl(blob){
+  return new Promise(resolve=>{
+    const rd = new FileReader();
+    rd.onload = ()=>resolve(String(rd.result || ''));
+    rd.onerror = ()=>resolve('');
+    rd.readAsDataURL(blob);
+  });
+}
 async function handleScanFile(file, inputEl){
   if(!file || isScanning) return;
+  const reqId = ++scanReqSeq;
   isScanning = true;
+  clearStaleScanPhoto();
   $('#choosePhotoBtn').disabled = true;
   $('#camLink').disabled = true;
   showScanNotice('Analyzing your meal...', false);
   try{
     const shrunk = await shrinkImageForScan(file, 1024, 0.82);
+    const pendingDataUrl = await readBlobAsDataUrl(shrunk);
+    if(reqId !== scanReqSeq) return;
     const fd = new FormData();
     fd.append('image', shrunk, shrunk.name || file.name || 'meal.jpg');
-    const rd = new FileReader();
-    rd.onload = ()=>{ try{ sessionStorage.setItem('scanImg', rd.result); }catch(_){} };
-    rd.readAsDataURL(shrunk);
     const r = await api('/api/scan', fd);
+    if(reqId !== scanReqSeq) return;
     if(r.status === 'retry' || r.status === 'error' || r.status === 'no_food'){
+      clearStaleScanPhoto();
       const msg = r.message || tr('scan_limit_err');
       showScanNotice(msg, true);
       toast(msg);
     }else{
+      if(pendingDataUrl){
+        try{
+          sessionStorage.setItem('scanImg', pendingDataUrl);
+          sessionStorage.setItem('scanImgId', r.scan_id || '');
+        }catch(_){}
+      }
       location = r.next;
     }
   }catch(err){
+    if(reqId !== scanReqSeq) return;
+    clearStaleScanPhoto();
     const msg = (err && err.message) ? err.message : ((err && err.status === 429) ? tr('scan_limit_err') : 'Scan failed. Please try again.');
     showScanNotice(msg, true);
     toast(msg);
   }finally{
-    isScanning = false;
-    $('#choosePhotoBtn').disabled = false;
-    $('#camLink').disabled = false;
+    if(reqId === scanReqSeq){
+      isScanning = false;
+      $('#choosePhotoBtn').disabled = false;
+      $('#camLink').disabled = false;
+    }
     if(inputEl) inputEl.value = '';
   }
 }
@@ -330,6 +360,8 @@ $('#q').oninput = ()=>{ curLimit = 10; clearTimeout(searchTimer); searchTimer = 
 $('#q').onkeydown = e=>{ if(e.key==='Enter'){ clearTimeout(searchTimer); curLimit = 10; load(); } };
 $('#cont').onclick = ()=>busy($('#cont'), async()=>{
   if(!chosen.size){ toast(tr('select_one_err')); return; }
+  scanReqSeq++;
+  clearStaleScanPhoto();
   const r = await api('/api/flow/items', {items:[...chosen.values()].map(f=>({id:f.id, qty:1}))});
   location = r.next;
 });

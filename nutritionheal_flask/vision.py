@@ -69,10 +69,20 @@ def parse_serving_grams(unit_str: str | None) -> float | None:
         return None
 
 
-def _resolve_total_grams(grams: float | None, count: int | None, typical_serving_g: float | None) -> tuple[float | None, bool]:
-    """Resolve total edible grams/ml. NEVER multiplies total grams by count again!"""
+def _resolve_total_grams(
+    grams: float | None,
+    count: int | None,
+    typical_serving_g: float | None,
+    packet_net_weight_g: float | None = None,
+) -> tuple[float | None, bool]:
+    """Resolve consumed edible grams/ml. Distinguishes packet net weight from consumed weight; NEVER double-scales!"""
     if grams is not None and grams > 0:
         return round(float(grams), 1), False
+    if packet_net_weight_g is not None and packet_net_weight_g > 0:
+        # Single-serve packs (<= 150g/ml) default to full pack; larger multi-serve packs default to typical serving if known
+        if packet_net_weight_g <= 150.0 or not (typical_serving_g and typical_serving_g > 0):
+            return round(float(packet_net_weight_g), 1), False
+        return round(float(typical_serving_g), 1), False
     if typical_serving_g is not None and typical_serving_g > 0 and count is not None and count > 0:
         return round(float(typical_serving_g) * int(count), 1), False
     if typical_serving_g is not None and typical_serving_g > 0:
@@ -108,30 +118,49 @@ def _format_portion(raw_item: dict, total_grams: float | None) -> str:
     return " · ".join(parts) if parts else "1 serving (est.)"
 
 
+_ESTIMATE_BASIS_LABELS = {
+    "label_read": "Read from pack (approx.)",
+    "product_specific": "AI product estimate",
+    "category_based": "AI category estimate",
+}
+
+
 def _ai_item_payload(raw_item: dict) -> dict:
-    """Normalize a single AI-recognised dish into the independent scan item schema."""
+    """Normalize a single AI-recognised dish or branded packaged item into the independent scan schema."""
     per_100g_ext = raw_item.get("per_100g") or {}
     per_100g_int = {int_k: per_100g_ext.get(ext_k) for ext_k, int_k in _NUT_MAP}
+    packet_net = raw_item.get("packet_net_weight_g")
     total_grams, needs_confirm = _resolve_total_grams(
-        raw_item.get("grams"), raw_item.get("count"), raw_item.get("typical_serving_g")
+        raw_item.get("grams"),
+        raw_item.get("count"),
+        raw_item.get("typical_serving_g"),
+        packet_net_weight_g=packet_net,
     )
     scaled = _scale_per_100g(per_100g_ext, total_grams)
     conf = float(raw_item.get("confidence", 0.5))
     is_uncertain = bool(raw_item.get("uncertain")) or (conf < 0.65)
     slug = re.sub(r"[^a-z0-9]+", "_", raw_item["name"].lower()).strip("_") or "item"
     portion = _format_portion(raw_item, total_grams)
+    est_basis = raw_item.get("estimate_basis")
+    src_label = _ESTIMATE_BASIS_LABELS.get(est_basis, "Estimated by AI")
 
     return {
         "source": "ai",
-        "source_label": "Estimated by AI",
+        "source_label": src_label,
         "id": f"ai_{slug[:48]}",
         "name": raw_item["name"],
         "detected_name": raw_item["name"],
         "alternatives": list(raw_item.get("alternatives") or [])[:4],
+        "is_packaged": bool(raw_item.get("is_packaged")),
         "brand": raw_item.get("brand"),
         "variant": raw_item.get("variant"),
         "preparation": raw_item.get("preparation"),
         "serving_label": raw_item.get("serving_label"),
+        "portion_size": raw_item.get("portion_size"),
+        "scale_basis": raw_item.get("scale_basis"),
+        "estimate_basis": est_basis,
+        "packet_net_weight_g": packet_net,
+        "density_g_per_ml": raw_item.get("density_g_per_ml"),
         "unit_type": raw_item.get("unit_type", "g"),
         "count": raw_item.get("count"),
         "grams": total_grams,
