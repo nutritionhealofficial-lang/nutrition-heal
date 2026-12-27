@@ -1,5 +1,5 @@
 {% extends "app_shell.html" %}
-{% from "_macros.html" import food_tag_list with context %}
+{% from "_macros.html" import food_tag_list, guest_save_btn with context %}
 {% block title %}{{ t('meal_nutrition_analysis') }} - NutritionHeal{% endblock %}
 {% block header_left %}
 <a class="iconbtn" href="/analysis/log" aria-label="Back">&larr;</a>
@@ -138,6 +138,7 @@
     {% else %}
     <a class="btn btn-p nh-act-pri" href="/analysis/gap?meal_time={{ ov.meal_time }}&day={{ ov.day }}">✦ {{ ov.fill_gap_label }} &rarr;</a>
     {% endif %}
+    {{ guest_save_btn() }}
   </div>
   <div class="nh-dash-return">
     <a class="btn btn-soft nh-go-dash-btn" id="goToDashboardBtn" href="/dashboard">

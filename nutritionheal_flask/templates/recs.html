@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel, themebtn, profile_menu with context %}
+{% from "_macros.html" import logo, langsel, themebtn, profile_menu, guest_save_btn with context %}
 {% block title %}Recommended Meals for You - NutritionHeal{% endblock %}
 {% block body_class %}recs-page-body{% endblock %}
 {% block body %}
@@ -43,7 +43,10 @@
       <section class="recs-rem-card" aria-label="Your Remaining Nutrition">
         <div class="recs-rem-head">
           <div class="recs-rem-title">🎯 {{ ('Pending for ' ~ meal_label) if meal_label else 'Your Remaining Nutrition' }}</div>
-          <div class="recs-prio-badge" id="prioBadge">🎯 Priority: <span id="primLbl">{{ nd.LABEL[primary_gap] if primary_gap != 'carbs' else 'Carbs' }}</span></div>
+          <div class="row wrapf" style="gap:.45rem">
+            <div class="recs-prio-badge" id="prioBadge">🎯 Priority: <span id="primLbl">{{ nd.LABEL[primary_gap] if primary_gap != 'carbs' else 'Carbs' }}</span></div>
+            {{ guest_save_btn() }}
+          </div>
         </div>
         <div class="recs-tiles" id="remTiles">
           {% set t_meta = [

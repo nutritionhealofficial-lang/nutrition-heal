@@ -119,10 +119,141 @@ def _user_initials(name, email, is_guest):
     return em[0].upper() if em else "U"
 
 
+GUEST_TTL_SECONDS = 24 * 3600  # Strict 24-hour maximum TTL for temporary guest sessions
+
+
+def _purge_expired_guests():
+    """Remove expired temporary guest sessions automatically (never relying on browser-close events)."""
+    try:
+        conn().execute("DELETE FROM guest_sessions WHERE expires_at <= ?", (time.time(),))
+        conn().commit()
+    except Exception:
+        pass
+
+
+def _guest_default_blob():
+    return {
+        "profile": {
+            "name": "", "age": None, "gender": None, "height": None, "weight": None,
+            "target_weight": None, "goal": None, "diet": ["Vegetarian"], "activity": None,
+            "water": None, "allergies": "", "notes": "", "targets_json": None,
+            "meal_routine": None, "tz": DEFAULT_TZ, "onboarded": 0,
+        },
+        "meals": [],
+        "day_plans": {},
+        "next_meal_id": 1,
+    }
+
+
+def _guest_create():
+    _purge_expired_guests()
+    sid = secrets.token_hex(16)
+    now = time.time()
+    exp = now + GUEST_TTL_SECONDS
+    run(
+        "INSERT INTO guest_sessions(sid, data_json, created_at, expires_at) VALUES(?,?,?,?)",
+        (sid, json.dumps(_guest_default_blob()), now, exp),
+    )
+    return sid, exp
+
+
+def _guest_load(sid):
+    if not sid:
+        return None
+    _purge_expired_guests()
+    row = q1("SELECT data_json, created_at, expires_at FROM guest_sessions WHERE sid=?", (sid,))
+    if not row or float(row["expires_at"]) <= time.time():
+        if row:
+            run("DELETE FROM guest_sessions WHERE sid=?", (sid,))
+        return None
+    try:
+        blob = json.loads(row["data_json"])
+        if not isinstance(blob, dict):
+            return None
+        blob.setdefault("profile", _guest_default_blob()["profile"])
+        blob.setdefault("meals", [])
+        blob.setdefault("day_plans", {})
+        blob.setdefault("next_meal_id", 1)
+        blob["_created_at"] = float(row["created_at"])
+        blob["_expires_at"] = float(row["expires_at"])
+        return blob
+    except Exception:
+        return None
+
+
+def _guest_save(sid, blob):
+    if not sid or not isinstance(blob, dict):
+        return
+    clean = {k: v for k, v in blob.items() if not str(k).startswith("_")}
+    run("UPDATE guest_sessions SET data_json=? WHERE sid=?", (json.dumps(clean), sid))
+
+
+def _guest_delete(sid):
+    if sid:
+        run("DELETE FROM guest_sessions WHERE sid=?", (sid,))
+
+
+def _is_ephemeral_guest(u):
+    return bool(isinstance(u, dict) and u.get("is_guest") and u.get("guest_sid"))
+
+
+def _safe_return_path(raw_path, default="/dashboard"):
+    """Validate internal return path strictly to prevent open/external redirects."""
+    if not raw_path or not isinstance(raw_path, str):
+        return default
+    p = raw_path.strip()
+    if not p.startswith("/") or p.startswith("//") or "\\" in p or "\r" in p or "\n" in p:
+        return default
+    if "://" in p or p.startswith("/auth") or p.startswith("/logout") or p.startswith("/login") or p.startswith("/signup"):
+        return default
+    return p[:300]
+
+
 def me():
     if "user" not in g:
         g.user = None
-        if session.get("uid"):
+        gsid = session.get("guest_sid")
+        if gsid:
+            blob = _guest_load(gsid)
+            if blob:
+                p = dict(blob.get("profile") or {})
+                d_user = {
+                    "id": 0,
+                    "guest_sid": gsid,
+                    "guest_expires_at": blob.get("_expires_at"),
+                    "email": None,
+                    "is_guest": 1,
+                    "session_version": 1,
+                    "name": p.get("name") or "",
+                    "age": p.get("age"),
+                    "gender": p.get("gender"),
+                    "height": p.get("height"),
+                    "weight": p.get("weight"),
+                    "target_weight": p.get("target_weight"),
+                    "goal": p.get("goal"),
+                    "diet": nd.parse_diets(p.get("diet")) or ["Vegetarian"],
+                    "activity": p.get("activity"),
+                    "water": p.get("water"),
+                    "allergies": p.get("allergies") or "",
+                    "notes": p.get("notes") or "",
+                    "targets_json": p.get("targets_json"),
+                    "meal_routine": p.get("meal_routine"),
+                    "tz": p.get("tz") or session.get("tz") or DEFAULT_TZ,
+                    "onboarded": int(bool(p.get("onboarded"))),
+                }
+                d_user["diet_label"] = ", ".join(d_user["diet"])
+                d_user["initials"] = "G"
+                saved_rt = mc.parse_routine(d_user.get("meal_routine"))
+                d_user["saved_routine"] = saved_rt
+                d_user["has_meal_routine"] = bool(saved_rt)
+                d_user["meal_routine"] = saved_rt or list(mc.DEFAULT_ROUTINE)
+                d_user["needs_routine_setup"] = bool(d_user.get("onboarded")) and not saved_rt
+                g.user = d_user
+            else:
+                session.pop("guest_sid", None)
+                session.pop("guest_exp", None)
+                g.user = None
+        elif session.get("uid"):
             r = q1("SELECT u.id, u.email, u.is_guest, COALESCE(u.session_version, 1) AS session_version, "
                    "p.name, p.age, p.gender, p.height, p.weight, "
                    "p.target_weight, p.goal, p.diet, p.activity, p.water, p.allergies, p.notes, "
@@ -444,8 +575,20 @@ def items_valid(items):
     return out
 
 
-def consumed(uid, day=None, meal_time=None):
+def consumed(uid, day=None, meal_time=None, u=None):
     day_str = day or today()
+    cur_u = u or (me() if has_request_context() else None)
+    if _is_ephemeral_guest(cur_u) and (uid == 0 or uid is None):
+        blob = _guest_load(cur_u["guest_sid"]) or _guest_default_blob()
+        tot = {k: 0.0 for k in nd.NUT}
+        for m in blob.get("meals", []):
+            if m.get("day") != day_str:
+                continue
+            if meal_time and m.get("meal_time") != meal_time:
+                continue
+            for k in nd.NUT:
+                tot[k] += float(m.get(k) or 0.0)
+        return tot
     if meal_time:
         row = q1("SELECT " + ",".join("COALESCE(SUM(%s),0) AS %s" % (k, k) for k in nd.NUT) +
                  " FROM meals WHERE user_id=? AND day=? AND meal_time=?", (uid, day_str, meal_time))
@@ -473,6 +616,42 @@ def get_day_plan(u, day_str=None, tz_name=None, create_if_missing=False):
     """
     tz_ok = valid_tz(tz_name) or user_tz(u)
     d_str = parse_iso_date(day_str) or local_today(tz_ok, u)
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        existing = (blob.get("day_plans") or {}).get(d_str)
+        if existing:
+            return {
+                "day": d_str,
+                "tz": existing.get("tz") or tz_ok,
+                "targets": dict(existing["targets"]),
+                "meal_targets": dict(existing["meal_targets"]),
+                "routine": list(existing["routine"]),
+                "water_l": existing.get("water_l"),
+                "source": existing.get("source") or "snapshot",
+                "is_snapshot": True,
+            }
+        daily = mc.round_targets(nd.targets(u))
+        rt = effective_routine(u)
+        mt = mc.distribute(daily, rt)
+        plan = {
+            "day": d_str,
+            "tz": tz_ok,
+            "targets": daily,
+            "meal_targets": mt,
+            "routine": rt,
+            "water_l": None,
+            "source": "live",
+            "is_snapshot": False,
+        }
+        if create_if_missing:
+            blob.setdefault("day_plans", {})[d_str] = {
+                "day": d_str, "tz": tz_ok, "targets": daily, "meal_targets": mt,
+                "routine": rt, "water_l": None, "source": "snapshot",
+            }
+            _guest_save(u["guest_sid"], blob)
+            plan["is_snapshot"] = True
+            plan["source"] = "snapshot"
+        return plan
     row = q1("SELECT day, tz, targets_json, meal_targets_json, routine_json, water_l, source "
              "FROM day_plans WHERE user_id=? AND day=?", (u["id"], d_str))
     if row:
@@ -561,11 +740,19 @@ def _expand_meal_items(raw_items, lang="en"):
 def recent_confirmed_meals(u, limit=3, tz_name=None, lang="en"):
     tz_ok = valid_tz(tz_name) or user_tz(u)
     cur_today = local_today(tz_ok, u)
-    rows = q(
-        "SELECT id, day, meal_time, name, kcal, logged_at_utc, created_at, tz FROM meals "
-        "WHERE user_id=? ORDER BY day DESC, COALESCE(logged_at_utc, created_at) DESC, id DESC LIMIT 30",
-        (u["id"],),
-    )
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        rows = sorted(
+            blob.get("meals", []),
+            key=lambda m: (m.get("day") or "", m.get("logged_at_utc") or m.get("created_at") or "", int(m.get("id") or 0)),
+            reverse=True,
+        )[:30]
+    else:
+        rows = q(
+            "SELECT id, day, meal_time, name, kcal, logged_at_utc, created_at, tz FROM meals "
+            "WHERE user_id=? ORDER BY day DESC, COALESCE(logged_at_utc, created_at) DESC, id DESC LIMIT 30",
+            (u["id"],),
+        )
     # Group consecutive/same-(day, meal_time) confirmed entries into meal sessions, newest first
     seen = {}
     ordered_keys = []
@@ -620,10 +807,18 @@ def summary(u, day=None, tz_name=None):
          "pend_pct": pend_pct[k], "target": r1(tg.get(k, 0.0)), "consumed": r1(c[k])}
         for k in nd.CORE_TRACKED
     ]
-    rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber, "
-             "sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count, "
-             "logged_at_utc, created_at, tz FROM meals "
-             "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], day_str))
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        rows = sorted(
+            [m for m in blob.get("meals", []) if m.get("day") == day_str],
+            key=lambda m: int(m.get("id") or 0),
+            reverse=True,
+        )
+    else:
+        rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber, "
+                 "sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count, "
+                 "logged_at_utc, created_at, tz FROM meals "
+                 "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], day_str))
     today_meals = []
     any_ai = False
     day_sugar_sum = 0.0
@@ -749,11 +944,18 @@ def meal_analysis(u, meal_time, day_str=None, tz_name=None):
         preview_dist = mc.distribute(plan["targets"], mc.sort_meals(plan["routine"] + [mt])) if mc.is_valid(mt) else {}
         mt_target = dict(preview_dist.get(mt, {k: 0.0 for k in nd.NUT}))
 
-    rows_db = q(
-        "SELECT id, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, logged_at_utc, created_at, tz, source "
-        "FROM meals WHERE user_id=? AND day=? AND meal_time=? ORDER BY id ASC",
-        (u["id"], d_str, mt),
-    )
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        rows_db = sorted(
+            [m for m in blob.get("meals", []) if m.get("day") == d_str and m.get("meal_time") == mt],
+            key=lambda m: int(m.get("id") or 0),
+        )
+    else:
+        rows_db = q(
+            "SELECT id, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, logged_at_utc, created_at, tz, source "
+            "FROM meals WHERE user_id=? AND day=? AND meal_time=? ORDER BY id ASC",
+            (u["id"], d_str, mt),
+        )
     cons = {k: 0.0 for k in nd.NUT}
     dishes = []
     meal_names = []
@@ -1105,13 +1307,19 @@ def landing():
 
 @app.get("/auth")
 def auth_page():
-    if me():
+    u = me()
+    if u and not u.get("is_guest"):
         return redirect(url_for("dashboard"))
-    return render_template("auth.html", mode=request.args.get("mode", "login"))
+    save_mode = request.args.get("save") == "1"
+    safe_next = _safe_return_path(request.args.get("next"), default="/dashboard")
+    return render_template("auth.html", mode=request.args.get("mode", "login"), save_mode=save_mode, safe_next=safe_next)
 
 
 @app.get("/logout")
 def logout():
+    gsid = session.get("guest_sid")
+    if gsid:
+        _guest_delete(gsid)
     session.clear()
     if request.args.get("next") == "auth":
         return redirect(url_for("auth_page"))
@@ -1244,6 +1452,9 @@ def login():
 
 @app.post("/api/auth/logout")
 def api_logout():
+    gsid = session.get("guest_sid")
+    if gsid:
+        _guest_delete(gsid)
     session.clear()
     g.pop("user", None)
     return jsonify(ok=True, success=True, message="Logged out successfully.")
@@ -1310,8 +1521,19 @@ def auth_bridge():
 
 @app.post("/api/auth/guest")
 def guest():
-    start_session(new_user(guest=1), False)
-    return jsonify(ok=True, next=url_for("onboarding"))
+    # Temporary signed Flask session identifier (non-persistent cookie) + 24h ephemeral store;
+    # zero permanent rows written to users, profiles, meals, or day_plans.
+    gsid, exp = _guest_create()
+    lang_keep = session.get("lang")
+    session.clear()
+    if lang_keep:
+        session["lang"] = lang_keep
+    session["guest_sid"] = gsid
+    session["guest_exp"] = exp
+    session["csrf"] = secrets.token_hex(16)
+    session.permanent = False
+    g.pop("user", None)
+    return jsonify(ok=True, is_guest=True, guest_sid=gsid, expires_at=exp, next=url_for("onboarding"))
 
 
 @app.post("/api/auth/reset")
@@ -1388,7 +1610,13 @@ def set_timezone():
     session["tz"] = tz_ok
     u = me()
     if u:
-        run("UPDATE profiles SET tz=? WHERE user_id=?", (tz_ok, u["id"]))
+        if _is_ephemeral_guest(u):
+            blob = _guest_load(u["guest_sid"])
+            if blob:
+                blob["profile"]["tz"] = tz_ok
+                _guest_save(u["guest_sid"], blob)
+        else:
+            run("UPDATE profiles SET tz=? WHERE user_id=?", (tz_ok, u["id"]))
         g.pop("user", None)
     now_u = utc_now()
     return jsonify(ok=True, tz=tz_ok, local_date=local_today(tz_ok, u), server_utc=now_u.isoformat())
@@ -1397,7 +1625,12 @@ def set_timezone():
 @app.post("/api/account/delete")
 @login_required(onboarded=False)
 def delete_account():
-    uid = me()["id"]
+    u = me()
+    if _is_ephemeral_guest(u):
+        _guest_delete(u["guest_sid"])
+        session.clear()
+        return jsonify(ok=True, next=url_for("landing"))
+    uid = u["id"]
     for tbl, col in (("meals", "user_id"), ("day_plans", "user_id"), ("favorites", "user_id"),
                      ("fasts", "user_id"), ("profiles", "user_id"), ("users", "id")):
         run("DELETE FROM %s WHERE %s=?" % (tbl, col), (uid,))
@@ -1488,10 +1721,21 @@ def save_profile():
         "age": age, "gender": gender, "height": height, "weight": weight, "target_weight": tw,
         "goal": vals["goal"], "diet": vals["diet"], "activity": vals["activity"], "notes": str(d.get("notes", ""))[:300],
     }))
-    run("UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
-        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, meal_routine=?, tz=?, onboarded=1 WHERE user_id=?",
-        (name, age, gender, height, weight, tw, vals["goal"], json.dumps(vals["diet"]), vals["activity"], vals["water"],
-         str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], json.dumps(tg_dict), routine_json, tz_ok, cur_user["id"]))
+    if _is_ephemeral_guest(cur_user):
+        blob = _guest_load(cur_user["guest_sid"]) or _guest_default_blob()
+        blob["profile"].update({
+            "name": name, "age": age, "gender": gender, "height": height, "weight": weight,
+            "target_weight": tw, "goal": vals["goal"], "diet": vals["diet"],
+            "activity": vals["activity"], "water": vals["water"],
+            "allergies": str(d.get("allergies", ""))[:200], "notes": str(d.get("notes", ""))[:300],
+            "targets_json": json.dumps(tg_dict), "meal_routine": routine_json, "tz": tz_ok, "onboarded": 1,
+        })
+        _guest_save(cur_user["guest_sid"], blob)
+    else:
+        run("UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
+            "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, meal_routine=?, tz=?, onboarded=1 WHERE user_id=?",
+            (name, age, gender, height, weight, tw, vals["goal"], json.dumps(vals["diet"]), vals["activity"], vals["water"],
+             str(d.get("allergies", ""))[:200], str(d.get("notes", ""))[:300], json.dumps(tg_dict), routine_json, tz_ok, cur_user["id"]))
     g.pop("user", None)
     return jsonify(ok=True, profile=me(), summary=summary(me()), next=url_for("dashboard"))
 
@@ -1508,25 +1752,40 @@ def save_routine():
     tz_ok = user_tz(u, d.get("tz"))
     today_str = local_today(tz_ok, u)
 
-    run("UPDATE profiles SET meal_routine=?, tz=? WHERE user_id=?", (json.dumps(rt), tz_ok, u["id"]))
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        blob["profile"]["meal_routine"] = json.dumps(rt)
+        blob["profile"]["tz"] = tz_ok
+        _guest_save(u["guest_sid"], blob)
+    else:
+        run("UPDATE profiles SET meal_routine=?, tz=? WHERE user_id=?", (json.dumps(rt), tz_ok, u["id"]))
     g.pop("user", None)
     u = me()
 
     daily = mc.round_targets(nd.targets(u))
     mt = mc.distribute(daily, rt)
     if apply_today:
-        existing = q1("SELECT water_l FROM day_plans WHERE user_id=? AND day=?", (u["id"], today_str))
-        water_l = existing["water_l"] if existing else None
-        now_iso = utc_now().isoformat()
-        conn().execute(
-            "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?) "
-            "ON CONFLICT(user_id, day) DO UPDATE SET targets_json=excluded.targets_json, "
-            "meal_targets_json=excluded.meal_targets_json, routine_json=excluded.routine_json, "
-            "source='edited', updated_at=excluded.updated_at",
-            (u["id"], today_str, tz_ok, json.dumps(daily), json.dumps(mt), json.dumps(rt), water_l, "edited", now_iso),
-        )
-        conn().commit()
+        if _is_ephemeral_guest(u):
+            blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+            prev_dp = (blob.get("day_plans") or {}).get(today_str) or {}
+            blob.setdefault("day_plans", {})[today_str] = {
+                "day": today_str, "tz": tz_ok, "targets": daily, "meal_targets": mt,
+                "routine": rt, "water_l": prev_dp.get("water_l"), "source": "edited",
+            }
+            _guest_save(u["guest_sid"], blob)
+        else:
+            existing = q1("SELECT water_l FROM day_plans WHERE user_id=? AND day=?", (u["id"], today_str))
+            water_l = existing["water_l"] if existing else None
+            now_iso = utc_now().isoformat()
+            conn().execute(
+                "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(user_id, day) DO UPDATE SET targets_json=excluded.targets_json, "
+                "meal_targets_json=excluded.meal_targets_json, routine_json=excluded.routine_json, "
+                "source='edited', updated_at=excluded.updated_at",
+                (u["id"], today_str, tz_ok, json.dumps(daily), json.dumps(mt), json.dumps(rt), water_l, "edited", now_iso),
+            )
+            conn().commit()
 
     return jsonify(ok=True, routine=rt, targets=daily, meal_targets=mt,
                    apply_today=apply_today, summary=summary(u, day=today_str, tz_name=tz_ok))
@@ -1549,13 +1808,23 @@ def adjust_day_plan():
     plan = get_day_plan(u, day_str, tz_ok, create_if_missing=True)
     new_rt = mc.sort_meals(list(plan["routine"]) + [mt])
     new_mt = mc.distribute(plan["targets"], new_rt)
-    now_iso = utc_now().isoformat()
-    conn().execute(
-        "UPDATE day_plans SET meal_targets_json=?, routine_json=?, source='adjusted', updated_at=? "
-        "WHERE user_id=? AND day=?",
-        (json.dumps(new_mt), json.dumps(new_rt), now_iso, u["id"], day_str),
-    )
-    conn().commit()
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        dp = blob.setdefault("day_plans", {}).setdefault(day_str, {
+            "day": day_str, "tz": tz_ok, "targets": plan["targets"], "water_l": plan.get("water_l"),
+        })
+        dp["meal_targets"] = new_mt
+        dp["routine"] = new_rt
+        dp["source"] = "adjusted"
+        _guest_save(u["guest_sid"], blob)
+    else:
+        now_iso = utc_now().isoformat()
+        conn().execute(
+            "UPDATE day_plans SET meal_targets_json=?, routine_json=?, source='adjusted', updated_at=? "
+            "WHERE user_id=? AND day=?",
+            (json.dumps(new_mt), json.dumps(new_rt), now_iso, u["id"], day_str),
+        )
+        conn().commit()
     return jsonify(ok=True, day=day_str, routine=new_rt, targets=plan["targets"],
                    meal_targets=new_mt, meal_analysis=meal_analysis(u, mt, day_str, tz_ok))
 
@@ -1579,9 +1848,18 @@ def api_water():
             new_val = round(max(0.0, min(10.0, float(d.get("water_l", cur_val)))), 2)
         except (TypeError, ValueError):
             return jsonify(error="Invalid water value"), 400
-    conn().execute("UPDATE day_plans SET water_l=?, updated_at=? WHERE user_id=? AND day=?",
-                   (new_val, utc_now().isoformat(), u["id"], day_str))
-    conn().commit()
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        dp = blob.setdefault("day_plans", {}).setdefault(day_str, {
+            "day": day_str, "tz": tz_ok, "targets": plan["targets"],
+            "meal_targets": plan["meal_targets"], "routine": plan["routine"], "source": "snapshot",
+        })
+        dp["water_l"] = new_val
+        _guest_save(u["guest_sid"], blob)
+    else:
+        conn().execute("UPDATE day_plans SET water_l=?, updated_at=? WHERE user_id=? AND day=?",
+                       (new_val, utc_now().isoformat(), u["id"], day_str))
+        conn().commit()
     return jsonify(ok=True, summary=summary(u, day=day_str, tz_name=tz_ok))
 
 
@@ -1589,7 +1867,13 @@ def api_water():
 @app.post("/api/meals/<int:mid>/delete")
 @login_required()
 def delete_meal(mid):
-    run("DELETE FROM meals WHERE id=? AND user_id=?", (mid, me()["id"]))
+    u = me()
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        blob["meals"] = [m for m in blob.get("meals", []) if int(m.get("id") or 0) != int(mid)]
+        _guest_save(u["guest_sid"], blob)
+    else:
+        run("DELETE FROM meals WHERE id=? AND user_id=?", (mid, u["id"]))
     return jsonify(ok=True, summary=summary(me()))
 
 
@@ -1678,13 +1962,20 @@ def _history_payload(u, day_str=None, tz_name=None):
     daily_pct = {k: min(100, round(cons_day[k] / daily_tg[k] * 100)) if daily_tg.get(k) else 0 for k in nd.NUT}
     daily_rem = {k: r1(max(0.0, float(daily_tg.get(k, 0.0)) - cons_day[k])) for k in nd.NUT}
 
-    rows = q(
-        "SELECT id, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, "
-        "sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count, "
-        "logged_at_utc, created_at, tz, source, est_price FROM meals "
-        "WHERE user_id=? AND day=? ORDER BY id ASC",
-        (u["id"], sel_day),
-    )
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        rows = sorted(
+            [m for m in blob.get("meals", []) if m.get("day") == sel_day],
+            key=lambda m: int(m.get("id") or 0),
+        )
+    else:
+        rows = q(
+            "SELECT id, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, "
+            "sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count, "
+            "logged_at_utc, created_at, tz, source, est_price FROM meals "
+            "WHERE user_id=? AND day=? ORDER BY id ASC",
+            (u["id"], sel_day),
+        )
     grouped = {}
     all_day_raw_items = []
     for r in rows:
@@ -2065,11 +2356,25 @@ def api_nutrition_gap():
 @app.post("/api/flow/rename")
 @login_required()
 def flow_rename():
-    m = current_meal(me())
+    u = me()
     name = str(body().get("name", "")).strip()[:120]
-    if not m or not name:
+    if not name:
         return jsonify(error="Enter a valid meal name"), 400
-    run("UPDATE meals SET name=? WHERE id=? AND user_id=?", (name, m["id"], me()["id"]))
+    if _is_ephemeral_guest(u):
+        mid = flow().get("meal_id")
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        target = next((m for m in blob.get("meals", []) if int(m.get("id") or 0) == int(mid or -1)), None)
+        if not target and blob.get("meals"):
+            target = blob["meals"][-1]
+        if not target:
+            return jsonify(error="Enter a valid meal name"), 400
+        target["name"] = name
+        _guest_save(u["guest_sid"], blob)
+        return jsonify(ok=True, name=name)
+    m = current_meal(u)
+    if not m:
+        return jsonify(error="Enter a valid meal name"), 400
+    run("UPDATE meals SET name=? WHERE id=? AND user_id=?", (name, m["id"], u["id"]))
     return jsonify(ok=True, name=name)
 
 
@@ -2390,8 +2695,47 @@ def _save_meal(uid, meal_time, items, day=None, tz_name=None, submission_id=None
     """Persist a confirmed meal atomically with UTC timestamp, timezone, local date,
     historical day-plan snapshot, and DB-level duplicate-submission protection.
 
+    For ephemeral guests (uid == 0), stores ONLY inside the 24h temporary guest_sessions blob.
     Returns `(meal_id, is_duplicate)`.
     """
+    cur_u = me() if (uid == 0 and has_request_context()) else None
+    if _is_ephemeral_guest(cur_u):
+        blob = _guest_load(cur_u["guest_sid"]) or _guest_default_blob()
+        tz_ok = valid_tz(tz_name) or valid_tz(cur_u.get("tz")) or DEFAULT_TZ
+        now_utc = utc_now()
+        local_day = parse_iso_date(day) or now_utc.astimezone(ZoneInfo(tz_ok)).date().isoformat()
+        sub_id = (str(submission_id).strip()[:120] if submission_id else None) or None
+        if sub_id:
+            for m in blob.get("meals", []):
+                if m.get("submission_id") == sub_id:
+                    return int(m["id"]), True
+        tot, names, _has_ai = nd.totals(items)
+        st = nd.sugar_totals(items)
+        if local_day not in (blob.get("day_plans") or {}):
+            daily = mc.round_targets(nd.targets(cur_u))
+            rt = effective_routine(cur_u)
+            blob.setdefault("day_plans", {})[local_day] = {
+                "day": local_day, "tz": tz_ok, "targets": daily,
+                "meal_targets": mc.distribute(daily, rt), "routine": rt,
+                "water_l": None, "source": "snapshot",
+            }
+        mid = int(blob.get("next_meal_id") or 1)
+        blob["next_meal_id"] = mid + 1
+        rec = {
+            "id": mid, "day": local_day, "meal_time": meal_time,
+            "name": ", ".join(names)[:120], "items": json.dumps(items),
+            "sugar_g": st["sugar"], "added_sugar_g": st["added_sugar"],
+            "sugar_known_count": st["sugar_known"], "added_sugar_known_count": st["added_sugar_known"],
+            "sugar_item_count": st["total_items"],
+            "logged_at_utc": now_utc.isoformat(), "created_at": now_utc.isoformat(),
+            "tz": tz_ok, "submission_id": sub_id, "source": source, "est_price": est_price,
+        }
+        for k in nd.NUT:
+            rec[k] = tot[k]
+        blob.setdefault("meals", []).append(rec)
+        _guest_save(cur_u["guest_sid"], blob)
+        return mid, False
+
     u_row = q1("SELECT u.id, p.age, p.gender, p.height, p.weight, p.target_weight, p.goal, p.diet, "
                "p.activity, p.water, p.notes, p.meal_routine, p.tz FROM users u LEFT JOIN profiles p ON p.user_id=u.id "
                "WHERE u.id=?", (uid,))
@@ -2773,6 +3117,287 @@ def fast_start():
 def fast_stop():
     run("UPDATE fasts SET ended_at=? WHERE user_id=? AND ended_at IS NULL", (time.time(), me()["id"]))
     return jsonify(fast=None)
+
+
+def _validate_guest_profile(raw_p):
+    """Strictly validate incoming guest onboarding profile fields on the server."""
+    if not isinstance(raw_p, dict) or not raw_p.get("onboarded"):
+        return None
+    name = str(raw_p.get("name") or "").strip()[:60]
+    if not name:
+        return None
+    age, e1 = _parse_num(raw_p.get("age"), 10, 120, "age", as_int=True)
+    height, e2 = _parse_num(raw_p.get("height"), 80, 250, "height (cm)")
+    weight, e3 = _parse_num(raw_p.get("weight"), 20, 300, "current weight (kg)")
+    if e1 or e2 or e3:
+        return None
+    gender = raw_p.get("gender")
+    goal = raw_p.get("goal")
+    activity = raw_p.get("activity")
+    water = raw_p.get("water")
+    if gender not in nd.GENDERS or goal not in nd.GOALS or activity not in nd.ACTIVITY or water not in nd.WATER:
+        return None
+    diet_list = nd.parse_diets(raw_p.get("diet"))
+    if not diet_list:
+        return None
+    tw = None
+    if goal in ("Weight Loss", "Weight Gain"):
+        tw, e4 = _parse_num(raw_p.get("target_weight"), 20, 300, "target weight (kg)")
+        if e4:
+            return None
+        if goal == "Weight Loss" and tw >= weight:
+            return None
+        if goal == "Weight Gain" and tw <= weight:
+            return None
+    rt = mc.parse_routine(raw_p.get("meal_routine"))
+    tz_ok = valid_tz(raw_p.get("tz")) or DEFAULT_TZ
+    notes = str(raw_p.get("notes") or "")[:300]
+    allergies = str(raw_p.get("allergies") or "")[:200]
+    tg_dict = mc.round_targets(nd.targets({
+        "age": age, "gender": gender, "height": height, "weight": weight, "target_weight": tw,
+        "goal": goal, "diet": diet_list, "activity": activity, "notes": notes,
+    }))
+    return {
+        "name": name, "age": age, "gender": gender, "height": height, "weight": weight,
+        "target_weight": tw, "goal": goal, "diet": diet_list, "activity": activity,
+        "water": water, "allergies": allergies, "notes": notes,
+        "meal_routine": json.dumps(rt) if rt else None, "tz": tz_ok, "targets": tg_dict,
+    }
+
+
+@app.get("/api/guest/state")
+def api_guest_state():
+    """Return current temporary guest snapshot for browser sessionStorage mirroring."""
+    u = me()
+    if not u or not u.get("is_guest"):
+        return jsonify(is_guest=False, state=None)
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"])
+        if not blob:
+            return jsonify(is_guest=False, expired=True, state=None)
+        prof = dict(blob.get("profile") or {})
+        meals_out = []
+        for m in blob.get("meals", []):
+            try:
+                its = json.loads(m.get("items") or "[]")
+            except Exception:
+                its = []
+            meals_out.append({
+                "id": m.get("id"),
+                "day": m.get("day"),
+                "meal_time": m.get("meal_time"),
+                "items": its,
+                "tz": m.get("tz") or prof.get("tz") or DEFAULT_TZ,
+                "source": m.get("source") or "manual",
+                "est_price": m.get("est_price"),
+            })
+        return jsonify(
+            is_guest=True,
+            guest_sid=u["guest_sid"],
+            expires_at=blob.get("_expires_at"),
+            state={
+                "profile": prof,
+                "targets": mc.round_targets(nd.targets(u)) if prof.get("onboarded") else None,
+                "meals": meals_out,
+                "day_plans": blob.get("day_plans") or {},
+                "flow": {
+                    "cuisine": flow().get("cuisine"),
+                    "meal_time": flow().get("meal_time"),
+                    "day": flow().get("day"),
+                },
+            },
+        )
+    # Legacy /demo guest fallback
+    return jsonify(is_guest=True, guest_sid="", state={"profile": {"name": u.get("name"), "onboarded": u.get("onboarded")}, "meals": []})
+
+
+@app.post("/api/guest/transfer")
+def api_guest_transfer():
+    """Atomically & idempotently transfer temporary guest nutrition data to an authenticated user."""
+    u = me()
+    if not u or u.get("is_guest"):
+        return jsonify(ok=False, error="Authentication required to save guest data"), 401
+    lang = session.get("lang", "en")
+    d = body()
+    transfer_id = str(d.get("transfer_id") or "").strip()[:120]
+    if not transfer_id or len(transfer_id) < 4:
+        return jsonify(ok=False, error="Valid transfer_id is required"), 400
+
+    safe_next = _safe_return_path(d.get("return_to"), default="/dashboard")
+    is_new_acct = bool(d.get("is_new_account"))
+    guest_sid = str(d.get("guest_sid") or "").strip()[:64]
+    guest_data = d.get("guest_data") if isinstance(d.get("guest_data"), dict) else {}
+
+    # Prefer unexpired server-side ephemeral guest store if available, else validated sessionStorage payload
+    server_blob = _guest_load(guest_sid) if guest_sid else None
+    raw_profile = (server_blob.get("profile") if server_blob else None) or guest_data.get("profile")
+    raw_meals = []
+    if server_blob and server_blob.get("meals"):
+        for m in server_blob["meals"]:
+            try:
+                its = json.loads(m.get("items") or "[]")
+            except Exception:
+                its = []
+            raw_meals.append({
+                "day": m.get("day"), "meal_time": m.get("meal_time"), "items": its,
+                "tz": m.get("tz"), "source": m.get("source") or "manual", "est_price": m.get("est_price"),
+            })
+    elif isinstance(guest_data.get("meals"), list):
+        raw_meals = guest_data["meals"][:100]
+
+    raw_day_plans = (server_blob.get("day_plans") if server_blob else None) or (
+        guest_data.get("day_plans") if isinstance(guest_data.get("day_plans"), dict) else {}
+    )
+
+    uid = u["id"]
+    tz_ok = user_tz(u, d.get("tz"))
+    cur_today = local_today(tz_ok, u)
+    c = conn()
+    profile_transferred = False
+    transferred_meals = 0
+
+    try:
+        with c:
+            existing_tx = c.execute(
+                "SELECT 1 FROM guest_transfers WHERE user_id=? AND transfer_id=?",
+                (uid, transfer_id),
+            ).fetchone()
+            if existing_tx:
+                return jsonify(
+                    ok=True,
+                    already_transferred=True,
+                    next=safe_next,
+                    message=translate("data_saved_ok", lang),
+                )
+
+            # 1. Profile transfer: ONLY for new / un-onboarded accounts; NEVER overwrite existing onboarded profile
+            u_onboarded = bool(u.get("onboarded"))
+            if not u_onboarded:
+                vp = _validate_guest_profile(raw_profile)
+                if vp:
+                    c.execute(
+                        "UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
+                        "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, "
+                        "meal_routine=?, tz=?, onboarded=1 WHERE user_id=?",
+                        (
+                            vp["name"], vp["age"], vp["gender"], vp["height"], vp["weight"], vp["target_weight"],
+                            vp["goal"], json.dumps(vp["diet"]), vp["activity"], vp["water"],
+                            vp["allergies"], vp["notes"], json.dumps(vp["targets"]),
+                            vp["meal_routine"], vp["tz"], uid,
+                        ),
+                    )
+                    profile_transferred = True
+                    u_onboarded = True
+                    tz_ok = vp["tz"]
+                    cur_today = local_today(tz_ok, u)
+
+            # Refresh user profile snapshot for target calculations
+            u_row = c.execute(
+                "SELECT u.id, p.age, p.gender, p.height, p.weight, p.target_weight, p.goal, p.diet, "
+                "p.activity, p.water, p.notes, p.meal_routine, p.tz FROM users u "
+                "LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=?",
+                (uid,),
+            ).fetchone()
+            u_dict = dict(u_row) if u_row else {"id": uid}
+            if u_dict.get("diet"):
+                u_dict["diet"] = nd.parse_diets(u_dict["diet"]) or ["Vegetarian"]
+            daily_tg = mc.round_targets(nd.targets(u_dict))
+            rt_list = mc.parse_routine(u_dict.get("meal_routine")) or list(mc.DEFAULT_ROUTINE)
+            mt_dist = mc.distribute(daily_tg, rt_list)
+
+            # 2. Transfer water for today on new accounts if provided and valid
+            if profile_transferred and isinstance(raw_day_plans, dict):
+                td_dp = raw_day_plans.get(cur_today)
+                if isinstance(td_dp, dict) and td_dp.get("water_l") is not None:
+                    try:
+                        wl = round(max(0.0, min(10.0, float(td_dp["water_l"]))), 2)
+                        c.execute(
+                            "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                            "VALUES(?,?,?,?,?,?,?,?,?)",
+                            (uid, cur_today, tz_ok, json.dumps(daily_tg), json.dumps(mt_dist), json.dumps(rt_list), wl, "snapshot", utc_now().isoformat()),
+                        )
+                    except (TypeError, ValueError):
+                        pass
+
+            # 3. Validate & recalculate every meal server-side (never trusting browser totals)
+            now_utc = utc_now()
+            for idx, m in enumerate(raw_meals):
+                if not isinstance(m, dict):
+                    continue
+                valid_items = items_valid(m.get("items"))
+                if not valid_items:
+                    continue
+                mt = str(m.get("meal_time") or rt_list[0]).strip()
+                if not mc.is_valid(mt) and mt not in nd.MEAL_SHARE:
+                    mt = rt_list[0]
+                m_tz = valid_tz(m.get("tz")) or tz_ok
+                m_day = parse_iso_date(m.get("day")) or cur_today
+                if m_day > cur_today:
+                    continue
+                # For existing onboarded accounts, merge today's guest meals only
+                if not profile_transferred and not is_new_acct and m_day != cur_today:
+                    continue
+                sub_id = f"gt_{transfer_id}_{idx}"[:120]
+                dup = c.execute(
+                    "SELECT 1 FROM meals WHERE user_id=? AND submission_id=?",
+                    (uid, sub_id),
+                ).fetchone()
+                if dup:
+                    continue
+                tot, names, _has_ai = nd.totals(valid_items)
+                st = nd.sugar_totals(valid_items)
+                c.execute(
+                    "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?)",
+                    (uid, m_day, m_tz, json.dumps(daily_tg), json.dumps(mt_dist), json.dumps(rt_list), None, "snapshot", now_utc.isoformat()),
+                )
+                src = str(m.get("source") or "manual").strip()[:20]
+                est_p = None
+                if m.get("est_price") is not None:
+                    try:
+                        ep = float(m["est_price"])
+                        if 0.0 <= ep <= 50000.0:
+                            est_p = round(ep, 2)
+                    except (TypeError, ValueError):
+                        pass
+                c.execute(
+                    "INSERT INTO meals(user_id, day, meal_time, name, items, " + ",".join(nd.NUT) +
+                    ", sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count"
+                    ", logged_at_utc, tz, submission_id, source, est_price) VALUES(?,?,?,?,?," +
+                    ",".join("?" * len(nd.NUT)) + ",?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        uid, m_day, mt, ", ".join(names)[:120], json.dumps(valid_items),
+                        *[tot[k] for k in nd.NUT],
+                        st["sugar"], st["added_sugar"], st["sugar_known"], st["added_sugar_known"], st["total_items"],
+                        now_utc.isoformat(), m_tz, sub_id, src, est_p,
+                    ),
+                )
+                transferred_meals += 1
+
+            c.execute(
+                "INSERT INTO guest_transfers(user_id, transfer_id) VALUES(?,?)",
+                (uid, transfer_id),
+            )
+            if guest_sid:
+                c.execute("DELETE FROM guest_sessions WHERE sid=?", (guest_sid,))
+    except sqlite3.IntegrityError:
+        return jsonify(
+            ok=True,
+            already_transferred=True,
+            next=safe_next,
+            message=translate("data_saved_ok", lang),
+        )
+
+    g.pop("user", None)
+    final_next = safe_next if u_onboarded else url_for("onboarding")
+    return jsonify(
+        ok=True,
+        already_transferred=False,
+        profile_transferred=profile_transferred,
+        transferred_meals=transferred_meals,
+        next=final_next,
+        message=translate("data_saved_ok", lang),
+    )
 
 
 if __name__ == "__main__":

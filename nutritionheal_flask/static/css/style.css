@@ -2678,3 +2678,152 @@ select.lang{white-space:nowrap;flex-shrink:0}
     font-size:.76rem;
   }
 }
+
+
+/* ============================================================================
+   Reusable Green Save Button (Guests Only) & 3-Step Reset Password Mobile UI
+   ============================================================================ */
+.nh-guest-save-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.42rem;
+  padding:.52rem 1.05rem;
+  min-height:40px;
+  border-radius:999px;
+  border:1.5px solid #15803d;
+  background:linear-gradient(180deg,#22a829 0%,#157d1d 100%);
+  color:#ffffff !important;
+  font:700 .88rem inherit;
+  cursor:pointer;
+  white-space:nowrap;
+  flex-shrink:0;
+  box-shadow:0 4px 12px rgba(21,128,61,.24);
+  transition:transform .12s,box-shadow .12s,filter .12s;
+}
+.nh-guest-save-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.nh-guest-save-btn:active{transform:translateY(0)}
+.nh-guest-save-btn:disabled{opacity:.65;cursor:wait}
+.nh-guest-save-btn svg{flex-shrink:0}
+.nh-guest-save-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  flex-wrap:wrap;
+  padding:.72rem 1rem;
+  border-radius:16px;
+  background:#e9f9eb;
+  border:1px solid #bce8c2;
+  margin-top:.85rem;
+}
+.nh-guest-save-bar span{font-size:.84rem;font-weight:600;color:#14532d;min-width:0;flex:1 1 180px}
+html.dark .nh-guest-save-bar{background:#143220;border-color:#2a5c3d}
+html.dark .nh-guest-save-bar span{color:#dcfce7}
+html.dark .nh-guest-save-btn{border-color:#22c55e;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+
+/* Auth Save-Mode Banner & 3-Step Reset Password Indicator */
+.nh-save-auth-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  flex-wrap:wrap;
+  padding:.68rem .85rem;
+  border-radius:14px;
+  background:#e9f9eb;
+  border:1px solid #bce8c2;
+  color:#14532d;
+  font-size:.84rem;
+  font-weight:600;
+  margin-bottom:.85rem;
+}
+.nh-save-auth-banner a{
+  color:#15803d;
+  font-weight:800;
+  white-space:nowrap;
+  text-decoration:underline;
+}
+html.dark .nh-save-auth-banner{background:#153622;border-color:#2c6140;color:#dcfce7}
+html.dark .nh-save-auth-banner a{color:#86efac}
+
+.rp-steps{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.45rem;
+  margin:.35rem 0 1rem;
+}
+.rp-step-dot{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:inline-grid;
+  place-items:center;
+  font-size:.78rem;
+  font-weight:800;
+  background:#e5efe6;
+  color:#526658;
+  flex-shrink:0;
+}
+.rp-step-dot.active{background:var(--g1);color:#ffffff}
+.rp-step-dot.done{background:#dcfce7;color:#15803d;border:1.5px solid #22c55e}
+.rp-step-line{flex:1;max-width:44px;height:2px;background:#d6e6d8;border-radius:2px}
+.rp-step-line.done{background:#22c55e}
+.rp-email-pill{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+  flex-wrap:wrap;
+  padding:.58rem .85rem;
+  border-radius:12px;
+  background:#f1f9f2;
+  border:1px solid #cde5cf;
+  margin-bottom:.75rem;
+  font-size:.86rem;
+}
+.rp-email-pill strong{color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.rp-change-btn{
+  background:none;
+  border:0;
+  color:var(--g1);
+  font:700 .82rem inherit;
+  cursor:pointer;
+  padding:.15rem .25rem;
+  white-space:nowrap;
+  text-decoration:underline;
+}
+.rp-otp-actions{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:.55rem;
+  margin-top:.65rem;
+}
+.rp-resend-btn{
+  width:100%;
+  min-height:44px;
+  border-radius:999px;
+  border:1.5px solid #c6dfc8;
+  background:#ffffff;
+  color:var(--g1);
+  font:700 .88rem inherit;
+  cursor:pointer;
+}
+.rp-resend-btn:disabled{opacity:.55;cursor:not-allowed}
+html.dark .rp-step-dot{background:#1b3626;color:#9db8a4}
+html.dark .rp-step-dot.active{background:#22c55e;color:#052e16}
+html.dark .rp-step-dot.done{background:#153d24;color:#86efac;border-color:#22c55e}
+html.dark .rp-step-line{background:#254532}
+html.dark .rp-email-pill{background:#152c1f;border-color:#2a5239}
+html.dark .rp-email-pill strong{color:#f0fdf4}
+html.dark .rp-change-btn{color:#86efac}
+html.dark .rp-resend-btn{background:#172d20;border-color:#2e6b43;color:#86efac}
+
+@media (max-width: 480px){
+  .auth{padding:.75rem .7rem 2.2rem !important}
+  .auth-card{padding:1.15rem 1rem !important;width:100%;max-width:100%;box-sizing:border-box}
+  .nh-guest-save-bar{padding:.65rem .8rem}
+  .nh-guest-save-bar .nh-guest-save-btn{width:100%}
+  .nh-page-head{flex-wrap:wrap}
+}
