@@ -37,6 +37,17 @@ CREATE TABLE IF NOT EXISTS day_plans(
     targets_json TEXT NOT NULL, meal_targets_json TEXT NOT NULL, routine_json TEXT NOT NULL,
     water_l REAL, source TEXT DEFAULT 'live', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT,
     PRIMARY KEY(user_id, day));
+CREATE TABLE IF NOT EXISTS guest_sessions(
+    sid TEXT PRIMARY KEY,
+    data_json TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_guest_sessions_exp ON guest_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS guest_transfers(
+    user_id INTEGER NOT NULL,
+    transfer_id TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(user_id, transfer_id));
 """
 
 _PROFILE_MIGRATIONS = (

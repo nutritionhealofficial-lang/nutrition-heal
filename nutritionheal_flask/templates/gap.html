@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import flowhead with context %}
+{% from "_macros.html" import flowhead, guest_save_btn with context %}
 {% block title %}Personalize Your Meal Suggestion - NutritionHeal{% endblock %}
 {% block body_class %}bg-sky{% endblock %}
 {% block body %}
@@ -84,7 +84,10 @@
   </div>
 
   <div class="mob-sticky-bar">
-    <button class="btn btn-p btn-block mt" id="show" style="margin-top:1.2rem;max-width:520px;margin-left:auto;margin-right:auto;display:flex">✦ Show Recommended Meals &rarr;</button>
+    <div class="row wrapf" style="justify-content:center;gap:.6rem;max-width:560px;margin:1.1rem auto 0">
+      <button class="btn btn-p grow" id="show" style="min-width:220px;display:flex">✦ Show Recommended Meals &rarr;</button>
+      {{ guest_save_btn() }}
+    </div>
   </div>
   {% endif %}
 </div>

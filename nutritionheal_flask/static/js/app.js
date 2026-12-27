@@ -378,3 +378,136 @@ window.NHFoodList = (function () {
   document.addEventListener('DOMContentLoaded', () => initAll(document));
   return { prioritize, render, initAll, hydrateElement };
 })();
+
+
+/* ============================================================================
+   Guest Mode Temporary State Mirror (sessionStorage ONLY) & Save Flow (NHGuest)
+   - Never writes guest nutrition data to localStorage or persistent cookies
+   - Clears guest state ONLY after server confirms successful transfer
+   ============================================================================ */
+window.NHGuest = (function () {
+  const STATE_KEY = 'nh_guest_state_v1';
+  const PENDING_KEY = 'nh_guest_save_pending_v1';
+  const FLASH_KEY = 'nh_flash_ok_v1';
+
+  function readJson(key) {
+    try {
+      const raw = sessionStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeJson(key, val) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  function clearGuestStorage() {
+    try {
+      sessionStorage.removeItem(STATE_KEY);
+      sessionStorage.removeItem(PENDING_KEY);
+    } catch (_) {}
+  }
+
+  async function syncFromServer() {
+    if (!document.body || document.body.dataset.isGuest !== '1') return null;
+    try {
+      const r = await fetch('/api/guest/state', { credentials: 'same-origin' });
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (d && d.is_guest && d.state) {
+        const snap = {
+          guest_sid: d.guest_sid || '',
+          expires_at: d.expires_at || null,
+          state: d.state,
+          synced_at: Date.now(),
+        };
+        writeJson(STATE_KEY, snap);
+        return snap;
+      }
+      if (d && d.expired) clearGuestStorage();
+    } catch (_) {}
+    return readJson(STATE_KEY);
+  }
+
+  function makeTransferId() {
+    return 'gt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  async function triggerSave(btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const snap = (await syncFromServer()) || readJson(STATE_KEY) || { guest_sid: '', state: {} };
+      const prevPending = readJson(PENDING_KEY);
+      const returnTo = (location.pathname || '/dashboard') + (location.search || '');
+      const pending = {
+        transfer_id: (prevPending && prevPending.transfer_id) ? prevPending.transfer_id : makeTransferId(),
+        guest_sid: snap.guest_sid || '',
+        guest_data: snap.state || {},
+        return_to: returnTo,
+        created_at: Date.now(),
+      };
+      writeJson(PENDING_KEY, pending);
+      const qs = new URLSearchParams({ mode: 'signup', save: '1', next: returnTo });
+      location.href = '/auth?' + qs.toString();
+    } catch (_) {
+      if (btn) btn.disabled = false;
+      location.href = '/auth?mode=signup&save=1';
+    }
+  }
+
+  function getPending() {
+    return readJson(PENDING_KEY);
+  }
+
+  async function completePendingTransfer(isNewAccount, fallbackNext) {
+    const pending = readJson(PENDING_KEY);
+    if (!pending) return null;
+    const payload = {
+      transfer_id: pending.transfer_id || makeTransferId(),
+      guest_sid: pending.guest_sid || '',
+      guest_data: pending.guest_data || {},
+      is_new_account: !!isNewAccount,
+      return_to: pending.return_to || fallbackNext || '/dashboard',
+      tz: getBrowserTz(),
+    };
+    const r = await api('/api/guest/transfer', payload);
+    if (r && r.ok) {
+      clearGuestStorage();
+      if (r.message) {
+        try { sessionStorage.setItem(FLASH_KEY, r.message); } catch (_) {}
+      }
+      return r;
+    }
+    return null;
+  }
+
+  function consumeFlash() {
+    try {
+      const msg = sessionStorage.getItem(FLASH_KEY);
+      if (msg) {
+        sessionStorage.removeItem(FLASH_KEY);
+        toast(msg);
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    consumeFlash();
+    if (document.body && document.body.dataset.isGuest === '1') {
+      syncFromServer();
+    }
+  });
+
+  return {
+    syncFromServer,
+    triggerSave,
+    getPending,
+    completePendingTransfer,
+    clearGuestStorage,
+    consumeFlash,
+  };
+})();

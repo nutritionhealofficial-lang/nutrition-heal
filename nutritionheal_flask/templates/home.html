@@ -1,4 +1,5 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import guest_save_btn with context %}
 {% block title %}Dashboard - NutritionHeal{% endblock %}
 {% block content %}
 <div class="nh-home">
@@ -47,6 +48,13 @@
       </div>
     </div>
   </section>
+
+  {% if user and user.is_guest %}
+  <div class="nh-guest-save-bar" role="region" aria-label="{{ t('save_data_btn') }}">
+    <span>{{ t('guest_save_hint') }}</span>
+    {{ guest_save_btn() }}
+  </div>
+  {% endif %}
 
   <!-- 6. Recent Meal History -->
   <section class="card nh-recent-card mt" aria-label="{{ t('recent_meal_history') }}">

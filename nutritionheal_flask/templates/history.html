@@ -1,5 +1,5 @@
 {% extends "app_shell.html" %}
-{% from "_macros.html" import food_tag_list with context %}
+{% from "_macros.html" import food_tag_list, guest_save_btn with context %}
 {% block title %}{{ t('nutrition_history') }} - NutritionHeal{% endblock %}
 {% block header_left %}
 <a class="iconbtn" href="/my-dashboard" aria-label="Back">&larr;</a>
@@ -7,10 +7,13 @@
 {% block content %}
 <div class="nh-page">
   <!-- Heading only (no description) -->
-  <div class="nh-page-head">
-    <a class="iconbtn desk-only" href="/my-dashboard" aria-label="Back">&larr;</a>
-    <span class="nh-recent-ico lg" aria-hidden="true">🕒</span>
-    <h1 class="nh-h1">{{ t('nutrition_history') }}</h1>
+  <div class="nh-page-head" style="justify-content:space-between">
+    <div class="row" style="gap:.6rem">
+      <a class="iconbtn desk-only" href="/my-dashboard" aria-label="Back">&larr;</a>
+      <span class="nh-recent-ico lg" aria-hidden="true">🕒</span>
+      <h1 class="nh-h1">{{ t('nutrition_history') }}</h1>
+    </div>
+    {{ guest_save_btn() }}
   </div>
 
   <!-- Date Navigation + Full Calendar Popover -->
