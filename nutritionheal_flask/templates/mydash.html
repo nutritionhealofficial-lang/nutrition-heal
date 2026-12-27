@@ -97,6 +97,40 @@
     </div>
   </section>
 
+  <!-- 6b. Sugar Monitoring (informational guidance — not counted toward goal completion) -->
+  {% set sug = s.sugar_summary %}
+  <section class="card nh-sugar-card mt" aria-label="{{ t('sugar_monitoring') }}">
+    <div class="nh-sugar-head">
+      <div class="row" style="gap:.5rem">
+        <span style="font-size:1.15rem" aria-hidden="true">🍯</span>
+        <h2 style="margin:0;font-size:1.05rem;font-weight:800">{{ t('sugar_monitoring') }}</h2>
+      </div>
+      {% if sug.added_sugar is not none and sug.added_sugar > sug.aha_added_limit_g %}
+      <span class="nh-sugar-pill-warn">Above AHA added-sugar limit</span>
+      {% elif sug.added_sugar is not none %}
+      <span class="nh-sugar-pill-ok">Within AHA added-sugar limit</span>
+      {% endif %}
+    </div>
+    <div class="nh-sugar-grid">
+      <div class="nh-sugar-tile">
+        <small>{{ t('total_sugar') }}</small>
+        <b>{% if sug.sugar is not none %}{{ sug.sugar }} g{% if not sug.sugar_complete %}*{% endif %}{% else %}N/A{% endif %}</b>
+        <span class="nh-sugar-sub">Includes natural sugars (fruits, milk) &amp; added sugars</span>
+      </div>
+      <div class="nh-sugar-tile">
+        <small>{{ t('added_sugar') }}</small>
+        <b>{% if sug.added_sugar is not none %}{{ sug.added_sugar }} g{% if not sug.added_sugar_complete %}*{% endif %}{% else %}N/A{% endif %}</b>
+        <span class="nh-sugar-sub">AHA daily cap: &le; {{ sug.aha_added_limit_g }} g/day</span>
+      </div>
+    </div>
+    <div class="nh-sugar-guide">
+      {{ t('aha_added_sugar_guide') }}
+      {% if sug.item_count > 0 and (not sug.sugar_complete or not sug.added_sugar_complete) %}
+      <br>* Partial daily total ({{ sug.sugar_known_count }}/{{ sug.item_count }} logged items have verified sugar data).
+      {% endif %}
+    </div>
+  </section>
+
   <!-- 7. My Goals & Plans — prominent card below Fats -->
   <a class="nh-link-banner bg-g mt" href="/goals">
     <span class="row" style="gap:.85rem">

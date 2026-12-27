@@ -15,8 +15,21 @@
     <p class="mut" style="margin-top:.3rem" id="detPageSub">{{ t('detected_sub') if is_scan_flow else t('selected_food_sub') }}</p>
   </div>
 
-  <div class="split mt">
-    <div class="card center" style="min-width:0">
+  <div id="detInvalidState" class="card hidden mt nh-scan-invalid-card" role="alert">
+    <span class="nh-scan-invalid-ico" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    </span>
+    <h3 id="detInvalidTitle">{{ t('non_food_detected') }}</h3>
+    <p id="detInvalidMsg">{{ t('non_food_detected_sub') }}</p>
+    <div class="nh-scan-invalid-acts">
+      <button type="button" class="btn det-act-btn" id="detInvalidScanBtn">{{ t('scan_again') }}</button>
+      <button type="button" class="btn det-act-btn" id="detInvalidChooseBtn">{{ t('choose_photo') }}</button>
+    </div>
+  </div>
+
+  <div class="split mt det-split" id="detMainSplit">
+    <!-- Left Column (Desktop) / Top (Mobile): Photo + Disclaimer + Total Nutrition Composition -->
+    <div class="card det-left-col" style="min-width:0">
       <div id="photo">
         {% if is_scan_flow %}
         <img src="{{ hero_photo }}" alt="{{ title }}" class="det-hero-img">
@@ -27,31 +40,52 @@
         </div>
         {% endif %}
       </div>
-      <div id="aiTotalBadge" class="hidden nh-notice-warn" style="margin-top:.7rem;font-size:.8rem">
-        ⓘ AI-estimated food quantities and nutritional values are approximate.
+      <div id="aiTotalBadge" class="hidden nh-notice-warn det-disclaimer" role="note">
+        <span aria-hidden="true">&#9432;</span>
+        <span>{{ t('ai_approx_disclaimer') }}</span>
+      </div>
+      <div id="pkgTotalBadge" class="hidden nh-notice-warn det-disclaimer" role="note">
+        <span aria-hidden="true">&#9432;</span>
+        <span>{{ t('packaged_approx_disclaimer') }}</span>
       </div>
       {% if skipped_items %}
       <div id="skippedNote" class="nh-notice-err" style="margin-top:.55rem;font-size:.8rem;text-align:left">
         Missing/unreliable estimates skipped: {{ skipped_items|map(attribute='name')|join(', ') }}. Add them from the search below.
       </div>
       {% endif %}
-      <div class="det-summary-grid" id="summaryGrid"></div>
+
+      <div class="det-comp-box" id="totalCompBox">
+        <div class="det-comp-head">
+          <h3>{{ t('total_nutrition_comp') }}</h3>
+          <p class="mut" id="compSub">{{ t('for_scanned_dish_approx') if is_scan_flow else t('for_selected_items') }}</p>
+        </div>
+        <div id="summaryGrid"></div>
+        <div id="partialNote" class="det-partial-note hidden"></div>
+      </div>
     </div>
 
-    <div class="card" style="min-width:0">
-      <h3 style="margin-top:0">{{ t('detected_meal') if is_scan_flow else t('selected_food_items') }}</h3>
-      <div class="pill" style="font-size:.95rem;width:100%;display:flex;align-items:center;gap:.55rem;padding:.5rem .85rem;white-space:normal">
-        <span style="width:28px;height:28px;border-radius:50%;background:var(--g1);color:#fff;display:inline-grid;place-items:center;font-size:.85rem;flex-shrink:0">🍴</span>
-        <span id="plateTitle" style="min-width:0;overflow-wrap:anywhere">{{ title }}</span>
+    <!-- Right Column (Desktop) / Below (Mobile): Compact Meal Tag Summary + Individual Food Cards + Add Dish -->
+    <div class="card det-right-col" style="min-width:0">
+      <div class="det-meal-summary" id="mealSummaryBox">
+        <div class="det-meal-sum-head">
+          <span class="det-meal-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+          </span>
+          <div class="det-meal-sum-titles">
+            <h3 style="margin:0">{{ t('detected_meal') if is_scan_flow else t('selected_meal') }}</h3>
+            <span class="mut det-meal-count" id="mealCountSub"></span>
+          </div>
+        </div>
+        <div class="det-meal-tags" id="plateTags"></div>
       </div>
 
       <div id="scannedSection" class="mt">
-        <h3 style="margin:.6rem 0 .35rem">{{ t('scanned_items_hdr') if is_scan_flow else t('selected_items_hdr') }}</h3>
+        <h3 class="det-sec-hdr" id="scannedHdr">{{ t('scanned_items_hdr') if is_scan_flow else t('selected_items_hdr') }}</h3>
         <div id="scannedList"></div>
       </div>
 
       <div id="manualSection" class="mt hidden">
-        <h3 style="margin:.6rem 0 .35rem">{{ t('added_manually_hdr') if is_scan_flow else t('selected_items_hdr') }}</h3>
+        <h3 class="det-sec-hdr" id="manualHdr">{{ t('added_manually_hdr') if is_scan_flow else t('selected_items_hdr') }}</h3>
         <div id="manualList"></div>
       </div>
 
@@ -71,8 +105,8 @@
   <input type="file" id="scanGalleryInput" accept="image/jpeg,image/png,image/webp" hidden>
   <div id="reScanStatus" class="card hidden mt center nh-notice-ok" role="status">Analyzing your meal...</div>
 
-  <div class="mob-sticky-bar">
-    <div class="det-action-bar mt">
+  <div class="mob-sticky-bar det-bottom-bar" id="detBottomBar">
+    <div class="det-action-bar">
       <button type="button" class="btn det-act-btn" id="scanAgainBtn" aria-label="{{ t('scan_again') }}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.5"/></svg>
         <span>{{ t('scan_again') }}</span>
@@ -127,29 +161,46 @@ const APPROX_LBL = {{ t('approx_ai')|tojson }};
 const VERIFIED_LBL = 'Database matched';
 const FROM_DB_LBL = 'From database';
 const VERIFY_HINT = 'Please verify this food';
+const LBL_SHOW_LESS = {{ t('show_less')|tojson }};
+const LBL_MORE = {{ t('more_items')|tojson }};
+const LBL_SCANNED_HDR = {{ (t('scanned_items_hdr') if is_scan_flow else t('selected_items_hdr'))|tojson }};
+const LBL_MANUAL_HDR = {{ (t('added_manually_hdr') if is_scan_flow else t('selected_items_hdr'))|tojson }};
 const SUBMIT_IDEMP = 'meal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+
+/* Exact 10-nutrient order for individual cards (2-column grid):
+   Row 1: Calories | Protein
+   Row 2: Carbs | Fats
+   Row 3: Fiber | Calcium
+   Row 4: Sugar | Added Sugar
+   Row 5: Iron | Vitamin C */
 const NUT_META = [
-  ['kcal', 'Calories', 'kcal'],
-  ['protein', 'Protein', 'g'],
-  ['carbs', 'Carbs', 'g'],
-  ['fats', 'Fats', 'g'],
-  ['fiber', 'Fiber', 'g'],
-  ['calcium', 'Calcium', 'mg'],
-  ['iron', 'Iron', 'mg'],
-  ['vitc', 'Vitamin C', 'mg'],
+  ['kcal', {{ t('calories')|tojson }}, 'kcal'],
+  ['protein', {{ t('protein')|tojson }}, 'g'],
+  ['carbs', {{ t('carbs')|tojson }}, 'g'],
+  ['fats', {{ t('fats')|tojson }}, 'g'],
+  ['fiber', {{ t('fiber')|tojson }}, 'g'],
+  ['calcium', {{ t('calcium')|tojson }}, 'mg'],
+  ['sugar', {{ t('sugar')|tojson }}, 'g'],
+  ['added_sugar', {{ t('added_sugar')|tojson }}, 'g'],
+  ['iron', {{ t('iron')|tojson }}, 'mg'],
+  ['vitc', {{ t('vitamin_c')|tojson }}, 'mg'],
 ];
+const NUT_MAP = Object.fromEntries(NUT_META.map(m => [m[0], m]));
+const MINOR_ACCOMP_RE = /\b(chutney|pickle|achaar|lonche|thecha|papad|salad|koshimbir|raita|curd|dahi|lemon|nimbu|onion|mirchi|chilli|chili|sauce|ketchup|dip|garnish|coriander|mint|salt|water)\b/i;
+
 let addTimer = null;
 let isScanning = false;
+let tagsExpanded = false;
 
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
 function isMissing(v){ return v === null || v === undefined || v === '' || Number.isNaN(Number(v)); }
 function fmtNum(v, key){
-  if(isMissing(v)) return 'Not available';
+  if(isMissing(v)) return 'N/A';
   const n = Number(v);
   return key === 'kcal' ? `${Math.round(n)}` : n.toFixed(1).replace(/\.0$/, '');
 }
 function fmtValUnit(v, key, unit){
-  if(isMissing(v)) return 'Not available';
+  if(isMissing(v)) return 'N/A';
   return `${fmtNum(v, key)} ${unit}`;
 }
 
@@ -165,6 +216,63 @@ function recalcAiFromGrams(it, newGrams){
     const raw = p100[k];
     it[k] = isMissing(raw) ? null : Number(raw) * (g / 100);
   });
+}
+
+function renderTagSummary(){
+  const n = ITEMS.length;
+  const subEl = $('#mealCountSub');
+  if(IS_SCAN_FLOW){
+    subEl.textContent = n === 1 ? '1 food item detected' : `${n} food items detected`;
+  } else {
+    subEl.textContent = n === 1 ? '1 food item selected' : `${n} food items selected`;
+  }
+  const names = ITEMS.map(f => String(f.name || '').trim()).filter(Boolean);
+  NHFoodList.render($('#plateTags'), names, {
+    limit: 5,
+    expanded: tagsExpanded,
+    moreLabel: LBL_MORE,
+    lessLabel: LBL_SHOW_LESS,
+    emptyText: 'No items',
+    prioritizeMains: true,
+    onToggle: (nextExp) => { tagsExpanded = nextExp; },
+  });
+}
+
+function renderTotalComp(totals, knownCnt, itemCnt){
+  function fmtTot(k){
+    const [, , unit] = NUT_MAP[k];
+    if(!itemCnt || !knownCnt[k]) return 'N/A';
+    const partial = knownCnt[k] < itemCnt;
+    return `${fmtNum(totals[k], k)} ${unit}${partial ? '*' : ''}`;
+  }
+  const anyPartial = itemCnt > 0 && NUT_META.some(([k]) => knownCnt[k] > 0 && knownCnt[k] < itemCnt);
+
+  $('#summaryGrid').innerHTML = `
+    <div class="det-comp-kcal">
+      <span>${esc(NUT_MAP.kcal[1])}</span>
+      <b>${fmtTot('kcal')}</b>
+    </div>
+    <div class="det-comp-macros">
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.protein[1])}</span><b>${fmtTot('protein')}</b></div>
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.carbs[1])}</span><b>${fmtTot('carbs')}</b></div>
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.fats[1])}</span><b>${fmtTot('fats')}</b></div>
+    </div>
+    <div class="det-comp-pairs">
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.fiber[1])}</span><b>${fmtTot('fiber')}</b></div>
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.calcium[1])}</span><b>${fmtTot('calcium')}</b></div>
+      <div class="det-comp-cell is-sugar"><span>${esc(NUT_MAP.sugar[1])}</span><b>${fmtTot('sugar')}</b></div>
+      <div class="det-comp-cell is-sugar"><span>${esc(NUT_MAP.added_sugar[1])}</span><b>${fmtTot('added_sugar')}</b></div>
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.iron[1])}</span><b>${fmtTot('iron')}</b></div>
+      <div class="det-comp-cell"><span>${esc(NUT_MAP.vitc[1])}</span><b>${fmtTot('vitc')}</b></div>
+    </div>
+  `;
+  const pn = $('#partialNote');
+  if(anyPartial){
+    pn.textContent = '* Partial total — some items do not have verified data for this nutrient.';
+    pn.classList.remove('hidden');
+  } else {
+    pn.classList.add('hidden');
+  }
 }
 
 function renderCard(f, idx){
@@ -186,7 +294,7 @@ function renderCard(f, idx){
     ? `<span class="pill" style="background:#f1f5f9;color:#475569;font-size:.72rem;padding:.14rem .5rem">Standard serving (est.)</span>`
     : '';
   const verifyBadge = (!isManual && needsVerify)
-    ? `<span class="pill" style="background:#fee2e2;color:#991b1b;font-size:.72rem;padding:.14rem .5rem">⚠ ${esc(VERIFY_HINT)}</span>`
+    ? `<span class="pill" style="background:#fee2e2;color:#991b1b;font-size:.72rem;padding:.14rem .5rem">&#9888; ${esc(VERIFY_HINT)}</span>`
     : '';
   const hasCands = f.db_candidates && f.db_candidates.length > 0;
   const aiAlts = Array.isArray(f.alternatives) ? f.alternatives.filter(a => a && a.toLowerCase() !== String(f.name || '').toLowerCase()) : [];
@@ -210,7 +318,8 @@ function renderCard(f, idx){
   const qDisp = Number.isInteger(q) ? q : Number(q.toFixed(2));
   const nutGrid = NUT_META.map(([k, lbl, unit])=>{
     const v = isMissing(f[k]) ? null : Number(f[k]) * q;
-    return `<div class="det-nut-cell"><span>${lbl}</span><b>${fmtValUnit(v, k, unit)}</b></div>`;
+    const isSugar = (k === 'sugar' || k === 'added_sugar');
+    return `<div class="det-nut-cell${isSugar ? ' is-sugar-cell' : ''}"><span>${esc(lbl)}</span><b>${fmtValUnit(v, k, unit)}</b></div>`;
   }).join('');
 
   return `<div class="det-card ${isAi ? 'is-ai' : 'is-db'}" data-idx="${idx}">
@@ -236,29 +345,27 @@ function renderCard(f, idx){
 
 function render(){
   let hasAi = false;
+  let hasPackagedEst = false;
   const totals = {};
-  const hasNull = {};
-  NUT_META.forEach(([k])=>{ totals[k] = 0; hasNull[k] = false; });
+  const knownCnt = {};
+  NUT_META.forEach(([k])=>{ totals[k] = 0; knownCnt[k] = 0; });
 
   ITEMS.forEach(f=>{
     const q = Number(f.qty || 1);
     if(f.source === 'ai') hasAi = true;
+    if(f.is_packaged && f.estimate_basis !== 'label_read') hasPackagedEst = true;
     NUT_META.forEach(([k])=>{
-      if(isMissing(f[k])){
-        hasNull[k] = true;
-      } else {
+      if(!isMissing(f[k])){
         totals[k] += Number(f[k]) * q;
+        knownCnt[k] += 1;
       }
     });
   });
 
-  $('#summaryGrid').innerHTML = NUT_META.map(([k, lbl, unit])=>{
-    const valStr = !ITEMS.length ? 'not available' : (hasNull[k] ? `${fmtNum(totals[k], k)} ${unit} (partial)` : `${fmtNum(totals[k], k)} ${unit}`);
-    return `<div class="det-sum-cell"><small>${lbl}</small><b>${valStr}</b></div>`;
-  }).join('');
-
+  renderTotalComp(totals, knownCnt, ITEMS.length);
   $('#aiTotalBadge').classList.toggle('hidden', !hasAi);
-  $('#plateTitle').textContent = ITEMS.map(f=>f.name).join(', ') || 'No items';
+  $('#pkgTotalBadge').classList.toggle('hidden', !hasPackagedEst);
+  renderTagSummary();
 
   const scannedHtml = [];
   const manualHtml = [];
@@ -268,6 +375,8 @@ function render(){
     else scannedHtml.push(html);
   });
 
+  $('#scannedHdr').textContent = scannedHtml.length ? `${LBL_SCANNED_HDR} (${scannedHtml.length})` : LBL_SCANNED_HDR;
+  $('#manualHdr').textContent = manualHtml.length ? `${LBL_MANUAL_HDR} (${manualHtml.length})` : LBL_MANUAL_HDR;
   $('#scannedSection').classList.toggle('hidden', scannedHtml.length === 0);
   $('#scannedList').innerHTML = scannedHtml.join('');
   $('#manualSection').classList.toggle('hidden', manualHtml.length === 0);
@@ -336,7 +445,8 @@ function render(){
       ITEMS[idx] = {
         source: 'db', _section: prevSec, id: detail.id, name: detail.name, qty: prevQty, unit: detail.unit,
         kcal: detail.kcal ?? null, protein: detail.protein ?? null, carbs: detail.carbs ?? null, fats: detail.fats ?? null,
-        fiber: detail.fiber ?? null, vitc: detail.vitc ?? null, calcium: detail.calcium ?? null, iron: detail.iron ?? null,
+        fiber: detail.fiber ?? null, sugar: detail.sugar ?? null, added_sugar: detail.added_sugar ?? null,
+        vitc: detail.vitc ?? null, calcium: detail.calcium ?? null, iron: detail.iron ?? null,
         img: detail.img, uncertain: false, db_candidates: []
       };
       render();
@@ -353,7 +463,7 @@ $('#addQ').oninput = e=>{
       const rows = await api('/api/foods?q=' + encodeURIComponent(v) + '&limit=8');
       if(!rows.length){ $('#addRes').innerHTML = '<div style="padding:.5rem .7rem" class="mut">No matching dish</div>'; $('#addRes').classList.remove('hidden'); return; }
       $('#addRes').innerHTML = rows.map(r=>`<button type="button" class="add-opt" data-id="${escAttr(r.id)}" style="width:100%;text-align:left;padding:.55rem .75rem;border:0;border-bottom:1px solid #eef5ee;background:#fff;cursor:pointer;font:inherit;font-size:.88rem">
-        <b>${esc(r.name)}</b> <small class="mut">&bull; ${isMissing(r.kcal) ? 'not available' : Math.round(r.kcal) + ' kcal'} &bull; ${esc(r.unit || '')}</small>
+        <b>${esc(r.name)}</b> <small class="mut">&bull; ${isMissing(r.kcal) ? 'N/A' : Math.round(r.kcal) + ' kcal'} &bull; ${esc(r.unit || '')}</small>
       </button>`).join('');
       $('#addRes').classList.remove('hidden');
       $$('.add-opt').forEach(btn=>btn.onclick=async()=>{
@@ -361,7 +471,8 @@ $('#addQ').oninput = e=>{
         ITEMS.push({
           source: 'db', _section: 'manual', id: detail.id, name: detail.name, qty: 1, unit: detail.unit,
           kcal: detail.kcal ?? null, protein: detail.protein ?? null, carbs: detail.carbs ?? null, fats: detail.fats ?? null,
-          fiber: detail.fiber ?? null, vitc: detail.vitc ?? null, calcium: detail.calcium ?? null, iron: detail.iron ?? null,
+          fiber: detail.fiber ?? null, sugar: detail.sugar ?? null, added_sugar: detail.added_sugar ?? null,
+          vitc: detail.vitc ?? null, calcium: detail.calcium ?? null, iron: detail.iron ?? null,
           img: detail.img, uncertain: false, db_candidates: []
         });
         $('#addQ').value = '';
@@ -416,7 +527,21 @@ async function handleRescanFile(file, inputEl){
     fd.append('image', shrunk, shrunk.name || file.name || 'meal.jpg');
     const r = await api('/api/scan', fd);
     if(reqId !== rescanSeq) return;
-    if(r.status === 'retry' || r.status === 'error' || r.status === 'no_food'){
+    if(r.status === 'no_food' || r.is_food === false){
+      ITEMS.length = 0;
+      try{
+        sessionStorage.removeItem('scanImg');
+        sessionStorage.removeItem('scanImgId');
+      }catch(_){}
+      const titleTxt = r.title || (r.rejection_reason === 'unidentifiable' ? {{ t('unable_identify_food')|tojson }} : {{ t('non_food_detected')|tojson }});
+      const msgTxt = r.detail || r.message || (r.rejection_reason === 'unidentifiable' ? {{ t('unable_identify_food_sub')|tojson }} : {{ t('non_food_detected_sub')|tojson }});
+      $('#detInvalidTitle').textContent = titleTxt;
+      $('#detInvalidMsg').textContent = msgTxt;
+      $('#detMainSplit').classList.add('hidden');
+      $('#detBottomBar').classList.add('hidden');
+      $('#detInvalidState').classList.remove('hidden');
+      toast(titleTxt);
+    } else if(r.status === 'retry' || r.status === 'error'){
       toast(r.message || 'Scan failed. Please try again.');
     } else {
       if(pendingDataUrl){
@@ -443,12 +568,14 @@ async function handleRescanFile(file, inputEl){
 }
 $('#scanCameraInput').onchange = e=>handleRescanFile(e.target.files && e.target.files[0], e.target);
 $('#scanGalleryInput').onchange = e=>handleRescanFile(e.target.files && e.target.files[0], e.target);
+$('#detInvalidScanBtn').onclick = ()=>$('#scanAgainBtn').click();
+$('#detInvalidChooseBtn').onclick = ()=>$('#choosePhotoBtn').click();
 
 if (IS_SCAN_FLOW) {
   const img = sessionStorage.getItem('scanImg');
   const savedId = sessionStorage.getItem('scanImgId') || '';
   if (img && (!ACTIVE_SCAN_ID || !savedId || savedId === ACTIVE_SCAN_ID)) {
-    $('#photo').innerHTML = `<img src="${img}" alt="Your meal" style="width:100%;max-height:250px;object-fit:cover;border-radius:18px">`;
+    $('#photo').innerHTML = `<img src="${img}" alt="Your meal" class="det-hero-img">`;
   }
 } else {
   try {
@@ -461,7 +588,9 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
   if(!ITEMS.length){ toast({{ t('select_one_err')|tojson }}); return; }
   const payloadItems = ITEMS.map(f=>f.source === 'ai'
     ? {source:'ai', id:f.id, name:f.name, qty:f.qty, grams:f.grams, count:f.count, per_100g:f.per_100g,
-       kcal:f.kcal, protein:f.protein, carbs:f.carbs, fats:f.fats, fiber:f.fiber, calcium:f.calcium, iron:f.iron, vitc:f.vitc}
+       kcal:f.kcal, protein:f.protein, carbs:f.carbs, fats:f.fats, fiber:f.fiber,
+       sugar:f.sugar ?? null, added_sugar:f.added_sugar ?? null,
+       calcium:f.calcium, iron:f.iron, vitc:f.vitc}
     : {source:'db', id:f.id, qty:f.qty, custom_name:f.custom_name || ''}
   );
   const r = await api('/api/meals', {meal_time: meal, day: mealDay, tz: getBrowserTz(), items: payloadItems, idempotency_key: SUBMIT_IDEMP});

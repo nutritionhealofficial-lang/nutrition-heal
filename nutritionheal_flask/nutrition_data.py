@@ -238,7 +238,8 @@ _RAW_ING_RE = re.compile(r"\b(gram flour|wheat flour|maida|atta|cooking oil|suga
 
 
 def _make_food(fid, name, state_section, sub_region, cuisines, kcal, protein, carbs, fats, fiber, vitc, calcium, iron,
-               unit="1 serving", raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, source_file="", has_nonveg_col=False):
+               unit="1 serving", raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, source_file="", has_nonveg_col=False,
+               sugar=None, added_sugar=None, sugar_source="", sugar_status="unavailable"):
     diet, jain, allergens = _infer_diet_and_allergens(name, raw_ing, nonveg_flag, cat_hint, has_nonveg_col=has_nonveg_col)
     meals, price, cook = _infer_meals_price_cook(name, f"{state_section} {sub_region} {cat_hint}", unit, kcal)
     raw_flag = bool(is_raw or _RAW_ING_RE.search(name))
@@ -259,6 +260,11 @@ def _make_food(fid, name, state_section, sub_region, cuisines, kcal, protein, ca
         "vitc": float(vitc) if vitc is not None else None,
         "calcium": float(calcium) if calcium is not None else None,
         "iron": float(iron) if iron is not None else None,
+        "sugar": float(sugar) if sugar is not None else None,
+        "added_sugar": float(added_sugar) if added_sugar is not None else None,
+        "sugar_source": sugar_source or "",
+        "sugar_status": sugar_status or ("unavailable" if sugar is None else "verified_ref"),
+        "category": cat_hint or sub_region or "",
         "price": price,
         "unit": unit,
         "allergens": allergens,
@@ -320,7 +326,8 @@ def _load_csv_datasets():
     seen_ids = set()
 
     def try_add(fname, row_num, fid, name, section, sub, cuisines, kcal, pro, carb, fat, fib, vitc, calc, iron,
-                unit, raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, has_nonveg_col=False):
+                unit, raw_ing="", nonveg_flag=0, cat_hint="", is_raw=False, has_nonveg_col=False,
+                sugar=None, added_sugar=None, sugar_source="", sugar_status="unavailable"):
         DATASET_AUDIT["total_rows"] += 1
         err = _validate_macros(kcal, pro, carb, fat)
         if err:
@@ -333,6 +340,7 @@ def _load_csv_datasets():
             fid, name, section, sub, cuisines, kcal, pro, carb, fat, fib, vitc, calc, iron,
             unit=unit, raw_ing=raw_ing, nonveg_flag=nonveg_flag, cat_hint=cat_hint, is_raw=is_raw,
             source_file=fname, has_nonveg_col=has_nonveg_col,
+            sugar=sugar, added_sugar=added_sugar, sugar_source=sugar_source, sugar_status=sugar_status,
         ))
         DATASET_AUDIT["loaded"] += 1
         return True
@@ -374,6 +382,8 @@ def _load_csv_datasets():
                 _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vit_c_mg")),
                 _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
                 unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)), has_nonveg_col=True,
+                sugar=_sf_opt(r.get("sugar_g")), added_sugar=_sf_opt(r.get("added_sugar_g")),
+                sugar_source=(r.get("sugar_source") or "").strip(), sugar_status=(r.get("sugar_status") or "unavailable").strip(),
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -412,6 +422,8 @@ def _load_csv_datasets():
                 _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vit_c_mg")),
                 _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
                 unit, raw_ing=r.get("ingredients_raw_g") or "", nonveg_flag=int(float(r.get("contains_nonveg") or 0)), has_nonveg_col=True,
+                sugar=_sf_opt(r.get("sugar_g")), added_sugar=_sf_opt(r.get("added_sugar_g")),
+                sugar_source=(r.get("sugar_source") or "").strip(), sugar_status=(r.get("sugar_status") or "unavailable").strip(),
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -437,6 +449,8 @@ def _load_csv_datasets():
                 _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vitamin_c_mg")),
                 _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
                 "1 serving", cat_hint=mg,
+                sugar=_sf_opt(r.get("sugar_g")), added_sugar=_sf_opt(r.get("added_sugar_g")),
+                sugar_source=(r.get("sugar_source") or "").strip(), sugar_status=(r.get("sugar_status") or "unavailable").strip(),
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -474,6 +488,8 @@ def _load_csv_datasets():
                 _sf_opt(r.get("fat_g")), _sf_opt(r.get("fibre_g")), _sf_opt(r.get("vitamin_c_mg")),
                 _sf_opt(r.get("calcium_mg")), _sf_opt(r.get("iron_mg")),
                 "100 g",
+                sugar=_sf_opt(r.get("sugar_g")), added_sugar=_sf_opt(r.get("added_sugar_g")),
+                sugar_source=(r.get("sugar_source") or "").strip(), sugar_status=(r.get("sugar_status") or "unavailable").strip(),
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -514,6 +530,8 @@ def _load_csv_datasets():
                 vitc = _sf_opt(r.get("vitC_mg_per_serving"))
                 calc = _sf_opt(r.get("calcium_mg_per_serving"))
                 iron = _sf_opt(r.get("iron_mg_per_serving"))
+                sug = _sf_opt(r.get("sugar_g_per_serving"))
+                asug = _sf_opt(r.get("added_sugar_g_per_serving"))
             else:
                 unit = "100 g"
                 kcal = _sf_opt(r.get("kcal_per_100g"))
@@ -524,10 +542,14 @@ def _load_csv_datasets():
                 vitc = _sf_opt(r.get("vitC_mg_per_100g"))
                 calc = _sf_opt(r.get("calcium_mg_per_100g"))
                 iron = _sf_opt(r.get("iron_mg_per_100g"))
+                sug = _sf_opt(r.get("sugar_g_per_100g"))
+                asug = _sf_opt(r.get("added_sugar_g_per_100g"))
             if try_add(
                 fname, idx, _slug_id("go", r.get("id"), idx), name, "Goa", cat or "Goa", ["Goan"],
                 kcal, pro, carb, fat, fib, vitc, calc, iron,
                 unit, nonveg_flag=1 if cat in nonveg_cats else 0, cat_hint=cat, is_raw=cat in raw_cats,
+                sugar=sug, added_sugar=asug,
+                sugar_source=(r.get("sugar_source") or "").strip(), sugar_status=(r.get("sugar_status") or "unavailable").strip(),
             ):
                 lc += 1
         record_file(fname, len(rows), lc, len(rows) - lc)
@@ -802,6 +824,44 @@ def totals(items):
                     tot[k] += float(val) * q
             names.append(disp if q == 1 else "%s x%g" % (disp, q))
     return tot, names, has_ai_estimate
+
+
+def sugar_totals(items):
+    """Aggregate total sugar & added sugar with strict null/completeness tracking.
+    Never coerces missing values to 0 and never double-counts calories."""
+    s_sum = 0.0
+    a_sum = 0.0
+    s_known = 0
+    a_known = 0
+    total_items = 0
+    for it in (items or []):
+        total_items += 1
+        q = float(it.get("qty") or 1.0)
+        if it.get("source") == "ai":
+            sv = it.get("sugar")
+            av = it.get("added_sugar")
+        else:
+            f = FOODS_BY_ID.get(it.get("id")) or {}
+            sv = it.get("sugar") if it.get("sugar") is not None else f.get("sugar")
+            av = it.get("added_sugar") if it.get("added_sugar") is not None else f.get("added_sugar")
+        if sv is not None:
+            s_sum += max(0.0, float(sv)) * q
+            s_known += 1
+        if av is not None:
+            a_sum += max(0.0, float(av)) * q
+            a_known += 1
+    return {
+        "sugar": round(s_sum, 2) if s_known > 0 else None,
+        "added_sugar": round(a_sum, 2) if a_known > 0 else None,
+        "sugar_known": s_known,
+        "added_sugar_known": a_known,
+        "sugar_known_count": s_known,
+        "added_sugar_known_count": a_known,
+        "total_items": total_items,
+        "item_count": total_items,
+        "sugar_complete": (total_items > 0 and s_known == total_items),
+        "added_sugar_complete": (total_items > 0 and a_known == total_items),
+    }
 
 
 def _relevant_for_gap(food, primary, pending):
@@ -1457,7 +1517,10 @@ def classify_food_tier(food):
     very_heavy = kcal >= 380.0 and (high_fat or fib_d < 0.8)
     high_concern = bool(is_concern_cue or fats >= 24.0 or (fat_kcal_ratio >= 0.55 and pro_d < 3.0))
 
-    # Nutrient-dense score (rewards protein, fiber, micronutrients; penalises high fat & empty calories)
+    # Nutrient-dense score (rewards protein, fiber, micronutrients; penalises high fat, empty calories & confirmed high added sugar)
+    added_sug = food.get("added_sugar")
+    # Gently penalize only confirmed high added sugar (>10g/serving); never penalize natural fruit sugar or reward missing (None) values
+    added_sugar_penalty = min(3.0, (float(added_sug) - 10.0) * 0.25) if (added_sug is not None and float(added_sug) > 10.0) else 0.0
     health_score = (
         pro_d * 1.6
         + fib_d * 2.2
@@ -1465,6 +1528,7 @@ def classify_food_tier(food):
         - max(0.0, fat_kcal_ratio - 0.30) * 18.0
         - (4.0 if is_concern_cue else 0.0)
         - (2.0 if is_heavy_cue else 0.0)
+        - added_sugar_penalty
     )
 
     # Packaged items can still be nutritionally suitable (e.g. roasted chana, khakhra, makhana, curd, buttermilk, oats)
@@ -1653,7 +1717,11 @@ def build_gap_combos(profile, consumed, cuisine_group=None, budget="budget", pag
                         covers.append((k, amt / pending[k]))
             covers.sort(key=lambda x: -x[1])
             bn = {k: (round(f[k], 1) if f.get(k) is not None else None) for k in CORE_TRACKED}
+            bn["sugar"] = round(f["sugar"], 1) if f.get("sugar") is not None else None
+            bn["added_sugar"] = round(f["added_sugar"], 1) if f.get("added_sugar") is not None else None
             nut_dto = {k: (round(f[k] * q, 1) if f.get(k) is not None else None) for k in NUT}
+            nut_dto["sugar"] = round(f["sugar"] * q, 1) if f.get("sugar") is not None else None
+            nut_dto["added_sugar"] = round(f["added_sugar"] * q, 1) if f.get("added_sugar") is not None else None
             base_pr = gap_pricing.get_food_price(f, cuisine_group=cuisine_group, price_region=eff_region, qty=1.0) if prices_avail else None
             foods_dto.append({
                 "id": f["id"],
@@ -1710,6 +1778,10 @@ def build_gap_combos(profile, consumed, cuisine_group=None, budget="budget", pag
             budget_status = "none"
             above_by = 0
 
+        sug_tot = sugar_totals([
+            {"source": "db", "id": f["id"], "qty": q, "sugar": f.get("sugar"), "added_sugar": f.get("added_sugar")}
+            for f, q in items_with_qty
+        ])
         return {
             "foods": foods_dto,
             "size": len(foods_dto),
@@ -1721,6 +1793,10 @@ def build_gap_combos(profile, consumed, cuisine_group=None, budget="budget", pag
             "key_nutrients": key_nut_labels,
             "total_kcal": round(totals["kcal"], 1),
             "total_fats": round(totals["fats"], 1),
+            "total_sugar": sug_tot["sugar"],
+            "total_added_sugar": sug_tot["added_sugar"],
+            "sugar_complete": sug_tot["sugar_complete"],
+            "added_sugar_complete": sug_tot["added_sugar_complete"],
             "total_price": None if any_unpriced else total_price,
             "budget_status": budget_status,
             "above_by": above_by,

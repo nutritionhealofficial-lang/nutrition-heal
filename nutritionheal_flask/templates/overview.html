@@ -1,4 +1,5 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import food_tag_list with context %}
 {% block title %}{{ t('meal_nutrition_analysis') }} - NutritionHeal{% endblock %}
 {% block header_left %}
 <a class="iconbtn" href="/analysis/log" aria-label="Back">&larr;</a>
@@ -43,10 +44,9 @@
     </div>
     <div class="nh-mb-divider" aria-hidden="true"></div>
     <div class="nh-mb-right">
-      <span class="nh-logged-pill">
-        <span aria-hidden="true">🌿</span>
-        <span>Logged Meal: <b class="meal-name-txt">{{ ov.name }}</b></span>
-      </span>
+      <div class="nh-mb-logged-box">
+        {{ food_tag_list(ov.dish_names, label=t('logged_meal'), empty_text=ov.name, limit=5, show_count=True) }}
+      </div>
       {% if ov.has_ai_estimate %}
       <span class="pill" style="background:#fef3c7;color:#92400e;font-size:.76rem">{{ t('approx_ai') }}</span>
       {% endif %}

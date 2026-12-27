@@ -57,6 +57,11 @@ _MEAL_MIGRATIONS = (
     ("submission_id", "TEXT"),     # client idempotency key -> unique per user
     ("source", "TEXT"),            # scan | manual | gap | demo
     ("est_price", "REAL"),         # estimated total price for gap-filling confirmations
+    ("sugar_g", "REAL"),           # nullable total sugar snapshot (g); NULL = unavailable
+    ("added_sugar_g", "REAL"),     # nullable added sugar snapshot (g); NULL = unavailable
+    ("sugar_known_count", "INTEGER"),
+    ("added_sugar_known_count", "INTEGER"),
+    ("sugar_item_count", "INTEGER"),
 )
 
 

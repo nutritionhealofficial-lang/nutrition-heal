@@ -118,3 +118,30 @@
   {% endfor %}
 </div>
 {%- endmacro %}
+
+
+{% macro food_tag_list(items, label='', empty_text='No items', limit=5, show_count=True, count_label_singular='food item', count_label_plural='food items') -%}
+{% set clean_items = items or [] %}
+<div class="nh-fl-wrap" data-food-list data-limit="{{ limit }}" data-more-lbl="{{ t('more_items') }}" data-less-lbl="{{ t('show_less') }}" data-items='{{ clean_items|tojson }}'>
+  {% if label or show_count %}
+  <div class="nh-fl-head">
+    {% if label %}<span class="nh-fl-label">{{ label }}</span>{% endif %}
+    {% if show_count %}
+    <span class="nh-fl-count" data-fl-count>{{ clean_items|length }} {{ count_label_singular if clean_items|length == 1 else count_label_plural }}</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="nh-fl-tags" data-fl-tags>
+    {% if clean_items %}
+      {% for nm in clean_items %}
+      <span class="nh-fl-tag{% if loop.index > limit %} hidden{% endif %}"{% if loop.index > limit %} data-fl-extra="1"{% endif %}>{{ nm }}</span>
+      {% endfor %}
+      {% if clean_items|length > limit %}
+      <button type="button" class="nh-fl-more" data-fl-toggle aria-expanded="false">+{{ clean_items|length - limit }} {{ t('more_items') }} &#9662;</button>
+      {% endif %}
+    {% else %}
+      <span class="mut nh-fl-empty">{{ empty_text }}</span>
+    {% endif %}
+  </div>
+</div>
+{%- endmacro %}

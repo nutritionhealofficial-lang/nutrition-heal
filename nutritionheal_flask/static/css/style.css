@@ -2147,3 +2147,534 @@ html.dark .auth-logo-big{filter:none !important}
   .nh-recent-card{padding:1rem 1.05rem}
   .nh-recent-grid{grid-template-columns:1fr !important}
 }
+
+
+/* ============================================================================
+   Sugar Integration, Detected Meal Composition UI & Bottom Action Bar Fix
+   ============================================================================ */
+
+/* Fix mismatched white rectangular background behind Scan Again / Choose Photo / Add to Meal Log */
+.detected-page .mob-sticky-bar,
+.detected-page .det-bottom-bar,
+html.dark .detected-page .mob-sticky-bar,
+html.dark .detected-page .det-bottom-bar{
+  position:static !important;
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  margin:1rem 0 0 !important;
+  padding:0 0 calc(.5rem + env(safe-area-inset-bottom)) !important;
+  width:100% !important;
+  box-sizing:border-box;
+}
+.detected-page .det-action-bar{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.6rem;
+  width:100%;
+  margin:0;
+}
+.detected-page .det-act-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.4rem;
+  background:#ffffff;
+  color:var(--g1);
+  border:1.5px solid #2e8b38;
+  border-radius:999px;
+  padding:.68rem .85rem;
+  font-size:.88rem;
+  font-weight:700;
+  min-width:0;
+  width:100%;
+  white-space:nowrap;
+}
+.detected-page .det-act-primary{
+  grid-column:1 / -1;
+  width:100%;
+  border-radius:999px;
+  padding:.82rem 1.1rem;
+  font-size:.98rem;
+}
+@media (min-width: 760px){
+  .detected-page .det-action-bar{
+    grid-template-columns:auto auto 1fr;
+    align-items:center;
+  }
+  .detected-page .det-act-btn{width:auto;padding:.72rem 1.25rem}
+  .detected-page .det-act-primary{grid-column:auto}
+}
+html.dark .detected-page .det-act-btn{
+  background:#14281d;
+  color:#86efac;
+  border-color:#2e6b43;
+}
+
+/* Estimation Disclaimers */
+.det-disclaimer{
+  display:flex;
+  align-items:flex-start;
+  gap:.45rem;
+  text-align:left;
+  margin-top:.65rem;
+  font-size:.8rem;
+  line-height:1.35;
+}
+
+/* Total Nutrition Composition Card (Left Column) */
+.det-left-col{text-align:left}
+.det-comp-box{margin-top:.85rem}
+.det-comp-head{margin-bottom:.6rem}
+.det-comp-head h3{margin:0;font-size:1.05rem;font-weight:800;line-height:1.25}
+.det-comp-head p{margin:.15rem 0 0;font-size:.8rem}
+.det-comp-kcal{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  padding:.65rem .85rem;
+  border-radius:12px;
+  background:#dcfce7;
+  border:1px solid #bbf7d0;
+  margin-bottom:.55rem;
+}
+.det-comp-kcal span{font-weight:700;font-size:.92rem;color:#14532d}
+.det-comp-kcal b{font-weight:800;font-size:1.18rem;color:#14532d;white-space:nowrap}
+.det-comp-macros{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.48rem;
+  margin-bottom:.48rem;
+}
+.det-comp-pairs{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.48rem;
+}
+.det-comp-cell{
+  display:flex;
+  flex-direction:column;
+  gap:.12rem;
+  padding:.52rem .68rem;
+  border-radius:11px;
+  background:#f7fbf7;
+  border:1px solid #e1efe1;
+  min-width:0;
+}
+.det-comp-cell span{
+  font-size:.76rem;
+  font-weight:600;
+  color:var(--mut);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.det-comp-cell b{
+  font-size:.94rem;
+  font-weight:800;
+  color:var(--ink);
+  white-space:nowrap;
+}
+.det-comp-cell.is-sugar{
+  background:#e9f9eb;
+  border-color:#c6eccb;
+}
+.det-comp-cell.is-sugar span{color:#166534}
+.det-comp-cell.is-sugar b{color:#14532d}
+.det-partial-note{
+  margin-top:.45rem;
+  font-size:.74rem;
+  color:var(--mut);
+  line-height:1.3;
+}
+html.dark .det-comp-kcal{background:#153d24;border-color:#26633d}
+html.dark .det-comp-kcal span,html.dark .det-comp-kcal b{color:#dcfce7}
+html.dark .det-comp-cell{background:#14281d;border-color:#264a34}
+html.dark .det-comp-cell span{color:#a7c4b0}
+html.dark .det-comp-cell b{color:#ffffff}
+html.dark .det-comp-cell.is-sugar{background:#173824;border-color:#2b6340}
+html.dark .det-comp-cell.is-sugar span{color:#86efac}
+html.dark .det-comp-cell.is-sugar b{color:#ffffff}
+
+/* Compact Detected Meal / Selected Meal Tag Summary (Right Column Top) */
+.det-meal-summary{
+  padding-bottom:.8rem;
+  border-bottom:1px solid #e4f0e4;
+}
+.det-meal-sum-head{
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  margin-bottom:.65rem;
+}
+.det-meal-ico{
+  width:38px;
+  height:38px;
+  border-radius:11px;
+  background:var(--g1);
+  color:#ffffff;
+  display:inline-grid;
+  place-items:center;
+  flex-shrink:0;
+}
+.det-meal-sum-titles{display:flex;flex-direction:column;min-width:0}
+.det-meal-sum-titles h3{font-size:1.05rem;font-weight:800;line-height:1.2}
+.det-meal-count{font-size:.8rem;line-height:1.25}
+.det-meal-tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.4rem;
+  align-items:center;
+}
+.det-meal-tag{
+  display:inline-flex;
+  align-items:center;
+  padding:.3rem .7rem;
+  border-radius:999px;
+  background:#e6f6e6;
+  border:1px solid #c9e8ca;
+  color:#14532d;
+  font-size:.82rem;
+  font-weight:700;
+  line-height:1.2;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.det-meal-more{
+  display:inline-flex;
+  align-items:center;
+  padding:.3rem .72rem;
+  border-radius:999px;
+  background:#d8f3dc;
+  border:1px solid #95d5a2;
+  color:#0b661a;
+  font:700 .8rem inherit;
+  cursor:pointer;
+}
+.det-meal-more:hover{background:#c5eccb}
+.det-sec-hdr{margin:.65rem 0 .45rem;font-size:1rem;font-weight:800}
+html.dark .det-meal-summary{border-color:#264633}
+html.dark .det-meal-tag{background:#183724;border-color:#2a5b3c;color:#dcfce7}
+html.dark .det-meal-more{background:#1d472c;border-color:#34774c;color:#86efac}
+
+/* Refine heavy dark borders on -, +, x controls in individual food cards */
+.det-card .det-stepper button,
+.det-card .rm-item{
+  border:1px solid #c7d9c9 !important;
+  box-shadow:none !important;
+  border-radius:9px;
+  background:#ffffff;
+  color:var(--ink);
+  font-weight:700;
+  transition:background .15s,border-color .15s;
+}
+.det-card .det-stepper button:hover,
+.det-card .rm-item:hover{
+  background:#eef8ee;
+  border-color:#8ec492 !important;
+}
+html.dark .det-card .det-stepper button,
+html.dark .det-card .rm-item{
+  background:#193524;
+  color:#f0fdf4;
+  border:1px solid #2e5d40 !important;
+}
+html.dark .det-card .det-stepper button:hover,
+html.dark .det-card .rm-item:hover{
+  background:#224831;
+  border-color:#44855d !important;
+}
+.det-nut-cell.is-sugar-cell{
+  background:#f0fbf1;
+  border-color:#cdebd0;
+}
+html.dark .det-nut-cell.is-sugar-cell{
+  background:#163322;
+  border-color:#2b5d3f;
+}
+
+/* My Dashboard — Compact Sugar Monitoring Card */
+.nh-sugar-card{padding:1.15rem 1.35rem}
+.nh-sugar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  flex-wrap:wrap;
+  margin-bottom:.75rem;
+}
+.nh-sugar-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.7rem;
+}
+.nh-sugar-tile{
+  padding:.75rem .9rem;
+  border-radius:14px;
+  background:#f5fbf5;
+  border:1px solid #dcecdc;
+  display:flex;
+  flex-direction:column;
+  gap:.18rem;
+  min-width:0;
+}
+.nh-sugar-tile small{font-size:.78rem;font-weight:700;color:var(--mut)}
+.nh-sugar-tile b{font-size:1.25rem;font-weight:800;color:var(--ink);white-space:nowrap}
+.nh-sugar-tile .nh-sugar-sub{font-size:.76rem;color:var(--mut);line-height:1.3}
+.nh-sugar-guide{
+  margin-top:.65rem;
+  font-size:.76rem;
+  color:var(--mut);
+  line-height:1.35;
+}
+.nh-sugar-pill-ok{background:#dcfce7;color:#15803d;font-size:.74rem;font-weight:700;padding:.18rem .58rem;border-radius:999px}
+.nh-sugar-pill-warn{background:#fef3c7;color:#92400e;font-size:.74rem;font-weight:700;padding:.18rem .58rem;border-radius:999px}
+html.dark .nh-sugar-tile{background:#14281d;border-color:#264a34}
+html.dark .nh-sugar-tile b{color:#ffffff}
+html.dark .nh-sugar-pill-ok{background:#163d24;color:#86efac}
+html.dark .nh-sugar-pill-warn{background:#3d2410;color:#fde68a}
+@media (max-width: 480px){
+  .nh-sugar-grid{grid-template-columns:1fr}
+}
+
+/* History & Recs Sugar Chips */
+.nh-hist-sugar-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.5rem;
+  align-items:center;
+  margin-top:.65rem;
+  padding-top:.6rem;
+  border-top:1px solid #e6f2e5;
+  font-size:.82rem;
+}
+html.dark .nh-hist-sugar-row{border-color:#264633}
+.nh-sugar-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:.3rem;
+  padding:.22rem .65rem;
+  border-radius:999px;
+  background:#eef8ee;
+  border:1px solid #d1e9d1;
+  color:#14532d;
+  font-weight:700;
+  font-size:.78rem;
+}
+html.dark .nh-sugar-chip{background:#163322;border-color:#2b5d3f;color:#dcfce7}
+
+
+/* ============================================================================
+   Standardized Global Food Tag List Component (.nh-fl-*) & Scan Validation Card
+   ============================================================================ */
+.nh-fl-wrap{
+  display:flex;
+  flex-direction:column;
+  gap:.45rem;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.nh-fl-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+  flex-wrap:wrap;
+}
+.nh-fl-label{
+  font-size:.82rem;
+  font-weight:800;
+  color:var(--g1);
+  letter-spacing:.01em;
+}
+.nh-fl-count{
+  font-size:.76rem;
+  font-weight:700;
+  color:var(--mut);
+  white-space:nowrap;
+}
+.nh-fl-tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.38rem;
+  align-items:center;
+  min-width:0;
+  width:100%;
+}
+.nh-fl-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:.32rem;
+  padding:.28rem .68rem;
+  border-radius:999px;
+  background:#e6f6e6;
+  border:1px solid #c9e8ca;
+  color:#14532d;
+  font-size:.81rem;
+  font-weight:700;
+  line-height:1.25;
+  max-width:100%;
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  box-sizing:border-box;
+}
+.nh-fl-tag > span{
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.nh-fl-rm{
+  background:none;
+  border:0;
+  color:#526658;
+  font-weight:800;
+  font-size:.95rem;
+  line-height:1;
+  cursor:pointer;
+  padding:0 .1rem;
+  flex-shrink:0;
+}
+.nh-fl-rm:hover{color:#b91c1c}
+.nh-fl-more{
+  display:inline-flex;
+  align-items:center;
+  padding:.28rem .7rem;
+  border-radius:999px;
+  background:#d8f3dc;
+  border:1px solid #95d5a2;
+  color:#0b661a;
+  font:700 .79rem inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.nh-fl-more:hover{background:#c5eccb}
+.nh-fl-empty{font-size:.82rem}
+html.dark .nh-fl-label{color:#86efac}
+html.dark .nh-fl-tag{background:#183724;border-color:#2a5b3c;color:#dcfce7}
+html.dark .nh-fl-rm{color:#9db8a4}
+html.dark .nh-fl-rm:hover{color:#fca5a5}
+html.dark .nh-fl-more{background:#1d472c;border-color:#34774c;color:#86efac}
+
+/* Meal Nutrition Analysis (overview.html) — Balanced Responsive Meal Banner with Food Tags */
+.nh-meal-banner{
+  display:grid !important;
+  grid-template-columns:auto 1px minmax(0, 1fr);
+  align-items:start;
+  gap:1rem 1.2rem;
+  padding:1.1rem 1.35rem;
+}
+.nh-mb-left{
+  display:flex;
+  align-items:center;
+  gap:.85rem;
+  min-width:0;
+}
+.nh-mb-divider{
+  width:1px;
+  align-self:stretch;
+  min-height:44px;
+  height:auto;
+  background:#dceadc;
+}
+.nh-mb-right{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:.45rem;
+  min-width:0;
+  width:100%;
+}
+.nh-mb-logged-box{
+  width:100%;
+  min-width:0;
+  background:#f4fbf4;
+  border:1px solid #d7edd7;
+  border-radius:16px;
+  padding:.68rem .85rem;
+  box-sizing:border-box;
+}
+html.dark .nh-mb-divider{background:#264633}
+html.dark .nh-mb-logged-box{background:#13281c;border-color:#264a34}
+@media (max-width: 800px){
+  .nh-meal-banner{
+    grid-template-columns:1fr !important;
+    gap:.8rem;
+    padding:1rem;
+  }
+  .nh-mb-divider{display:none !important}
+}
+
+/* Non-Food & Unable to Identify Food Validation State */
+.nh-scan-invalid-card{
+  margin-top:.85rem;
+  padding:1.25rem 1.15rem;
+  border-radius:18px;
+  background:#fff8eb;
+  border:1.5px solid #f59e0b;
+  color:#78350f;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.5rem;
+}
+.nh-scan-invalid-ico{
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  background:#fef3c7;
+  color:#b45309;
+  display:inline-grid;
+  place-items:center;
+}
+.nh-scan-invalid-card h3{margin:0;font-size:1.08rem;font-weight:800;color:#78350f}
+.nh-scan-invalid-card p{margin:0;font-size:.86rem;line-height:1.4;color:#92400e;max-width:420px}
+.nh-scan-invalid-acts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.55rem;
+  width:100%;
+  max-width:380px;
+  margin-top:.45rem;
+}
+html.dark .nh-scan-invalid-card{
+  background:#2d210d;
+  border-color:#b45309;
+  color:#fde68a;
+}
+html.dark .nh-scan-invalid-ico{background:#452c0c;color:#fbbf24}
+html.dark .nh-scan-invalid-card h3{color:#fef3c7}
+html.dark .nh-scan-invalid-card p{color:#fde68a}
+
+
+/* 360px Mobile Polish: Prevent Language Selector & Progress Percentage Wrapping */
+.lang-wrap{
+  flex-wrap:nowrap !important;
+  white-space:nowrap !important;
+  flex-shrink:0;
+}
+.lang-wrap svg{flex-shrink:0}
+select.lang{white-space:nowrap;flex-shrink:0}
+.nh-pct-chip,
+.nh-tg-pct,
+.nh-pct-pill{
+  white-space:nowrap !important;
+  flex-shrink:0;
+}
+@media (max-width: 800px){
+  .nh-bar-row{
+    grid-template-columns:86px minmax(0,1fr) auto !important;
+    gap:.45rem !important;
+  }
+  .nh-pct-chip{
+    padding:.14rem .46rem;
+    font-size:.76rem;
+  }
+}

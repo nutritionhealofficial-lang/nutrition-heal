@@ -34,6 +34,8 @@ _NUT_MAP = (
     ("carbs_g", "carbs"),
     ("fat_g", "fats"),
     ("fiber_g", "fiber"),
+    ("sugar_g", "sugar"),
+    ("added_sugar_g", "added_sugar"),
     ("calcium_mg", "calcium"),
     ("iron_mg", "iron"),
     ("vitamin_c_mg", "vitc"),
@@ -221,8 +223,10 @@ def scan_plate(image_data_url: str, nd_mod=None) -> dict:
     model_used = detect.get("model_used", "")
 
     if not detect["is_food"] or not detect.get("items"):
+        reason = detect.get("rejection_reason") or ("non_food" if not detect["is_food"] else "unidentifiable")
         out = {
             "is_food": False,
+            "rejection_reason": reason,
             "food_name": "",
             "confidence": 0.0,
             "alternatives": [],
@@ -254,6 +258,8 @@ def scan_plate(image_data_url: str, nd_mod=None) -> dict:
             "carbs_g": meal_totals.get("carbs"),
             "fat_g": meal_totals.get("fats"),
             "fiber_g": meal_totals.get("fiber"),
+            "sugar_g": meal_totals.get("sugar"),
+            "added_sugar_g": meal_totals.get("added_sugar"),
             "calcium_mg": meal_totals.get("calcium"),
             "iron_mg": meal_totals.get("iron"),
             "vitamin_c_mg": meal_totals.get("vitc"),

@@ -160,6 +160,7 @@
           <small class="rv-sum-lbl">{{ t('selected_combo') }}</small>
           <strong class="rv-sum-name" id="rvComboName">{{ t('custom_selection') }}</strong>
           <div class="rv-sum-cov" id="rvKeyNuts"></div>
+          <div class="rv-sum-cov" id="rvSugarLine" style="margin-top:.2rem"></div>
         </div>
       </div>
       <div class="rv-sum-right">
@@ -288,6 +289,7 @@ function computeSelectionStats(){
   const totNut = {};
   const hasNull = {};
   GAP_KEYS.forEach(k=>{ totNut[k] = 0; hasNull[k] = false; });
+  let sugarSum = 0, sugarKnown = 0, addedSum = 0, addedKnown = 0;
 
   selectedMap.forEach(entry=>{
     const f = entry.food;
@@ -311,6 +313,14 @@ function computeSelectionStats(){
         totNut[k] += Number(v) * q;
       }
     });
+    const sv = (f.base_nutrition && f.base_nutrition.sugar !== undefined)
+      ? f.base_nutrition.sugar
+      : (bn.sugar !== undefined && bn.sugar !== null ? bn.sugar / origQ : null);
+    if(sv !== null && sv !== undefined){ sugarSum += Number(sv) * q; sugarKnown += 1; }
+    const av = (f.base_nutrition && f.base_nutrition.added_sugar !== undefined)
+      ? f.base_nutrition.added_sugar
+      : (bn.added_sugar !== undefined && bn.added_sugar !== null ? bn.added_sugar / origQ : null);
+    if(av !== null && av !== undefined){ addedSum += Number(av) * q; addedKnown += 1; }
   });
 
   const covVals = [];
@@ -342,6 +352,10 @@ function computeSelectionStats(){
     keyNutLabels: keyNuts.slice(0,4).map(x=>x.lbl),
     overBudget,
     overBy,
+    totalSugar: sugarKnown ? Math.round(sugarSum * 10) / 10 : null,
+    totalAddedSugar: addedKnown ? Math.round(addedSum * 10) / 10 : null,
+    sugarComplete: selectedMap.size > 0 && sugarKnown === selectedMap.size,
+    addedSugarComplete: selectedMap.size > 0 && addedKnown === selectedMap.size,
   };
 }
 
@@ -516,6 +530,12 @@ function renderReviewModal(){
   const st = computeSelectionStats();
   $('#rvComboName').textContent = modalComboLabel || TXT.customSel;
   $('#rvKeyNuts').textContent = st.keyNutLabels.length ? `${TXT.coversKey} ${st.keyNutLabels.join(', ')}` : '';
+  const rvSug = $('#rvSugarLine');
+  if(rvSug){
+    const sStr = st.totalSugar !== null ? `${st.totalSugar} g${st.sugarComplete ? '' : '*'}` : 'N/A';
+    const aStr = st.totalAddedSugar !== null ? `${st.totalAddedSugar} g${st.addedSugarComplete ? '' : '*'}` : 'N/A';
+    rvSug.textContent = `Sugar: ${sStr} · Added Sugar: ${aStr}`;
+  }
   const badge = $('#rvCovBadge');
   badge.className = `recs-cov-badge ${covBadgeClass(st.coveragePct)}`;
   badge.textContent = `📊 ${st.coveragePct}% Coverage`;

@@ -1,4 +1,5 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import food_tag_list with context %}
 {% block title %}{{ t('nutrition_history') }} - NutritionHeal{% endblock %}
 {% block header_left %}
 <a class="iconbtn" href="/my-dashboard" aria-label="Back">&larr;</a>
@@ -99,6 +100,14 @@
         </div>
       </div>
     </div>
+    {% set dsug = h.daily_summary.sugar %}
+    <div class="nh-hist-sugar-row">
+      <span class="nh-sugar-chip">{{ t('sugar') }}: {% if dsug.sugar is not none %}{{ dsug.sugar }} g{% if not dsug.sugar_complete %}*{% endif %}{% else %}N/A{% endif %}</span>
+      <span class="nh-sugar-chip">{{ t('added_sugar') }}: {% if dsug.added_sugar is not none %}{{ dsug.added_sugar }} g{% if not dsug.added_sugar_complete %}*{% endif %}{% else %}N/A{% endif %}</span>
+      {% if dsug.item_count > 0 and (not dsug.sugar_complete or not dsug.added_sugar_complete) %}
+      <small class="mut">* Partial total (some items lack sugar data)</small>
+      {% endif %}
+    </div>
   </section>
 
   <!-- Logged Meals (confirmed consumed meals only, chronologically) -->
@@ -139,14 +148,10 @@
 
       <div class="nh-hm-body">
         <div class="nh-hm-split">
-          <!-- Left (Desktop): Dish names only -->
+          <!-- Left (Desktop): Standardized compact food tags -->
           <div class="nh-hm-dishes-desk">
             <div class="nh-hm-sec-title">Dishes ({{ dish_names|length }})</div>
-            <ul class="nh-dish-name-list">
-              {% for dname in dish_names %}
-              <li>{{ dname }}</li>
-              {% endfor %}
-            </ul>
+            {{ food_tag_list(dish_names, label='', empty_text='No dishes', limit=5, show_count=False) }}
           </div>
 
           <!-- Mobile: Independently collapsible Dishes -->
@@ -155,11 +160,9 @@
               <span>Dishes ({{ dish_names|length }})</span>
               <span class="nh-sub-chev" aria-hidden="true">⌄</span>
             </summary>
-            <ul class="nh-dish-name-list">
-              {% for dname in dish_names %}
-              <li>{{ dname }}</li>
-              {% endfor %}
-            </ul>
+            <div style="margin-top:.45rem">
+              {{ food_tag_list(dish_names, label='', empty_text='No dishes', limit=5, show_count=False) }}
+            </div>
           </details>
 
           <!-- Right (Desktop) / Below (Mobile): Compact Nutrition Summary bars -->
@@ -201,6 +204,14 @@
               </div>
             </div>
             {% endfor %}
+            <div class="nh-micro-box">
+              <small class="mut">{{ t('sugar') }}</small>
+              <div><b>{% if m.sugar.sugar is not none %}{{ m.sugar.sugar }} g{% if not m.sugar.sugar_complete %}*{% endif %}{% else %}N/A{% endif %}</b></div>
+            </div>
+            <div class="nh-micro-box">
+              <small class="mut">{{ t('added_sugar') }}</small>
+              <div><b>{% if m.sugar.added_sugar is not none %}{{ m.sugar.added_sugar }} g{% if not m.sugar.added_sugar_complete %}*{% endif %}{% else %}N/A{% endif %}</b></div>
+            </div>
           </div>
         </details>
       </div>
