@@ -268,3 +268,113 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') syncTimezoneAndDate(true);
 });
 window.addEventListener('focus', () => syncTimezoneAndDate(false));
+
+
+/* ============================================================================
+   Standardized Reusable Food Tag List Component (NHFoodList)
+   - Prioritizes main dishes ahead of minor accompaniments
+   - Caps initial display to 5 tags with independent "+N more" / "Show less"
+   - Collapsing never affects nutritional calculations or selections
+   ============================================================================ */
+window.NHFoodList = (function () {
+  const MINOR_RE = /\b(chutney|pickle|achaar|lonche|thecha|papad|salad|koshimbir|raita|curd|dahi|lemon|nimbu|onion|mirchi|chilli|chili|sauce|ketchup|dip|garnish|coriander|mint|salt|water)\b/i;
+
+  function prioritize(items) {
+    const mains = [];
+    const minors = [];
+    (items || []).forEach(it => {
+      const nm = typeof it === 'string' ? it.trim() : String((it && it.name) || '').trim();
+      if (!nm) return;
+      if (MINOR_RE.test(nm)) minors.push(it);
+      else mains.push(it);
+    });
+    return mains.concat(minors);
+  }
+
+  function render(container, items, opts) {
+    if (!container) return;
+    const cfg = Object.assign({
+      limit: 5,
+      expanded: false,
+      moreLabel: 'more',
+      lessLabel: 'Show less',
+      emptyText: 'No items',
+      prioritizeMains: true,
+      getLabel: it => (typeof it === 'string' ? it : String((it && it.name) || '')),
+      onRemove: null,
+      onToggle: null,
+    }, opts || {});
+
+    const clean = (items || []).filter(it => cfg.getLabel(it).trim().length > 0);
+    const ordered = cfg.prioritizeMains ? prioritize(clean) : clean.slice();
+
+    if (!ordered.length) {
+      container.innerHTML = `<span class="mut nh-fl-empty">${esc(cfg.emptyText)}</span>`;
+      return;
+    }
+    const showAll = cfg.expanded || ordered.length <= cfg.limit;
+    const visible = showAll ? ordered : ordered.slice(0, cfg.limit);
+
+    let html = visible.map((it, idx) => {
+      const lbl = cfg.getLabel(it);
+      const rmBtn = cfg.onRemove
+        ? `<button type="button" class="nh-fl-rm" data-fl-rm="${idx}" aria-label="Remove ${esc(lbl)}">&times;</button>`
+        : '';
+      return `<span class="nh-fl-tag"><span>${esc(lbl)}</span>${rmBtn}</span>`;
+    }).join('');
+
+    if (ordered.length > cfg.limit) {
+      const rem = ordered.length - cfg.limit;
+      html += showAll
+        ? `<button type="button" class="nh-fl-more" data-fl-toggle aria-expanded="true">${esc(cfg.lessLabel)} &#9652;</button>`
+        : `<button type="button" class="nh-fl-more" data-fl-toggle aria-expanded="false">+${rem} ${esc(cfg.moreLabel)} &#9662;</button>`;
+    }
+    container.innerHTML = html;
+
+    const tbtn = container.querySelector('[data-fl-toggle]');
+    if (tbtn) {
+      tbtn.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const nextExp = !cfg.expanded;
+        if (cfg.onToggle) cfg.onToggle(nextExp);
+        render(container, items, Object.assign({}, cfg, { expanded: nextExp }));
+      };
+    }
+    if (cfg.onRemove) {
+      container.querySelectorAll('[data-fl-rm]').forEach(btn => {
+        btn.onclick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const chosenItem = visible[Number(btn.dataset.flRm)];
+          if (chosenItem !== undefined) cfg.onRemove(chosenItem);
+        };
+      });
+    }
+  }
+
+  function hydrateElement(wrap) {
+    if (!wrap || wrap.dataset.flHydrated === '1') return;
+    wrap.dataset.flHydrated = '1';
+    let items = [];
+    try {
+      items = JSON.parse(wrap.dataset.items || '[]');
+    } catch (_) {
+      items = [];
+    }
+    const limit = Math.max(1, parseInt(wrap.dataset.limit || '5', 10) || 5);
+    const moreLabel = wrap.dataset.moreLbl || 'more';
+    const lessLabel = wrap.dataset.lessLbl || 'Show less';
+    const tagsEl = wrap.querySelector('[data-fl-tags]');
+    if (tagsEl && Array.isArray(items) && items.length) {
+      render(tagsEl, items, { limit, moreLabel, lessLabel, prioritizeMains: true });
+    }
+  }
+
+  function initAll(root) {
+    $$( '[data-food-list]', root || document ).forEach(hydrateElement);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => initAll(document));
+  return { prioritize, render, initAll, hydrateElement };
+})();

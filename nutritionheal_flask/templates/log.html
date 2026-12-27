@@ -22,6 +22,17 @@
       <p class="mt" style="margin-bottom:0"><button type="button" id="camLink" class="btn-link" style="background:none;border:0;padding:0;color:var(--g1);font-weight:700;cursor:pointer;font:inherit">📷 <span data-i18n="open_camera">{{ t('open_camera') }}</span></button></p>
       <input type="file" id="scanCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
       <div id="photoNotice" class="hidden nh-notice-warn" role="status"></div>
+      <div id="scanInvalidCard" class="hidden nh-scan-invalid-card" role="alert">
+        <span class="nh-scan-invalid-ico" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </span>
+        <h3 id="scanInvalidTitle">{{ t('non_food_detected') }}</h3>
+        <p id="scanInvalidMsg">{{ t('non_food_detected_sub') }}</p>
+        <div class="nh-scan-invalid-acts">
+          <button type="button" class="btn det-act-btn" id="invalidScanAgainBtn">{{ t('scan_again') }}</button>
+          <button type="button" class="btn det-act-btn" id="invalidChoosePhotoBtn">{{ t('choose_photo') }}</button>
+        </div>
+      </div>
     </div>
 
     <div class="or-badge"><span class="iconbtn" style="font-size:.78rem;font-weight:800;width:38px;height:38px" data-i18n="or_label">{{ t('or_label') }}</span></div>
@@ -152,26 +163,30 @@ function updateContinueBtn(){
   }
 }
 
+let basketExpanded = false;
 function renderBasket(){
   const wrap = $('#basketWrap'), chips = $('#selChips');
   const items = [...chosen.values()];
   updateContinueBtn();
   wrap.classList.toggle('hidden', !items.length);
-  if(!items.length) return;
+  if(!items.length){ basketExpanded = false; return; }
   let tk = 0;
-  chips.innerHTML = items.map(f=>{
-    tk += Number(f.kcal || 0);
-    return `<span class="pill" style="background:#fff;border:1px solid #bce2b8;display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .65rem;font-size:.82rem">
-      <span>${esc(dishName(f))} <small class="mut">(${Math.round(f.kcal)} kcal)</small></span>
-      <button type="button" data-rm="${esc(f.id)}" aria-label="Remove" style="background:none;border:none;cursor:pointer;font-weight:800;color:#666;padding:0">&times;</button>
-    </span>`;
-  }).join('');
+  items.forEach(f => { tk += Number(f.kcal || 0); });
   $('#selCount').textContent = items.length;
   $('#selKcal').textContent = Math.round(tk);
-  $$('[data-rm]').forEach(b=>b.onclick=()=>{
-    chosen.delete(b.dataset.rm);
-    draw();
-    renderBasket();
+  NHFoodList.render(chips, items, {
+    limit: 5,
+    expanded: basketExpanded,
+    moreLabel: tr('more_items') || 'more',
+    lessLabel: tr('show_less') || 'Show less',
+    prioritizeMains: true,
+    getLabel: f => `${dishName(f)} (${Math.round(f.kcal)} kcal)`,
+    onToggle: nextExp => { basketExpanded = nextExp; },
+    onRemove: f => {
+      chosen.delete(f.id);
+      draw();
+      renderBasket();
+    },
   });
 }
 
@@ -253,12 +268,20 @@ async function load(){
 }
 
 function showScanNotice(msg, isWarn = true){
+  $('#scanInvalidCard').classList.add('hidden');
   const el = $('#photoNotice');
   el.textContent = msg;
   el.style.background = isWarn ? '#fef3c7' : '#e8f7e6';
   el.style.borderColor = isWarn ? '#f59e0b' : '#22c55e';
   el.style.color = isWarn ? '#92400e' : '#0b7a1c';
   el.classList.remove('hidden');
+}
+
+function showScanInvalid(title, msg){
+  $('#photoNotice').classList.add('hidden');
+  $('#scanInvalidTitle').textContent = title || tr('non_food_detected');
+  $('#scanInvalidMsg').textContent = msg || tr('non_food_detected_sub');
+  $('#scanInvalidCard').classList.remove('hidden');
 }
 
 window.setLang = async function(l){
@@ -315,7 +338,13 @@ async function handleScanFile(file, inputEl){
     fd.append('image', shrunk, shrunk.name || file.name || 'meal.jpg');
     const r = await api('/api/scan', fd);
     if(reqId !== scanReqSeq) return;
-    if(r.status === 'retry' || r.status === 'error' || r.status === 'no_food'){
+    if(r.status === 'no_food' || r.is_food === false){
+      clearStaleScanPhoto();
+      const titleTxt = r.title || (r.rejection_reason === 'unidentifiable' ? tr('unable_identify_food') : tr('non_food_detected'));
+      const msgTxt = r.detail || r.message || (r.rejection_reason === 'unidentifiable' ? tr('unable_identify_food_sub') : tr('non_food_detected_sub'));
+      showScanInvalid(titleTxt, msgTxt);
+      toast(titleTxt);
+    }else if(r.status === 'retry' || r.status === 'error'){
       clearStaleScanPhoto();
       const msg = r.message || tr('scan_limit_err');
       showScanNotice(msg, true);
@@ -346,6 +375,8 @@ async function handleScanFile(file, inputEl){
 }
 $('#scanCameraInput').onchange = e=>handleScanFile(e.target.files && e.target.files[0], e.target);
 $('#file').onchange = e=>handleScanFile(e.target.files && e.target.files[0], e.target);
+$('#invalidScanAgainBtn').onclick = ()=>$('#camLink').click();
+$('#invalidChoosePhotoBtn').onclick = ()=>$('#choosePhotoBtn').click();
 
 $('#stateSec').onchange = ()=>{ curLimit = 10; updateSubRegions(); load(); };
 $('#subReg').onchange = ()=>{ curLimit = 10; load(); };

@@ -349,7 +349,7 @@ def save_flow():
 
 
 def items_valid(items):
-    if not isinstance(items, list) or not 1 <= len(items) <= 30:
+    if not isinstance(items, list) or not 1 <= len(items) <= 60:
         return None
     out = []
     for it in items:
@@ -388,7 +388,7 @@ def items_valid(items):
             per_100g_clean = None
             if per_100g_raw is not None:
                 per_100g_clean = {}
-                for mk in nd.NUT:
+                for mk in (*nd.NUT, "sugar", "added_sugar"):
                     rv = per_100g_raw.get(mk)
                     if rv is None or str(rv).strip() == "":
                         per_100g_clean[mk] = None
@@ -415,7 +415,7 @@ def items_valid(items):
             }
             if per_100g_clean is not None:
                 clean_ai["per_100g"] = per_100g_clean
-            for mk in nd.NUT:
+            for mk in (*nd.NUT, "sugar", "added_sugar"):
                 raw_mv = it.get(mk, it.get("estimated_calories") if mk == "kcal" else None)
                 if raw_mv is None or str(raw_mv).strip() == "":
                     if per_100g_clean is not None and per_100g_clean.get(mk) is not None and grams_val is not None:
@@ -528,6 +528,8 @@ def _expand_meal_items(raw_items, lang="en"):
         if it.get("source") == "ai":
             name = str(it.get("name") or "Estimated dish").strip()
             nut = {k: (round(float(it[k]) * qty, 1) if it.get(k) is not None else None) for k in nd.NUT}
+            nut["sugar"] = round(float(it["sugar"]) * qty, 1) if it.get("sugar") is not None else None
+            nut["added_sugar"] = round(float(it["added_sugar"]) * qty, 1) if it.get("added_sugar") is not None else None
             dishes.append({
                 "id": it.get("id") or "ai_item",
                 "name": name,
@@ -543,6 +545,8 @@ def _expand_meal_items(raw_items, lang="en"):
                 continue
             name = it.get("custom_name") or nd.localized_name(f, lang)
             nut = {k: (round(float(f[k]) * qty, 1) if f.get(k) is not None else None) for k in nd.NUT}
+            nut["sugar"] = round(float(f["sugar"]) * qty, 1) if f.get("sugar") is not None else None
+            nut["added_sugar"] = round(float(f["added_sugar"]) * qty, 1) if f.get("added_sugar") is not None else None
             dishes.append({
                 "id": fid,
                 "name": name,
@@ -616,10 +620,17 @@ def summary(u, day=None, tz_name=None):
          "pend_pct": pend_pct[k], "target": r1(tg.get(k, 0.0)), "consumed": r1(c[k])}
         for k in nd.CORE_TRACKED
     ]
-    rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber, logged_at_utc, created_at, tz FROM meals "
+    rows = q("SELECT id, name, meal_time, items, kcal, protein, carbs, fats, fiber, "
+             "sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count, "
+             "logged_at_utc, created_at, tz FROM meals "
              "WHERE user_id=? AND day=? ORDER BY id DESC", (u["id"], day_str))
     today_meals = []
     any_ai = False
+    day_sugar_sum = 0.0
+    day_added_sum = 0.0
+    day_sugar_known_items = 0
+    day_added_known_items = 0
+    day_total_items = 0
     for r in rows:
         try:
             raw_items = json.loads(r["items"] or "[]")
@@ -628,6 +639,27 @@ def summary(u, day=None, tz_name=None):
         has_ai = any(isinstance(it, dict) and it.get("source") == "ai" for it in raw_items)
         if has_ai:
             any_ai = True
+        # Use stored snapshot if present; else compute from logged items for legacy rows
+        if r["sugar_item_count"] is not None:
+            m_sug = r["sugar_g"]
+            m_asug = r["added_sugar_g"]
+            m_sk = int(r["sugar_known_count"] or 0)
+            m_ak = int(r["added_sugar_known_count"] or 0)
+            m_ic = int(r["sugar_item_count"] or 0)
+        else:
+            st_calc = nd.sugar_totals(raw_items)
+            m_sug = st_calc["sugar"]
+            m_asug = st_calc["added_sugar"]
+            m_sk = st_calc["sugar_known"]
+            m_ak = st_calc["added_sugar_known"]
+            m_ic = st_calc["total_items"]
+        if m_sug is not None:
+            day_sugar_sum += float(m_sug)
+        if m_asug is not None:
+            day_added_sum += float(m_asug)
+        day_sugar_known_items += m_sk
+        day_added_known_items += m_ak
+        day_total_items += m_ic
         today_meals.append({
             "id": r["id"],
             "name": r["name"],
@@ -640,8 +672,29 @@ def summary(u, day=None, tz_name=None):
             "carbs": r1(r["carbs"]),
             "fats": r1(r["fats"]),
             "fiber": r1(r["fiber"]),
+            "sugar": r1(m_sug) if m_sug is not None else None,
+            "added_sugar": r1(m_asug) if m_asug is not None else None,
+            "sugar_complete": (m_ic > 0 and m_sk == m_ic),
+            "added_sugar_complete": (m_ic > 0 and m_ak == m_ic),
             "has_ai_estimate": has_ai,
         })
+    # AHA added-sugar upper guidance (g/day): 36 g for men, 25 g for women/other (NOT a deficiency/goal target)
+    added_sugar_limit = 36 if str(u.get("gender") or "").lower() == "male" else 25
+    sugar_summary = {
+        "sugar": r1(day_sugar_sum) if day_sugar_known_items > 0 else None,
+        "added_sugar": r1(day_added_sum) if day_added_known_items > 0 else None,
+        "sugar_known_items": day_sugar_known_items,
+        "added_sugar_known_items": day_added_known_items,
+        "sugar_known_count": day_sugar_known_items,
+        "added_sugar_known_count": day_added_known_items,
+        "total_items": day_total_items,
+        "item_count": day_total_items,
+        "sugar_complete": (day_total_items > 0 and day_sugar_known_items == day_total_items),
+        "added_sugar_complete": (day_total_items > 0 and day_added_known_items == day_total_items),
+        "added_sugar_limit_g": added_sugar_limit,
+        "aha_added_limit_g": added_sugar_limit,
+        "added_sugar_pct": min(100, round(day_added_sum / added_sugar_limit * 100)) if day_added_known_items > 0 else 0,
+    }
     water_target = round(float(tg.get("water") or 2.3), 2)
     water_cur = round(float(plan["water_l"]), 2) if plan.get("water_l") is not None else round(float(nd.WATER_MID_L.get(u.get("water"), 1.5)), 2)
     water_left = round(max(0.0, water_target - water_cur), 2)
@@ -670,6 +723,7 @@ def summary(u, day=None, tz_name=None):
         "meals_today": len(today_meals),
         "today_meals": today_meals,
         "recent_meals": recent_confirmed_meals(u, limit=3, tz_name=tz_ok, lang=lang),
+        "sugar_summary": sugar_summary,
         "needs_routine_setup": bool(u.get("needs_routine_setup")),
     }
 
@@ -752,6 +806,9 @@ def meal_analysis(u, meal_time, day_str=None, tz_name=None):
     primary_gap = active_gaps[0] if active_gaps else "kcal"
     meal_completed = bool(rows_db) and all(r["covered"] for r in rows if r["key"] in nd.CORE_TRACKED)
     lbl = meal_label_i18n(mt, lang)
+    dish_names = list(dict.fromkeys(d["name"] for d in dishes if d.get("name")))
+    if not dish_names and meal_names:
+        dish_names = [p.strip() for p in meal_names[-1].split(",") if p.strip()]
     return {
         "id": latest_id,
         "day": d_str,
@@ -763,7 +820,8 @@ def meal_analysis(u, meal_time, day_str=None, tz_name=None):
         "in_routine": in_routine,
         "outside_routine": not in_routine and mc.is_valid(mt),
         "has_confirmed_meals": bool(rows_db),
-        "name": ", ".join(dict.fromkeys(d["name"] for d in dishes)) or (meal_names[-1] if meal_names else lbl),
+        "name": ", ".join(dish_names) or (meal_names[-1] if meal_names else lbl),
+        "dish_names": dish_names,
         "dishes": dishes,
         "has_ai_estimate": has_ai,
         "target": {k: r1(mt_target.get(k, 0.0)) for k in nd.NUT},
@@ -1622,11 +1680,13 @@ def _history_payload(u, day_str=None, tz_name=None):
 
     rows = q(
         "SELECT id, meal_time, name, items, kcal, protein, carbs, fats, fiber, vitc, calcium, iron, "
+        "sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count, "
         "logged_at_utc, created_at, tz, source, est_price FROM meals "
         "WHERE user_id=? AND day=? ORDER BY id ASC",
         (u["id"], sel_day),
     )
     grouped = {}
+    all_day_raw_items = []
     for r in rows:
         mt = r["meal_time"] or "o"
         grp = grouped.setdefault(mt, {
@@ -1636,6 +1696,7 @@ def _history_payload(u, day_str=None, tz_name=None):
             "time_range": mc.MEAL_TIME_RANGE.get(mt, ""),
             "consumed": {k: 0.0 for k in nd.NUT},
             "dishes": [],
+            "raw_items": [],
             "first_time": "",
             "last_time": "",
             "record_ids": [],
@@ -1652,6 +1713,9 @@ def _history_payload(u, day_str=None, tz_name=None):
             raw_items = json.loads(r["items"] or "[]")
         except Exception:
             raw_items = []
+        if isinstance(raw_items, list):
+            grp["raw_items"].extend(raw_items)
+            all_day_raw_items.extend(raw_items)
         for d_item in _expand_meal_items(raw_items, lang):
             d_item["meal_record_id"] = r["id"]
             d_item["logged_time"] = tm_str
@@ -1667,6 +1731,7 @@ def _history_payload(u, day_str=None, tz_name=None):
         cons_r = {k: r1(grp["consumed"][k]) for k in nd.NUT}
         rem_r = {k: r1(max(0.0, float(mt_tg.get(k, 0.0)) - grp["consumed"][k])) for k in nd.NUT}
         pct_r = {k: min(100, round(grp["consumed"][k] / mt_tg[k] * 100)) if mt_tg.get(k) else 0 for k in nd.NUT}
+        meal_sug = nd.sugar_totals(grp["raw_items"])
         logged_meals.append({
             "meal_time": mt,
             "meal_label": grp["meal_label"],
@@ -1674,6 +1739,7 @@ def _history_payload(u, day_str=None, tz_name=None):
             "time_range": grp["time_range"],
             "logged_time": grp["first_time"],
             "consumed": cons_r,
+            "sugar": meal_sug,
             "target": {k: r1(mt_tg.get(k, 0.0)) for k in nd.NUT},
             "has_target": has_target,
             "remaining": rem_r,
@@ -1682,6 +1748,7 @@ def _history_payload(u, day_str=None, tz_name=None):
             "record_ids": grp["record_ids"],
         })
 
+    day_sug = nd.sugar_totals(all_day_raw_items)
     sel_date_obj = date.fromisoformat(sel_day)
     prev_day = (sel_date_obj - timedelta(days=1)).isoformat()
     next_day = (sel_date_obj + timedelta(days=1)).isoformat()
@@ -1702,6 +1769,7 @@ def _history_payload(u, day_str=None, tz_name=None):
             "consumed": {k: r1(v) for k, v in cons_day.items()},
             "remaining": daily_rem,
             "pct": daily_pct,
+            "sugar": day_sug,
         },
         "logged_meals": logged_meals,
         "meal_count": len(logged_meals),
@@ -1853,6 +1921,8 @@ def _food_dto(f, u, pref_cuisine, lang):
         protein=round(f["protein"], 1),
         carbs=round(f["carbs"], 1),
         fats=round(f["fats"], 1),
+        sugar=round(f["sugar"], 1) if f.get("sugar") is not None else None,
+        added_sugar=round(f["added_sugar"], 1) if f.get("added_sugar") is not None else None,
         unit=f["unit"],
         state_section=f["state_section"],
         sub_region=f["sub_region"],
@@ -2103,9 +2173,28 @@ def api_scan():
         return jsonify(status="error", error_code="service_unavailable", error=msg, message=msg), 500
 
     if not res.get("is_food") or not res.get("items"):
+        # Clear any previous scan results in session so stale items cannot be logged
+        fl = flow()
+        fl.pop("items", None)
+        fl.pop("skipped_items", None)
+        fl.pop("cands", None)
+        fl.pop("scan_id", None)
+        fl.pop("scan_mode", None)
+        save_flow()
+        reason = res.get("rejection_reason") or "non_food"
+        if reason == "unidentifiable":
+            title_txt = translate("unable_identify_food", lang)
+            msg_txt = translate("unable_identify_food_sub", lang)
+        else:
+            reason = "non_food"
+            title_txt = translate("non_food_detected", lang)
+            msg_txt = translate("non_food_detected_sub", lang)
         return jsonify(
             status="no_food",
             is_food=False,
+            rejection_reason=reason,
+            title=title_txt,
+            detail=msg_txt,
             food_name="",
             confidence=res.get("confidence", 0.0),
             nutrition={},
@@ -2243,6 +2332,10 @@ def flow_detected():
                 "carbs": i.get("carbs"),
                 "fats": i.get("fats"),
                 "fiber": i.get("fiber"),
+                "sugar": i.get("sugar"),
+                "added_sugar": i.get("added_sugar"),
+                "sugar_source": i.get("sugar_source", ""),
+                "sugar_status": i.get("sugar_status", "ai_estimate" if i.get("sugar") is not None else "unavailable"),
                 "vitc": i.get("vitc"),
                 "calcium": i.get("calcium"),
                 "iron": i.get("iron"),
@@ -2314,6 +2407,7 @@ def _save_meal(uid, meal_time, items, day=None, tz_name=None, submission_id=None
             return existing["id"], True
 
     tot, names, _has_ai = nd.totals(items)
+    st = nd.sugar_totals(items)
     c = conn()
     try:
         with c:
@@ -2330,10 +2424,13 @@ def _save_meal(uid, meal_time, items, day=None, tz_name=None, submission_id=None
                 )
             cur = c.execute(
                 "INSERT INTO meals(user_id, day, meal_time, name, items, " + ",".join(nd.NUT) +
+                ", sugar_g, added_sugar_g, sugar_known_count, added_sugar_known_count, sugar_item_count"
                 ", logged_at_utc, tz, submission_id, source, est_price) VALUES(?,?,?,?,?," +
-                ",".join("?" * len(nd.NUT)) + ",?,?,?,?,?)",
+                ",".join("?" * len(nd.NUT)) + ",?,?,?,?,?,?,?,?,?,?)",
                 (uid, local_day, meal_time, ", ".join(names)[:120], json.dumps(items),
-                 *[tot[k] for k in nd.NUT], now_utc.isoformat(), tz_ok, sub_id, source, est_price),
+                 *[tot[k] for k in nd.NUT],
+                 st["sugar"], st["added_sugar"], st["sugar_known"], st["added_sugar_known"], st["total_items"],
+                 now_utc.isoformat(), tz_ok, sub_id, source, est_price),
             )
             return cur.lastrowid, False
     except sqlite3.IntegrityError:
