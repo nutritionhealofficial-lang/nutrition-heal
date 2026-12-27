@@ -1470,31 +1470,34 @@ def api_me():
 
 @app.post("/api/auth/forgot-password")
 def forgot_password():
+    lang = session.get("lang", "en")
     if not _auth_rate_ok("forgot_password", limit=15, window=300):
         msg = "Too many password reset requests. Please wait a few minutes."
         return jsonify(success=False, error=msg, message=msg), 429
     email = _norm_email(body().get("email", ""))
     if not EMAIL_RE.match(email):
         return jsonify(success=False, error="Enter a valid email address", message="Enter a valid email address"), 400
+    # Enforce backend registration validation before generating or dispatching any OTP
+    if not q1("SELECT 1 FROM users WHERE LOWER(TRIM(email))=? AND COALESCE(is_guest,0)=0", (email,)):
+        msg = translate("email_not_registered", lang)
+        return jsonify(ok=False, success=False, not_registered=True, error=msg, message=msg), 404
     row = q1("SELECT sent_at FROM auth_otps WHERE email=? AND purpose='reset'", (email,))
     if row and time.time() - row["sent_at"] < 30:
         msg = "Please wait 30 seconds before requesting another code"
         return jsonify(success=False, error=msg, message=msg), 429
-    dev_otp = None
-    if q1("SELECT 1 FROM users WHERE LOWER(TRIM(email))=? AND COALESCE(is_guest,0)=0", (email,)):
-        code = _issue_otp(email, "reset")
-        try:
-            send_otp_email(email, code, "Reset your password")
-        except Exception as exc:  # noqa: BLE001
-            app.logger.error("Reset email failed: %s", exc)
-            if not SHOW_OTP:
-                msg = str(exc) if isinstance(exc, RuntimeError) else "Could not send reset email."
-                return jsonify(success=False, error=msg, message=msg), 502
-        if SHOW_OTP:
-            dev_otp = code
-    resp = {"ok": True, "success": True, "message": "If this email is registered, an OTP has been sent to it."}
-    if dev_otp:
-        resp["dev_otp"] = dev_otp
+    code = _issue_otp(email, "reset")
+    try:
+        send_otp_email(email, code, "Reset your password")
+    except Exception as exc:  # noqa: BLE001
+        app.logger.error("Reset email failed: %s", exc)
+        if not SHOW_OTP:
+            run("DELETE FROM auth_otps WHERE email=? AND purpose='reset'", (email,))
+            msg = str(exc) if isinstance(exc, RuntimeError) else "Could not send reset email. Please try again."
+            return jsonify(ok=False, success=False, error=msg, message=msg), 502
+    ok_msg = translate("reset_otp_sent_ok", lang)
+    resp = {"ok": True, "success": True, "message": ok_msg}
+    if SHOW_OTP:
+        resp["dev_otp"] = code
     return jsonify(resp)
 
 

@@ -116,6 +116,10 @@
           <span class="inp-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
           <input id="rEmail" type="email" inputmode="email" placeholder="Enter your email address" autocomplete="email">
         </div>
+        <div id="rNotRegErr" class="dup-email-err hidden" role="alert">
+          <div>{{ t('email_not_registered') }}</div>
+          <div><a href="#" id="rCreateAcctLink" class="dup-login-link">{{ t('create_account_link') }}</a></div>
+        </div>
         <div class="err" id="rErr1" role="status"></div>
         <button class="btn btn-p btn-block" id="rNextBtn" type="button">{{ t('next') }} &rarr;</button>
       </div>
@@ -168,6 +172,7 @@ const VERIFIED_LBL = {{ t('verified_ok')|tojson }};
 const SEND_OTP_LBL = {{ t('send_otp')|tojson }};
 const RESEND_OTP_LBL = {{ t('resend_otp')|tojson }};
 const RESET_SUCCESS_LBL = {{ t('reset_pw_success')|tojson }};
+const RESET_OTP_SENT_LBL = {{ t('reset_otp_sent_ok')|tojson }};
 const RESET_SUBS = {
   1: {{ t('reset_step1_sub')|tojson }},
   2: {{ t('reset_step2_sub')|tojson }},
@@ -209,7 +214,7 @@ function setResetStep(step){
   }
   $('#rpLine1').classList.toggle('done', step > 1);
   $('#rpLine2').classList.toggle('done', step > 2);
-  if (step === 1) { $('#rErr1').textContent = ''; }
+  if (step === 1) { $('#rErr1').textContent = ''; $('#rNotRegErr').classList.add('hidden'); }
   if (step === 2) { $('#rErr2').textContent = ''; $('#rOtp').focus(); }
   if (step === 3) { $('#rErr3').textContent = ''; $('#rPass').focus(); }
 }
@@ -382,23 +387,43 @@ $('#lGo').onclick = ()=>busy($('#lGo'), async()=>{
   }
 }, 'Signing in...');
 
+$('#rEmail').addEventListener('input', ()=>{
+  $('#rErr1').textContent = '';
+  $('#rNotRegErr').classList.add('hidden');
+});
+
+$('#rCreateAcctLink').addEventListener('click', (e)=>{
+  e.preventDefault();
+  const em = ($('#rEmail').value || '').trim();
+  if (em) $('#sEmail').value = em;
+  $('#rNotRegErr').classList.add('hidden');
+  $('#sErr').textContent = '';
+  show('signup');
+  $('#sEmail').focus();
+});
+
 /* ---- Sequential 3-Step Reset Password Handlers ---- */
 async function sendResetOtp(emailVal, triggerBtn, errEl){
   if (rSending) return false;
   rSending = true;
   if (errEl) errEl.textContent = '';
-  const prevTxt = triggerBtn ? triggerBtn.textContent : '';
+  $('#rNotRegErr').classList.add('hidden');
+  const prevHtml = triggerBtn ? triggerBtn.innerHTML : '';
   if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = 'Sending...'; }
   try{
     const r = await authApi('/forgot-password', {email: emailVal});
-    const note = (r.message || 'If this email is registered, an OTP has been sent to it.') + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
+    const note = (r.message || RESET_OTP_SENT_LBL) + (r.dev_otp ? ` (Code: ${r.dev_otp})` : '');
     setStatus($('#rMsg'), note, false);
     $('#rStep2Email').textContent = emailVal;
     startOtpCountdown($('#rResendBtn'), 60, RESEND_OTP_LBL);
     return true;
   }catch(e){
-    if (errEl) setStatus(errEl, e.message, true);
-    if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = prevTxt; }
+    if (e.status === 404 || (e.data && e.data.not_registered)) {
+      $('#rNotRegErr').classList.remove('hidden');
+    } else if (errEl) {
+      setStatus(errEl, e.message, true);
+    }
+    if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.innerHTML = prevHtml; }
     return false;
   }finally{
     rSending = false;
