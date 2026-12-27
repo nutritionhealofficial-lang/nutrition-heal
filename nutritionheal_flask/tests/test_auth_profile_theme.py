@@ -134,19 +134,21 @@ class TestAuthContactProfileTheme(unittest.TestCase):
         self.assertEqual(r_lb.status_code, 200)
         self.assertEqual(dev_b.get("/api/auth/me").status_code, 200)
 
-        # Unregistered email gets generic response and creates NO user
+        # Unregistered email is rejected with 404, sends NO OTP, and creates NO user
         c_rec, h_rec = self._new_client()
         with patch.object(A, "send_otp_email") as m_none:
             r_unreg = c_rec.post("/api/auth/forgot-password", json={"email": "nobody_here_999@example.com"}, headers=h_rec)
-        self.assertEqual(r_unreg.status_code, 200)
+        self.assertEqual(r_unreg.status_code, 404)
         self.assertEqual(m_none.call_count, 0)
-        self.assertIn("if this email is registered", r_unreg.get_json()["message"].lower())
+        self.assertTrue(r_unreg.get_json().get("not_registered"))
+        self.assertEqual(r_unreg.get_json()["message"], "This email address is not registered.")
 
         # Registered email receives reset OTP -> verify -> reset password
         with patch.object(A, "send_otp_email") as m_rst:
             r_fp = c_rec.post("/api/auth/forgot-password", json={"email": email}, headers=h_rec)
         self.assertEqual(r_fp.status_code, 200)
         self.assertEqual(m_rst.call_count, 1)
+        self.assertEqual(r_fp.get_json()["message"], "A verification OTP has been sent to your registered email.")
         rst_otp = r_fp.get_json()["dev_otp"]
 
         r_vr = c_rec.post("/api/auth/verify-otp", json={"email": email, "otp": rst_otp, "purpose": "reset"}, headers=h_rec)

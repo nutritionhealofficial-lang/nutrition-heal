@@ -277,6 +277,11 @@ def test_three_step_reset_password_ui_and_security(env):
     assert 'id="rStep3" class="hidden"' in auth_html
     assert 'id="rChangeEmailBtn"' in auth_html
     assert 'id="rResendBtn"' in auth_html
+    assert 'id="rNotRegErr"' in auth_html
+    assert 'id="rCreateAcctLink"' in auth_html
+    assert "This email address is not registered." in auth_html
+    assert "Create an account" in auth_html
+    assert "If this email is registered, an OTP has been sent to it." not in auth_html
 
     # Register user first
     em = "resetuser@example.com"
@@ -297,14 +302,35 @@ def test_three_step_reset_password_ui_and_security(env):
     assert c_old.post("/api/auth/login", json={"email": em, "password": "OldPassword1"}, headers=h_old).status_code == 200
     assert c_old.get("/api/auth/me").status_code == 200
 
-    # Step 1: invalid email -> 400; unregistered email -> generic 200 (no enumeration); registered email -> OTP
+    # Step 1: invalid email -> 400; unregistered email -> 404 (no OTP generated); registered email -> 200 + OTP
     c_rst, h_rst = _new_client_csrf()
     assert c_rst.post("/api/auth/forgot-password", json={"email": "bad-email"}, headers=h_rst).status_code == 400
     r_unreg = c_rst.post("/api/auth/forgot-password", json={"email": "nobody@example.com"}, headers=h_rst)
-    assert r_unreg.status_code == 200
-    assert "dev_otp" not in r_unreg.get_json()
+    assert r_unreg.status_code == 404
+    j_unreg = r_unreg.get_json()
+    assert j_unreg.get("not_registered") is True
+    assert j_unreg.get("message") == "This email address is not registered."
+    assert "dev_otp" not in j_unreg
+    with nh_app.app.app_context():
+        assert nh_app.q1("SELECT COUNT(*) AS n FROM auth_otps WHERE email='nobody@example.com'")["n"] == 0
 
-    r_fp = c_rst.post("/api/auth/forgot-password", json={"email": em}, headers=h_rst).get_json()
+    # OTP delivery failure -> 502 and deletes unsent OTP so user can retry immediately
+    from unittest import mock
+    orig_show = nh_app.SHOW_OTP
+    nh_app.SHOW_OTP = False
+    try:
+        with mock.patch.object(nh_app, "send_otp_email", side_effect=RuntimeError("SMTP down")):
+            r_fail = c_rst.post("/api/auth/forgot-password", json={"email": em}, headers=h_rst)
+        assert r_fail.status_code == 502
+        with nh_app.app.app_context():
+            assert nh_app.q1("SELECT COUNT(*) AS n FROM auth_otps WHERE email=? AND purpose='reset'", (em,))["n"] == 0
+    finally:
+        nh_app.SHOW_OTP = orig_show
+
+    r_fp_resp = c_rst.post("/api/auth/forgot-password", json={"email": em}, headers=h_rst)
+    assert r_fp_resp.status_code == 200
+    r_fp = r_fp_resp.get_json()
+    assert r_fp["message"] == "A verification OTP has been sent to your registered email."
     otp = r_fp["dev_otp"]
 
     # Step 2: wrong OTP fails; valid OTP succeeds & issues token
@@ -347,6 +373,7 @@ def test_four_language_translations_for_guest_save_and_reset():
         "save_data_btn", "guest_save_hint", "save_auth_banner", "continue_as_guest",
         "data_saved_ok", "change_email", "resend_otp",
         "reset_step1_sub", "reset_step2_sub", "reset_step3_sub",
+        "email_not_registered", "create_account_link", "reset_otp_sent_ok",
     )
     for lang in ("en", "hi", "mr", "gu"):
         for k in keys:
