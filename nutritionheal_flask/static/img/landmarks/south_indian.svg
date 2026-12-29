@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-si" cx="44%" cy="56%" r="55%">
+      <stop offset="0%" stop-color="#9fe0ad" stop-opacity="0.52"/>
+      <stop offset="70%" stop-color="#d2f5da" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#d2f5da" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="100" cy="84" rx="92" ry="50" fill="url(#wc-si)"/>
+  <g stroke="#438f55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 118 H198" stroke-opacity=".5"/>
+    <!-- Stepped pyramidal Gopuram -->
+    <path d="M44 118 L60 28 H132 L148 118 Z" fill="#a5e2b3" fill-opacity=".56"/>
+    <!-- Ornate horizontal tier bands -->
+    <rect x="46" y="98" width="100" height="10" fill="#8ad69b" fill-opacity=".42"/>
+    <rect x="50" y="80" width="92" height="10" fill="#8ad69b" fill-opacity=".42"/>
+    <rect x="54" y="62" width="84" height="10" fill="#8ad69b" fill-opacity=".42"/>
+    <rect x="58" y="44" width="76" height="10" fill="#8ad69b" fill-opacity=".42"/>
+    <!-- Barrel-vaulted Shala crown + Kalashas -->
+    <path d="M62 28 Q96 10 130 28 Z" fill="#8ad69b" fill-opacity=".64"/>
+    <path d="M74 18 V11 M85 15 V8 M96 14 V7 M107 15 V8 M118 18 V11" stroke-width="1.6"/>
+    <!-- Vertical carved shrine niches -->
+    <path d="M72 44 V108 M96 36 V108 M120 44 V108" stroke-opacity=".5"/>
+    <!-- Grand gateway entrance -->
+    <path d="M80 118 V92 Q96 80 112 92 V118 Z" fill="#f7fff8" fill-opacity=".78"/>
+    <!-- Side temple wall -->
+    <path d="M22 118 V96 H46 M146 96 H176 V118"/>
+  </g>
+</svg>

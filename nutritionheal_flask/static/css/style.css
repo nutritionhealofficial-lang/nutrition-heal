@@ -3056,3 +3056,526 @@ html.dark .ns-fmt-pill.is-on{background:#22a829;border-color:#22c55e;color:#ffff
   .ns-cards-grid{grid-template-columns:1fr}
   .ns-card-actions{grid-template-columns:1fr}
 }
+
+/* ============================================================================
+   Cuisine & Meal Time Selection UI Upgrade (/analysis/cuisine & /analysis/meal-time)
+   Strictly scoped to body.nh-flow-select so unrelated pages are never affected.
+   ============================================================================ */
+body.nh-flow-select{
+  position:relative;
+  min-height:100vh;
+  background:linear-gradient(180deg,#ffffff 0%,#f7fdf7 62%,#e8f8e8 100%) !important;
+  overflow-x:hidden;
+}
+html.dark body.nh-flow-select{
+  background:linear-gradient(180deg,#09140e 0%,#0f2117 62%,#0a1810 100%) !important;
+  --nh-wave-1:#143622;
+  --nh-wave-2:#1c4b2f;
+}
+body.nh-flow-select .flowhead{
+  position:relative;
+  z-index:5;
+  max-width:1160px;
+  padding:.95rem 1.4rem .5rem;
+}
+body.nh-flow-select .flowhead .logo{
+  font-size:1.6rem;
+  font-weight:800;
+  letter-spacing:-.025em;
+}
+body.nh-flow-select .flowhead .logo b{color:#188a1c}
+html.dark body.nh-flow-select .flowhead .logo b{color:#4ade80}
+body.nh-flow-select .flowhead .pill-nav{
+  background:#ffffff;
+  border:1px solid rgba(20,83,45,.12);
+  box-shadow:0 4px 12px rgba(15,23,42,.06);
+  color:#142318;
+  font-weight:700;
+  padding:.48rem .95rem;
+  border-radius:999px;
+}
+html.dark body.nh-flow-select .flowhead .pill-nav{
+  background:#14281d;
+  border-color:#264b34;
+  color:#edf7ef;
+  box-shadow:0 4px 12px rgba(0,0,0,.28);
+}
+
+.nh-fs-body{
+  position:relative;
+  z-index:3;
+  max-width:1120px;
+  margin:0 auto;
+  padding:.25rem 1.4rem 3.4rem;
+}
+
+/* Progress Stepper */
+body.nh-flow-select .stepper{
+  max-width:820px;
+  margin:.15rem auto 1.15rem;
+  align-items:flex-start;
+  gap:.5rem;
+}
+body.nh-flow-select .stepper .step-node{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.28rem;
+  min-width:96px;
+  font-size:.84rem;
+  font-weight:700;
+  color:#1f3023;
+}
+html.dark body.nh-flow-select .stepper .step-node{color:#cbe4d2}
+body.nh-flow-select .stepper span.dot{
+  width:32px;
+  height:32px;
+  font-size:.92rem;
+  background:#bfc9c2;
+  color:#ffffff;
+  box-shadow:0 2px 6px rgba(15,23,42,.08);
+}
+body.nh-flow-select .stepper span.dot.on{
+  background:linear-gradient(135deg,#1ea324,#128318);
+  color:#ffffff;
+  box-shadow:0 4px 10px rgba(22,163,74,.28);
+}
+body.nh-flow-select .stepper hr{
+  flex:1;
+  width:auto;
+  min-width:60px;
+  height:4px;
+  margin-top:14px;
+  background:linear-gradient(90deg,#1ea324 0%,#d7e2d9 52%,#d7e2d9 100%);
+  border-radius:999px;
+}
+body.nh-flow-select .stepper hr.on{
+  background:linear-gradient(90deg,#1ea324 0%,#16a34a 100%);
+}
+html.dark body.nh-flow-select .stepper hr{
+  background:linear-gradient(90deg,#22c55e 0%,#244230 52%,#244230 100%);
+}
+html.dark body.nh-flow-select .stepper hr.on{
+  background:linear-gradient(90deg,#22c55e 0%,#4ade80 100%);
+}
+
+/* Heading block */
+.nh-fs-head{margin-bottom:1.1rem}
+.nh-fs-title-row{justify-content:center;align-items:center;gap:.65rem;flex-wrap:wrap}
+.nh-fs-badge-ico{
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  background:linear-gradient(135deg,#22a829,#15803d);
+  color:#ffffff;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 6px 16px rgba(22,163,74,.26);
+  flex-shrink:0;
+}
+.nh-fs-h1{
+  margin:0;
+  font-size:clamp(1.38rem,2.4vw,1.95rem);
+  font-weight:800;
+  letter-spacing:-.02em;
+  color:#111d14;
+}
+html.dark .nh-fs-h1{color:#f0fdf4}
+.nh-fs-sub{
+  margin:.32rem auto 0;
+  font-size:.94rem;
+  font-weight:500;
+  color:#4b5e50;
+  max-width:620px;
+}
+html.dark .nh-fs-sub{color:#a7c4b0}
+
+/* Grids: Desktop 4x3 (Cuisine) & 4x2 (Meal Time) */
+body.nh-flow-select .nh-cu-grid,
+body.nh-flow-select .nh-mt-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:1rem;
+  width:100%;
+  margin-top:.85rem;
+}
+
+/* Shared Card Styling & Micro-interactions */
+body.nh-flow-select .opt.nh-cu-card,
+body.nh-flow-select .opt.nh-mt-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  background:#ffffff;
+  border:1.5px solid rgba(20,83,45,.09);
+  border-radius:18px;
+  padding:.85rem .75rem .9rem;
+  box-shadow:0 8px 22px rgba(15,35,23,.06);
+  cursor:pointer;
+  text-align:center;
+  transition:transform 190ms cubic-bezier(.22,.61,.36,1),
+             box-shadow 190ms ease,
+             border-color 190ms ease,
+             background-color 190ms ease;
+  user-select:none;
+  overflow:visible;
+}
+html.dark body.nh-flow-select .opt.nh-cu-card,
+html.dark body.nh-flow-select .opt.nh-mt-card{
+  background:#13261b;
+  border-color:#244431;
+  box-shadow:0 10px 24px rgba(0,0,0,.32);
+}
+
+@media (hover: hover){
+  body.nh-flow-select .opt.nh-cu-card:hover,
+  body.nh-flow-select .opt.nh-mt-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 14px 28px rgba(18,122,34,.12);
+    border-color:rgba(22,163,74,.38);
+  }
+  body.nh-flow-select .opt.nh-cu-card:hover .nh-food-img,
+  body.nh-flow-select .opt.nh-mt-card:hover .nh-food-img{
+    transform:scale(1.055);
+  }
+}
+body.nh-flow-select .opt.nh-cu-card:active,
+body.nh-flow-select .opt.nh-mt-card:active{
+  transform:scale(.982);
+}
+body.nh-flow-select .opt.nh-cu-card:focus-visible,
+body.nh-flow-select .opt.nh-mt-card:focus-visible{
+  outline:3px solid rgba(22,163,74,.45);
+  outline-offset:2px;
+}
+
+/* Selected State (Distinct from Routine status) */
+body.nh-flow-select .opt.nh-cu-card.sel,
+body.nh-flow-select .opt.nh-mt-card.sel{
+  border:2px solid #188a1c;
+  background:linear-gradient(180deg,#f3fdf4 0%,#e2fae5 100%);
+  box-shadow:0 12px 26px rgba(24,138,28,.16);
+}
+html.dark body.nh-flow-select .opt.nh-cu-card.sel,
+html.dark body.nh-flow-select .opt.nh-mt-card.sel{
+  border-color:#22c55e;
+  background:linear-gradient(180deg,#163823 0%,#122d1c 100%);
+  box-shadow:0 12px 26px rgba(34,197,94,.22);
+}
+
+/* Circular Green Checkmark (Top-Right) */
+.nh-sel-check{
+  position:absolute;
+  top:-9px;
+  right:-9px;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#22a829,#15803d);
+  border:2.5px solid #ffffff;
+  box-shadow:0 4px 10px rgba(21,128,61,.32);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  transform:scale(.55);
+  pointer-events:none;
+  transition:opacity 180ms ease, transform 210ms cubic-bezier(.34,1.56,.64,1);
+  z-index:4;
+}
+html.dark .nh-sel-check{border-color:#0f2117}
+body.nh-flow-select .opt.sel .nh-sel-check{
+  opacity:1;
+  transform:scale(1);
+}
+
+/* Cuisine Card Media Stage (Detailed regional landmark upper-left + transparent HD food center-right) */
+.nh-cu-stage{
+  position:relative;
+  width:100%;
+  height:112px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  margin-bottom:.32rem;
+  overflow:visible;
+}
+.nh-landmark{
+  position:absolute;
+  left:-4px;
+  top:-6px;
+  width:72%;
+  max-width:168px;
+  height:102px;
+  object-fit:contain;
+  object-position:left top;
+  opacity:.94;
+  pointer-events:none;
+  z-index:1;
+  transition:opacity 180ms ease, transform 210ms ease;
+}
+html.dark .nh-landmark{
+  opacity:.72;
+  filter:brightness(1.22) saturate(1.12);
+}
+.nh-cu-stage .nh-food-img{
+  position:relative;
+  z-index:2;
+  width:74%;
+  max-width:146px;
+  height:96px;
+  margin-left:auto;
+  margin-right:2px;
+  object-fit:contain;
+  filter:drop-shadow(0 8px 14px rgba(15,23,42,.17));
+  transition:transform 210ms cubic-bezier(.22,.61,.36,1);
+}
+.nh-cu-stage .nh-food-img.nh-other-img{
+  margin-left:0;
+  margin-right:0;
+  width:80%;
+  max-width:138px;
+  height:94px;
+  filter:none;
+}
+html.dark .nh-cu-stage .nh-food-img{
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.5));
+}
+html.dark .nh-cu-stage .nh-food-img.nh-other-img{
+  filter:none;
+}
+
+/* Meal Time Card Elements (Exact order: Label -> HD Image -> Meal Name -> Clock + Time) */
+body.nh-flow-select .opt.nh-mt-card{
+  padding:.82rem .8rem .92rem;
+  gap:.3rem;
+}
+body.nh-flow-select .opt.nh-mt-card .opt-tag{
+  position:static;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:.22rem .76rem;
+  border-radius:999px;
+  font-size:.73rem;
+  font-weight:700;
+  line-height:1.25;
+  margin:0 0 .2rem;
+  letter-spacing:.01em;
+}
+body.nh-flow-select .opt.nh-mt-card .opt-tag.tag-rt{
+  background:#d8f5da;
+  color:#126b1b;
+  border:1px solid rgba(22,163,74,.2);
+}
+body.nh-flow-select .opt.nh-mt-card .opt-tag.tag-occ{
+  background:#ede6f8;
+  color:#5b3b8c;
+  border:1px solid rgba(109,74,166,.16);
+}
+html.dark body.nh-flow-select .opt.nh-mt-card .opt-tag.tag-rt{
+  background:#173d24;
+  color:#86efac;
+  border-color:#29693d;
+}
+html.dark body.nh-flow-select .opt.nh-mt-card .opt-tag.tag-occ{
+  background:#2a2042;
+  color:#d8c4ff;
+  border-color:#4b3873;
+}
+
+.nh-mt-stage{
+  width:100%;
+  height:106px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:.1rem 0 .25rem;
+}
+.nh-mt-stage .nh-food-img{
+  width:86%;
+  max-width:154px;
+  height:102px;
+  object-fit:contain;
+  filter:drop-shadow(0 8px 14px rgba(15,23,42,.16));
+  transition:transform 210ms cubic-bezier(.22,.61,.36,1);
+}
+html.dark .nh-mt-stage .nh-food-img{
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.48));
+}
+
+.nh-opt-name{
+  font-size:.98rem;
+  font-weight:800;
+  color:#111d14;
+  line-height:1.25;
+  word-break:break-word;
+}
+html.dark .nh-opt-name{color:#f0fdf4}
+
+.nh-mt-time{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.3rem;
+  font-size:.78rem;
+  font-weight:600;
+  color:#4f6354;
+  margin-top:.1rem;
+  white-space:nowrap;
+}
+html.dark .nh-mt-time{color:#a7c4b0}
+.nh-mt-time svg{flex-shrink:0;opacity:.82}
+
+/* Action Buttons (Back outlined green, Next filled green) */
+.nh-fs-actions{margin-top:.2rem}
+.nh-btn-back{
+  background:#ffffff !important;
+  color:#168022 !important;
+  border:2px solid #1ea324 !important;
+  border-radius:999px !important;
+  padding:.72rem 1.85rem !important;
+  font-weight:700 !important;
+  font-size:.98rem !important;
+  min-width:140px;
+  box-shadow:0 4px 12px rgba(22,163,74,.08);
+  transition:transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.nh-btn-back:hover{
+  background:#f0fdf2 !important;
+  transform:translateY(-1px);
+}
+html.dark .nh-btn-back{
+  background:#13261b !important;
+  color:#86efac !important;
+  border-color:#22c55e !important;
+}
+html.dark .nh-btn-back:hover{
+  background:#193625 !important;
+}
+.nh-btn-next{
+  background:linear-gradient(180deg,#25b02c 0%,#128618 100%) !important;
+  color:#ffffff !important;
+  border:0 !important;
+  border-radius:999px !important;
+  padding:.76rem 2.3rem !important;
+  font-weight:800 !important;
+  font-size:1rem !important;
+  min-width:220px;
+  box-shadow:0 10px 22px rgba(18,134,24,.28);
+  transition:transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+.nh-btn-next:hover{
+  transform:translateY(-1px);
+  box-shadow:0 14px 26px rgba(18,134,24,.34);
+  filter:brightness(1.03);
+}
+.nh-btn-next:active,.nh-btn-back:active{transform:scale(.98)}
+
+/* Decorative Soft Green Bottom Waves */
+.nh-flow-waves{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  height:110px;
+  pointer-events:none;
+  z-index:1;
+  overflow:hidden;
+}
+.nh-flow-waves svg{
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+/* Tablet & Mobile Responsive Layouts (2x6 Cuisine, 2x4 Meal Time) */
+@media (max-width: 960px){
+  .nh-fs-body{padding:.2rem 1rem 3rem}
+  body.nh-flow-select .nh-cu-grid,
+  body.nh-flow-select .nh-mt-grid{gap:.78rem}
+  .nh-cu-stage,.nh-mt-stage{height:94px}
+  .nh-cu-stage .nh-food-img,.nh-mt-stage .nh-food-img{height:90px}
+}
+@media (max-width: 768px){
+  body.nh-flow-select .flowhead{padding:.55rem .7rem .35rem}
+  body.nh-flow-select .flowhead .logo{font-size:1.15rem}
+  .nh-fs-body{padding:.15rem .75rem 2.5rem}
+  body.nh-flow-select .stepper{margin:.1rem auto .85rem}
+  body.nh-flow-select .stepper .step-node{min-width:74px;font-size:.76rem}
+  body.nh-flow-select .stepper span.dot{width:28px;height:28px;font-size:.82rem}
+  body.nh-flow-select .stepper hr{margin-top:12px}
+  .nh-fs-badge-ico{width:34px;height:34px;border-radius:10px}
+  .nh-fs-badge-ico svg{width:19px;height:19px}
+  .nh-fs-h1{font-size:1.28rem}
+  .nh-fs-sub{font-size:.82rem}
+
+  body.nh-flow-select .nh-cu-grid,
+  body.nh-flow-select .nh-mt-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.68rem;
+  }
+  body.nh-flow-select .opts-meals .opt:last-child{
+    grid-column:auto !important;
+  }
+  body.nh-flow-select .opt.nh-cu-card{
+    padding:.62rem .5rem .7rem;
+    border-radius:15px;
+  }
+  body.nh-flow-select .opt.nh-mt-card{
+    padding:.65rem .5rem .72rem;
+    border-radius:15px;
+  }
+  .nh-cu-stage,.nh-mt-stage{height:84px;margin-bottom:.2rem}
+  .nh-landmark{left:-3px;top:-4px;width:68%;max-width:116px;height:74px}
+  .nh-cu-stage .nh-food-img{width:74%;max-width:116px;height:72px;margin-left:auto;margin-right:1px}
+  .nh-mt-stage .nh-food-img{height:78px;max-width:128px}
+  .nh-cu-stage .nh-food-img.nh-other-img{margin-left:0;margin-right:0;height:70px;max-width:104px}
+  .nh-opt-name{font-size:.88rem}
+  .nh-mt-time{font-size:.71rem;gap:.22rem}
+  .nh-sel-check{width:24px;height:24px;top:-7px;right:-7px}
+  .nh-sel-check svg{width:12px;height:12px}
+
+  .nh-fs-btn-row{
+    width:100%;
+    flex-wrap:nowrap !important;
+    gap:.6rem !important;
+  }
+  .nh-btn-back{
+    flex:0 0 auto;
+    min-width:112px;
+    padding:.66rem 1.1rem !important;
+    font-size:.9rem !important;
+  }
+  .nh-btn-next{
+    flex:1 1 auto;
+    min-width:0 !important;
+    max-width:260px;
+    padding:.68rem 1.25rem !important;
+    font-size:.94rem !important;
+  }
+  .nh-flow-waves{height:72px}
+}
+@media (max-width: 360px){
+  body.nh-flow-select .nh-cu-grid,
+  body.nh-flow-select .nh-mt-grid{gap:.55rem}
+  .nh-opt-name{font-size:.82rem}
+  .nh-mt-time{font-size:.67rem}
+  body.nh-flow-select .opt.nh-mt-card .opt-tag{font-size:.66rem;padding:.18rem .55rem}
+}
+
+@media (prefers-reduced-motion: reduce){
+  body.nh-flow-select .opt.nh-cu-card,
+  body.nh-flow-select .opt.nh-mt-card,
+  body.nh-flow-select .nh-food-img,
+  body.nh-flow-select .nh-sel-check,
+  body.nh-flow-select .nh-btn-back,
+  body.nh-flow-select .nh-btn-next{
+    transition:none !important;
+    transform:none !important;
+  }
+  body.nh-flow-select .opt.sel .nh-sel-check{transform:scale(1) !important}
+}

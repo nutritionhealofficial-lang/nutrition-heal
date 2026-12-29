@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-gj" cx="45%" cy="58%" r="55%">
+      <stop offset="0%" stop-color="#a7e6b3" stop-opacity="0.52"/>
+      <stop offset="70%" stop-color="#d5f7db" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#d5f7db" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="102" cy="84" rx="94" ry="50" fill="url(#wc-gj)"/>
+  <g stroke="#469155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 118 H202" stroke-opacity=".5"/>
+    <!-- Plinth base -->
+    <rect x="26" y="102" width="164" height="16" fill="#b7ebc0" fill-opacity=".52"/>
+    <!-- Main tall Shikhara spire -->
+    <path d="M52 102 L64 46 Q86 14 108 46 L120 102 Z" fill="#a8e4b3" fill-opacity=".56"/>
+    <path d="M58 84 H114 M62 70 H110 M66 56 H106 M72 42 H100 M78 30 H94"/>
+    <path d="M86 16 V8 M82 11 H90" stroke-width="1.8"/>
+    <!-- Sub-spires (Urushringas) -->
+    <path d="M36 102 L44 68 Q54 52 64 68 L70 102 Z" fill="#c2f0ca" fill-opacity=".5"/>
+    <path d="M116 102 L126 56 Q142 34 158 56 L168 102 Z" fill="#b2e8bc" fill-opacity=".54"/>
+    <path d="M122 82 H162 M126 68 H158 M132 54 H152 M142 36 V28"/>
+    <!-- Mandapa pillared porch & arches -->
+    <path d="M74 118 V92 Q86 80 98 92 V118 Z" fill="#f7fff8" fill-opacity=".75"/>
+    <path d="M132 118 V94 Q142 84 152 94 V118 Z" fill="#f7fff8" fill-opacity=".7"/>
+    <path d="M44 102 V88 Q52 82 60 88 V102 M168 102 V82 H186 V102"/>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-cn" cx="46%" cy="56%" r="55%">
+      <stop offset="0%" stop-color="#f2b0a8" stop-opacity="0.54"/>
+      <stop offset="70%" stop-color="#fadcd8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#fadcd8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="104" cy="84" rx="94" ry="50" fill="url(#wc-cn)"/>
+  <g stroke="#bf5349" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 118 H202" stroke-opacity=".5"/>
+    <!-- Pagoda ground pavilion -->
+    <rect x="52" y="82" width="104" height="36" fill="#f2b8b1" fill-opacity=".52"/>
+    <path d="M84 118 V92 H124 V118" fill="#fff8f7" fill-opacity=".75"/>
+    <path d="M66 82 V118 M142 82 V118"/>
+    <!-- Tier 1 upturned eaves roof -->
+    <path d="M24 84 Q104 68 184 84 L164 68 H44 Z" fill="#e69187" fill-opacity=".65"/>
+    <!-- Tier 2 body & roof -->
+    <rect x="64" y="54" width="80" height="14" fill="#f2b8b1" fill-opacity=".52"/>
+    <path d="M38 56 Q104 42 170 56 L152 42 H56 Z" fill="#e69187" fill-opacity=".68"/>
+    <!-- Tier 3 body & top spire roof -->
+    <rect x="76" y="30" width="56" height="12" fill="#f2b8b1" fill-opacity=".52"/>
+    <path d="M54 32 Q104 20 154 32 L104 12 Z" fill="#e69187" fill-opacity=".72"/>
+    <path d="M104 12 V6" stroke-width="2"/>
+    <!-- Hanging lantern accents -->
+    <circle cx="42" cy="91" r="4" fill="#f08074" fill-opacity=".7"/>
+    <circle cx="166" cy="91" r="4" fill="#f08074" fill-opacity=".7"/>
+  </g>
+</svg>

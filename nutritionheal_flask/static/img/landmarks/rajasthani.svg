@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-rj" cx="46%" cy="56%" r="55%">
+      <stop offset="0%" stop-color="#f0b6b6" stop-opacity="0.52"/>
+      <stop offset="70%" stop-color="#fae0e0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#fae0e0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="106" cy="84" rx="96" ry="50" fill="url(#wc-rj)"/>
+  <g stroke="#b85f66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 118 H204" stroke-opacity=".5"/>
+    <!-- Tiered palace pyramid facade -->
+    <rect x="26" y="76" width="164" height="42" fill="#f2bfbf" fill-opacity=".52"/>
+    <rect x="44" y="52" width="128" height="24" fill="#eda8a8" fill-opacity=".55"/>
+    <rect x="68" y="32" width="80" height="20" fill="#e89898" fill-opacity=".55"/>
+    <!-- Crown chhatris -->
+    <path d="M90 32 Q108 12 126 32 Z" fill="#df8686" fill-opacity=".62"/>
+    <path d="M108 14 V8 M54 52 Q64 38 74 52 Z M142 52 Q152 38 162 52 Z" fill="#df8686" fill-opacity=".55"/>
+    <path d="M32 76 Q40 64 48 76 Z M168 76 Q176 64 184 76 Z" fill="#df8686" fill-opacity=".52"/>
+    <!-- Jharokha arched windows -->
+    <path d="M40 118 V94 Q50 86 60 94 V118 Z M76 118 V92 Q90 82 104 92 V118 Z M116 118 V92 Q130 82 144 92 V118 Z M156 118 V94 Q166 86 176 94 V118 Z" fill="#fff8f8" fill-opacity=".7"/>
+    <path d="M58 76 V60 Q66 55 74 60 V76 M86 76 V60 Q94 55 102 60 V76 M114 76 V60 Q122 55 130 60 V76 M142 76 V60 Q150 55 158 60 V76" fill="#fff8f8" fill-opacity=".6"/>
+    <path d="M84 52 V39 Q92 35 100 39 V52 M116 52 V39 Q124 35 132 39 V52" fill="#fff8f8" fill-opacity=".6"/>
+  </g>
+</svg>

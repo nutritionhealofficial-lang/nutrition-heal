@@ -330,11 +330,22 @@ def food_img(food_id):
 def cuisine_img(name):
     slug = re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_") or "other"
     if slug in ("other", "others"):
-        return url_for("static", filename=f"img/cuisines/{slug}.svg")
-    jpg = os.path.join(_STATIC_IMG, "cuisines", f"{slug}.jpg")
-    if os.path.isfile(jpg):
-        return url_for("static", filename=f"img/cuisines/{slug}.jpg")
-    return url_for("static", filename=f"img/cuisines/{slug}.svg")
+        return url_for("static", filename="img/cuisines/other.svg", v="3")
+    for ext in ("webp", "png", "jpg"):
+        p = os.path.join(_STATIC_IMG, "cuisines", f"{slug}.{ext}")
+        if os.path.isfile(p):
+            return url_for("static", filename=f"img/cuisines/{slug}.{ext}", v="3")
+    return url_for("static", filename=f"img/cuisines/{slug}.svg", v="3")
+
+
+def cuisine_landmark(name):
+    slug = re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_") or "other"
+    if slug in ("other", "others"):
+        return None
+    p = os.path.join(_STATIC_IMG, "landmarks", f"{slug}.svg")
+    if os.path.isfile(p):
+        return url_for("static", filename=f"img/landmarks/{slug}.svg", v="2")
+    return None
 
 
 def meal_img(meal_id):
@@ -342,13 +353,11 @@ def meal_img(meal_id):
     for cid in (meal_id, fallback_map.get(meal_id), "o"):
         if not cid:
             continue
-        jpg = os.path.join(_STATIC_IMG, "meals", f"{cid}.jpg")
-        if os.path.isfile(jpg):
-            return url_for("static", filename=f"img/meals/{cid}.jpg")
-        svg = os.path.join(_STATIC_IMG, "meals", f"{cid}.svg")
-        if os.path.isfile(svg):
-            return url_for("static", filename=f"img/meals/{cid}.svg")
-    return url_for("static", filename="img/meals/o.svg")
+        for ext in ("webp", "png", "jpg", "svg"):
+            p = os.path.join(_STATIC_IMG, "meals", f"{cid}.{ext}")
+            if os.path.isfile(p):
+                return url_for("static", filename=f"img/meals/{cid}.{ext}", v="3")
+    return url_for("static", filename="img/meals/o.svg", v="3")
 
 
 def meal_label_i18n(meal_id, lang=None):
@@ -2187,7 +2196,17 @@ def analysis_start():
 @app.get("/analysis/cuisine")
 @login_required()
 def flow_cuisine():
-    opts = [dict(id=n, label=n, emoji=e, img=cuisine_img(n)) for n, e in nd.CUISINES]
+    opts = [
+        dict(
+            id=n,
+            label=n,
+            emoji=e,
+            img=cuisine_img(n),
+            landmark=cuisine_landmark(n),
+            is_other=(n == "Other"),
+        )
+        for n, e in nd.CUISINES
+    ]
     return render_template("flow_select.html", step=1, key="cuisine", options=opts, selected=flow().get("cuisine"),
                            title="Select Your Cuisine Type", sub="Choose the cuisine you usually prefer for your meals.",
                            next_url=url_for("flow_meal_time"), back_url=url_for("dashboard"))

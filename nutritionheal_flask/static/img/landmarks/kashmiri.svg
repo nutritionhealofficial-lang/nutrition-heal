@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-ks" cx="46%" cy="56%" r="55%">
+      <stop offset="0%" stop-color="#a5cde8" stop-opacity="0.54"/>
+      <stop offset="70%" stop-color="#d8eefc" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#d8eefc" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="106" cy="84" rx="98" ry="50" fill="url(#wc-ks)"/>
+  <g stroke="#447699" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Rear mountain ridge -->
+    <path d="M12 114 L52 54 L86 92 L126 36 L176 114 Z" fill="#b2d6ee" fill-opacity=".5"/>
+    <!-- Foreground sharp Himalayan peaks -->
+    <path d="M24 114 L74 28 L116 98 L152 44 L204 114 Z" fill="#9bc7e6" fill-opacity=".56"/>
+    <!-- Snow-capped peak facets -->
+    <path d="M54 62 L74 28 L92 60 L82 54 L74 64 L65 55 Z" fill="#ffffff" fill-opacity=".86"/>
+    <path d="M134 70 L152 44 L170 69 L160 64 L152 72 L144 64 Z" fill="#ffffff" fill-opacity=".84"/>
+    <path d="M112 56 L126 36 L140 56 L132 52 L126 58 Z" fill="#ffffff" fill-opacity=".75"/>
+    <!-- Ridge shading lines -->
+    <path d="M74 28 L76 74 M152 44 L150 84" stroke-opacity=".45"/>
+    <path d="M10 114 H208" stroke-opacity=".5"/>
+  </g>
+</svg>
