@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-pb" cx="45%" cy="56%" r="55%">
+      <stop offset="0%" stop-color="#f7d288" stop-opacity="0.54"/>
+      <stop offset="70%" stop-color="#fce9be" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#fce9be" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="106" cy="84" rx="96" ry="50" fill="url(#wc-pb)"/>
+  <g stroke="#c48629" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Sarovar water reflection lines -->
+    <path d="M12 116 H206 M26 123 H186" stroke-opacity=".5"/>
+    <!-- Main sanctuary two-story golden facade -->
+    <rect x="36" y="62" width="144" height="54" fill="#f8d894" fill-opacity=".56"/>
+    <path d="M32 62 H184 M36 86 H180"/>
+    <!-- Central lotus dome -->
+    <path d="M76 62 Q82 26 108 18 Q134 26 140 62 Z" fill="#f2be5c" fill-opacity=".68"/>
+    <path d="M108 18 V9 M104 13 H112" stroke-width="1.8"/>
+    <path d="M84 56 Q108 46 132 56" stroke-opacity=".6"/>
+    <!-- Flanking golden chhatri domes -->
+    <path d="M44 62 V50 H66 V62 M46 50 Q55 36 64 50 Z" fill="#f2be5c" fill-opacity=".6"/>
+    <path d="M150 62 V50 H172 V62 M152 50 Q161 36 170 50 Z" fill="#f2be5c" fill-opacity=".6"/>
+    <path d="M55 36 V30 M161 36 V30"/>
+    <!-- Arched openings (ground & upper floor) -->
+    <path d="M50 116 V94 Q60 86 70 94 V116 Z" fill="#fffdf6" fill-opacity=".72"/>
+    <path d="M92 116 V90 Q108 78 124 90 V116 Z" fill="#fffdf6" fill-opacity=".75"/>
+    <path d="M146 116 V94 Q156 86 166 94 V116 Z" fill="#fffdf6" fill-opacity=".72"/>
+    <path d="M52 86 V72 Q60 66 68 72 V86 M96 86 V70 Q108 62 120 70 V86 M148 86 V72 Q156 66 164 72 V86" fill="#fffdf6" fill-opacity=".58"/>
+  </g>
+</svg>

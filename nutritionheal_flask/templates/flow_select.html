@@ -1,31 +1,50 @@
 {% extends "base.html" %}
 {% from "_macros.html" import flowhead, stepper with context %}
 {% block title %}{{ title }} - NutritionHeal{% endblock %}
-{% block body_class %}bg-waves{% endblock %}
+{% block body_class %}bg-waves{{ ' nh-flow-select' if step in [1, 2] else '' }}{% endblock %}
 {% block body %}
-{{ flowhead(back_url, home_pill=(step in [1, 3]), show_mark=(step == 3)) }}
-<div class="flowbody">
+{{ flowhead(back_url, home_pill=(step in [1, 2, 3]), show_mark=(step == 3)) }}
+<div class="flowbody{{ ' nh-fs-body' if step in [1, 2] else '' }}">
   {{ stepper(step, 2 if step < 3 else 3) }}
-  <div class="center">
-    <div class="row" style="justify-content:center;gap:.55rem">
-      <span class="tile-ico ti-g" style="width:40px;height:40px;border-radius:12px;font-size:1.2rem">{% if step == 1 %}👨‍🍳{% else %}🍴{% endif %}</span>
-      <h1 style="margin:0">{{ title }}</h1>
+  <div class="center nh-fs-head">
+    <div class="row nh-fs-title-row">
+      <span class="nh-fs-badge-ico" aria-hidden="true">
+        {% if step == 1 %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+        {% elif step == 2 %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        {% else %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        {% endif %}
+      </span>
+      <h1 class="nh-fs-h1">{{ title }}</h1>
     </div>
-    <p class="mut" style="margin-top:.35rem">{{ sub }}</p>
+    <p class="mut nh-fs-sub">{{ sub }}</p>
   </div>
 
   {% if step < 3 %}
-  <div class="{{ 'opts-4' if step == 1 else 'opts-meals' }} mt" id="opts">
+  <div class="{{ 'opts-4 nh-cu-grid' if step == 1 else 'opts-meals nh-mt-grid' }}" id="opts">
     {% for o in options %}
-    <div class="opt {{ 'sel' if selected == o.id }} {{ 'is-routine' if step == 2 and o.in_routine }}" data-id="{{ o.id }}" data-in-routine="{{ '1' if o.in_routine else '0' }}" tabindex="0" role="button">
+    <div class="opt {{ 'nh-cu-card' if step == 1 else 'nh-mt-card' }} {{ 'sel' if selected == o.id }} {{ 'is-routine' if step == 2 and o.in_routine }}" data-id="{{ o.id }}" data-in-routine="{{ '1' if o.in_routine else '0' }}" tabindex="0" role="button" aria-pressed="{{ 'true' if selected == o.id else 'false' }}">
+      <span class="nh-sel-check" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </span>
       {% if step == 2 %}
       <span class="opt-tag {{ 'tag-rt' if o.in_routine else 'tag-occ' }}">{{ t('routine_meal_badge') if o.in_routine else t('occasional_meal_badge') }}</span>
       {% endif %}
-      <div class="opt-media">
-        <img src="{{ o.img }}" alt="{{ o.label }}">
+      <div class="{{ 'nh-cu-stage' if step == 1 else 'nh-mt-stage' }}">
+        {% if step == 1 and o.landmark %}
+        <img class="nh-landmark" src="{{ o.landmark }}" alt="" aria-hidden="true" loading="eager">
+        {% endif %}
+        <img class="nh-food-img{{ ' nh-other-img' if step == 1 and o.is_other else '' }}" src="{{ o.img }}" alt="{{ o.label }}" loading="eager" decoding="async">
       </div>
-      <div>{{ o.label }}</div>
-      {% if step == 2 and o.time_range %}<small class="mut" style="display:block;font-size:.74rem;margin-top:.15rem">{{ o.time_range }}</small>{% endif %}
+      <div class="nh-opt-name">{{ o.label }}</div>
+      {% if step == 2 and o.time_range %}
+      <div class="nh-mt-time">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>{{ o.time_range }}</span>
+      </div>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
@@ -76,20 +95,33 @@
   </div>
   {% endif %}
 
-  <div class="mob-sticky-bar">
-    <div class="row mt" style="justify-content:center;margin-top:1.3rem">
-      {% if step > 1 %}<a class="btn mob-hide" href="{{ back_url }}">&larr; {{ t('back') }}</a>{% endif %}
-      <button class="btn btn-p" id="next" style="min-width:210px">{{ 'Save & Continue' if step == 3 else t('next') }} &rarr;</button>
+  <div class="{{ 'nh-fs-actions' if step in [1, 2] else 'mob-sticky-bar' }}">
+    <div class="row nh-fs-btn-row" style="justify-content:center;margin-top:1.25rem;gap:.85rem">
+      {% if step == 2 %}<a class="btn nh-btn-back" href="{{ back_url }}">&larr; {{ t('back') }}</a>{% elif step > 2 %}<a class="btn mob-hide" href="{{ back_url }}">&larr; {{ t('back') }}</a>{% endif %}
+      <button class="btn btn-p nh-btn-next" id="next">{{ 'Save & Continue' if step == 3 else t('next') }} &rarr;</button>
     </div>
   </div>
 </div>
+{% if step in [1, 2] %}
+<div class="nh-flow-waves" aria-hidden="true">
+  <svg viewBox="0 0 1440 160" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,74 C220,18 460,136 740,84 C1020,32 1240,126 1440,62 L1440,160 L0,160 Z" fill="var(--nh-wave-1, #b9ecb5)" fill-opacity="0.52"/>
+    <path d="M0,112 C280,62 540,152 860,104 C1120,66 1300,126 1440,94 L1440,160 L0,160 Z" fill="var(--nh-wave-2, #8cdd87)" fill-opacity="0.45"/>
+  </svg>
+</div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
 const key = {{ key|tojson }}, nextUrl = {{ next_url|tojson }};
 let val = {{ (selected or '')|tojson }};
 $$('.opt').forEach(o=>{
-  const pick=()=>{ $$('.opt').forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); val=o.dataset.id; };
+  const pick=()=>{
+    $$('.opt').forEach(x=>{ x.classList.remove('sel'); x.setAttribute('aria-pressed','false'); });
+    o.classList.add('sel');
+    o.setAttribute('aria-pressed','true');
+    val=o.dataset.id;
+  };
   o.onclick=pick; o.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } };
 });
 

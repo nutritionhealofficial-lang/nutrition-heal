@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-bn" cx="46%" cy="58%" r="55%">
+      <stop offset="0%" stop-color="#9ccce8" stop-opacity="0.52"/>
+      <stop offset="70%" stop-color="#d2ebfa" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#d2ebfa" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="106" cy="84" rx="98" ry="50" fill="url(#wc-bn)"/>
+  <g stroke="#3e7ba8" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Hooghly river waves -->
+    <path d="M10 112 Q42 105 74 112 T138 112 T206 112" stroke-opacity=".6"/>
+    <path d="M24 121 Q60 116 96 121 T178 121" stroke-opacity=".42"/>
+    <!-- Bridge deck -->
+    <path d="M10 96 H208" stroke-width="2.2"/>
+    <!-- Iconic cantilever truss outline -->
+    <path d="M14 96 L64 26 H152 L202 96" fill="#a8d4f0" fill-opacity=".32" stroke-width="2"/>
+    <!-- Twin main towers -->
+    <path d="M64 26 V106 M74 26 V106 M142 26 V106 M152 26 V106" stroke-width="1.9"/>
+    <path d="M64 26 H74 M142 26 H152 M64 46 H74 M142 46 H152 M64 68 H74 M142 68 H152"/>
+    <!-- Crisp steel lattice diagonals -->
+    <path d="M38 62 L64 96 M38 62 V96 M50 45 V96 M74 26 L108 96 L142 26 M74 60 L108 26 L142 60 M108 26 V96 M166 45 V96 M178 62 V96 M178 62 L152 96" stroke-width="1.35" stroke-opacity=".82"/>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+  <defs>
+    <radialGradient id="wc-st" cx="46%" cy="56%" r="55%">
+      <stop offset="0%" stop-color="#f5d493" stop-opacity="0.54"/>
+      <stop offset="70%" stop-color="#fcecc8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#fcecc8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="104" cy="84" rx="94" ry="50" fill="url(#wc-st)"/>
+  <g stroke="#b87e2b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 118 H202" stroke-opacity=".5"/>
+    <!-- Striped awning canopy -->
+    <path d="M26 42 L40 20 H172 L186 42 Z" fill="#f5ce7d" fill-opacity=".62"/>
+    <path d="M58 20 L52 42 M84 20 L82 42 M110 20 L110 42 M136 20 L138 42 M162 20 L166 42" stroke-opacity=".65"/>
+    <!-- Scalloped canopy valance -->
+    <path d="M26 42 Q37 54 48 42 Q59 54 70 42 Q81 54 92 42 Q103 54 114 42 Q125 54 136 42 Q147 54 158 42 Q169 54 186 42" fill="#f5ce7d" fill-opacity=".45"/>
+    <!-- Stall poles & wooden counter -->
+    <path d="M40 48 V112 M172 48 V112"/>
+    <rect x="36" y="76" width="140" height="32" fill="#f2d69b" fill-opacity=".56"/>
+    <path d="M32 76 H180 M62 76 V108 M106 76 V108 M150 76 V108" stroke-opacity=".6"/>
+    <!-- Spice jars & display bowls on counter -->
+    <rect x="48" y="64" width="12" height="12" rx="2" fill="#fae4b4" fill-opacity=".8"/>
+    <rect x="66" y="62" width="12" height="14" rx="2" fill="#fae4b4" fill-opacity=".8"/>
+    <!-- Classic spoked wooden cart wheels -->
+    <circle cx="60" cy="112" r="11" fill="#f5ce7d" fill-opacity=".5"/>
+    <circle cx="152" cy="112" r="11" fill="#f5ce7d" fill-opacity=".5"/>
+    <path d="M60 101 V123 M49 112 H71 M152 101 V123 M141 112 H163" stroke-width="1.2"/>
+  </g>
+</svg>
