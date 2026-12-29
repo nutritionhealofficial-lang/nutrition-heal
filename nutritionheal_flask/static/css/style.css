@@ -2827,3 +2827,232 @@ html.dark .rp-resend-btn{background:#172d20;border-color:#2e6b43;color:#86efac}
   .nh-guest-save-bar .nh-guest-save-btn{width:100%}
   .nh-page-head{flex-wrap:wrap}
 }
+
+
+/* ============================================================================
+   NutriStreak by NutritionHeal — Dashboard Banner, Dedicated Page & Modals
+   ============================================================================ */
+.nh-ns-banner{
+  background:linear-gradient(135deg,#0c2214 0%,#143822 65%,#19472a 100%) !important;
+  border:1.5px solid #2a633e !important;
+  color:#ffffff !important;
+}
+.nh-ns-banner .nh-lb-arr{color:#9ef01a}
+.nh-ns-ico{
+  background:#07130b;
+  border:1px solid #2b633e;
+  display:inline-grid;
+  place-items:center;
+}
+.nh-ns-brand-wrap{display:flex;flex-direction:column;gap:.08rem;min-width:0}
+.nh-ns-wordmark{
+  font-family:"Plus Jakarta Sans","Poppins",sans-serif;
+  font-style:italic;
+  font-weight:800;
+  font-size:1.22rem;
+  letter-spacing:-.02em;
+  color:#ffffff;
+  line-height:1.15;
+}
+.nh-ns-wordmark b{color:#9ef01a;font-weight:800}
+.nh-ns-sub{font-size:.78rem;font-weight:500;color:#b8dec2;line-height:1.25}
+.ns-h1-mark{
+  font-family:"Plus Jakarta Sans","Poppins",sans-serif;
+  font-style:italic;
+  font-weight:800;
+  letter-spacing:-.02em;
+}
+.ns-h1-mark b{color:#188a1c}
+html.dark .ns-h1-mark b{color:#9ef01a}
+
+.ns-empty-card{padding:2.4rem 1.4rem;display:flex;flex-direction:column;align-items:center;gap:1rem}
+.ns-empty-msg{margin:0;font-size:1.05rem;font-weight:700;color:var(--ink)}
+
+.ns-cal-bar{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap}
+.nh-cal-day.ns-cal-active{
+  background:#dcfce7;
+  color:#14532d;
+  font-weight:800;
+  border:1px solid #86efac;
+}
+.nh-cal-day.ns-cal-active:hover{background:#bbf7d0}
+html.dark .nh-cal-day.ns-cal-active{background:#18452a;color:#9ef01a;border-color:#2d7548}
+
+.ns-overall-card{padding:1.15rem 1.25rem;display:flex;flex-direction:column;gap:.85rem}
+.ns-journey-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.ns-journey-meta{font-size:.82rem;font-weight:700;color:var(--g1)}
+html.dark .ns-journey-meta{color:#9ef01a}
+.ns-overall-stage{
+  width:100%;
+  max-width:440px;
+  margin:0 auto;
+  border-radius:16px;
+  overflow:hidden;
+  background:#000000;
+  aspect-ratio:1/1;
+  display:grid;
+  place-items:center;
+}
+.ns-overall-actions{max-width:440px;width:100%;margin:0 auto}
+
+.ns-sec-title{
+  margin:1.35rem 0 .65rem;
+  font-size:1.08rem;
+  font-weight:800;
+  color:var(--ink);
+}
+
+/* Collapsible Daily NutriStreak Rows (all collapsed by default) */
+.ns-rows-list{
+  display:flex;
+  flex-direction:column;
+  gap:.65rem;
+  width:100%;
+}
+.ns-day-row{
+  padding:0;
+  overflow:hidden;
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.ns-row-sum{
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  padding:.92rem 1.1rem;
+  cursor:pointer;
+  user-select:none;
+}
+.ns-row-sum::-webkit-details-marker{display:none}
+.ns-row-right{
+  display:inline-flex;
+  align-items:center;
+  gap:.65rem;
+  margin-left:auto;
+}
+.ns-chev{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:24px;
+  height:24px;
+  color:var(--mut);
+  transition:transform .2s ease;
+}
+.ns-day-row[open] .ns-chev{
+  transform:rotate(180deg);
+}
+.ns-row-body{
+  padding:0 1.1rem 1.15rem;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.85rem;
+  border-top:1px solid var(--line, rgba(21,128,61,.12));
+  padding-top:1rem;
+}
+html.dark .ns-row-body{
+  border-top-color:rgba(158,240,26,.14);
+}
+.ns-day-lbl{
+  display:inline-flex;
+  align-items:center;
+  padding:.26rem .78rem;
+  border-radius:999px;
+  background:#9ef01a;
+  color:#0a140a;
+  font-weight:800;
+  font-size:.88rem;
+  white-space:nowrap;
+}
+.ns-date-lbl{font-size:.9rem;font-weight:700;color:var(--ink);white-space:nowrap}
+.ns-card-canvas-wrap{
+  width:100%;
+  max-width:440px;
+  border-radius:16px;
+  overflow:hidden;
+  background:#000000;
+  aspect-ratio:1/1;
+  display:grid;
+  place-items:center;
+}
+.ns-card-canvas{width:100%;height:100%;display:block;object-fit:contain}
+.ns-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;width:100%;max-width:440px}
+.ns-card-actions .btn{padding:.64rem .75rem;font-size:.84rem;min-width:0;width:100%;justify-content:center}
+
+/* NutriStreak Modals */
+.ns-modal-sheet{max-width:560px;width:min(560px,calc(100vw - 20px));padding:1.25rem}
+.ns-fmt-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+.ns-fmt-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  padding:.38rem .72rem;
+  border-radius:999px;
+  border:1.5px solid #cde3cf;
+  background:#f6fbf6;
+  color:var(--ink);
+  font:700 .78rem inherit;
+  cursor:pointer;
+}
+.ns-fmt-pill small{opacity:.72;font-weight:600}
+.ns-fmt-pill.is-on{background:#15803d;border-color:#15803d;color:#ffffff}
+html.dark .ns-fmt-pill{background:#14281d;border-color:#2a5039;color:#e4f7e8}
+html.dark .ns-fmt-pill.is-on{background:#22a829;border-color:#22c55e;color:#ffffff}
+
+.ns-preview-stage{
+  width:100%;
+  max-height:52vh;
+  border-radius:16px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:.5rem;
+  box-sizing:border-box;
+}
+.ns-checker-dark{
+  background-color:#111713;
+  background-image:
+    linear-gradient(45deg,#1b241e 25%,transparent 25%),
+    linear-gradient(-45deg,#1b241e 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#1b241e 75%),
+    linear-gradient(-45deg,transparent 75%,#1b241e 75%);
+  background-size:20px 20px;
+  background-position:0 0,0 10px,10px -10px,-10px 0;
+}
+.ns-photo-stage{
+  background:#0f1712;
+  min-height:220px;
+  touch-action:none;
+}
+.ns-preview-stage canvas{
+  max-width:100%;
+  max-height:48vh;
+  width:auto;
+  height:auto;
+  display:block;
+  border-radius:10px;
+}
+#nsPhPreviewCanvas{cursor:grab}
+#nsPhPreviewCanvas:active{cursor:grabbing}
+.ns-dl-controls{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  flex-wrap:wrap;
+  margin-top:.7rem;
+}
+.ns-res-toggle{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:700;cursor:pointer}
+.ns-res-toggle input{width:18px;height:18px;accent-color:var(--g1)}
+.ns-photo-pick-row{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.65rem}
+.ns-zoom-wrap{display:flex;align-items:center;gap:.4rem;flex:1;min-width:150px}
+.ns-zoom-wrap input[type="range"]{flex:1;accent-color:var(--g1)}
+.ns-photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+
+@media (max-width: 640px){
+  .ns-cards-grid{grid-template-columns:1fr}
+  .ns-card-actions{grid-template-columns:1fr}
+}
