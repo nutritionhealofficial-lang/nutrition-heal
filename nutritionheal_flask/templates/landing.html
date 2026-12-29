@@ -1,23 +1,26 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel, themebtn with context %}
+{% from "_macros.html" import logo, lang_menu_section, themebtn with context %}
 {% block body_class %}bg-landing{% endblock %}
 {% block body %}
-<div class="topbar">
-  {{ logo() }}
+<div class="topbar nh-landing-topbar">
+  <div class="nh-land-left">
+    <button type="button" class="iconbtn nh-circle-btn nh-land-burger-always" onclick="document.getElementById('landDrawer').classList.toggle('open')" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
+    {{ logo(mode='combined') }}
+  </div>
   <nav class="nav">
     <a class="on" href="/">{{ t('nav_home') }}</a>
     <a href="#features">{{ t('nav_features') }}</a>
     <a href="#about">{{ t('nav_about') }}</a>
     <a href="#contact">{{ t('nav_contact') }}</a>
   </nav>
-  <div class="row" style="gap:.5rem">
-    {{ langsel(short=True) }}
+  <div class="row nh-land-right" style="gap:.5rem">
     {{ themebtn(id='landThemeToggle') }}
     <a class="btn btn-p btn-sm land-signin" href="/auth">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
       {{ t('sign_in') }}
     </a>
-    <button class="iconbtn land-burger" onclick="document.getElementById('landDrawer').classList.toggle('open')" aria-label="Menu">☰</button>
   </div>
 </div>
 
@@ -26,7 +29,9 @@
   <a href="#features">{{ t('nav_features') }}</a>
   <a href="#about">{{ t('nav_about') }}</a>
   <a href="#contact">{{ t('nav_contact') }}</a>
-  <a href="/auth" style="color:var(--g1)">👤 {{ t('sign_in') }}</a>
+  <hr style="border:0;border-top:1px solid var(--line, rgba(20,83,45,.15));margin:.45rem 0">
+  {{ lang_menu_section() }}
+  <a href="/auth" style="color:var(--g1);margin-top:.45rem">👤 {{ t('sign_in') }}</a>
 </div>
 
 <section class="hero wrap">

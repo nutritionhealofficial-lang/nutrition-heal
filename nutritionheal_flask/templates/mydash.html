@@ -1,9 +1,7 @@
 {% extends "app_shell.html" %}
-{% from "_macros.html" import guest_save_btn with context %}
+{% from "_macros.html" import guest_save_btn, back_bar with context %}
 {% block title %}{{ t('my_dashboard') }} - NutritionHeal{% endblock %}
-{% block header_left %}
-<a class="iconbtn" href="/dashboard" aria-label="Back">&larr;</a>
-{% endblock %}
+{% block back_bar %}{{ back_bar('/dashboard') }}{% endblock %}
 {% block content %}
 <div class="nh-page">
   <!-- 1. My Dashboard heading -->

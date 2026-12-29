@@ -3,7 +3,7 @@
 {% block title %}{{ title }} - NutritionHeal{% endblock %}
 {% block body_class %}bg-waves{{ ' nh-flow-select' if step in [1, 2] else '' }}{% endblock %}
 {% block body %}
-{{ flowhead(back_url, home_pill=(step in [1, 2, 3]), show_mark=(step == 3)) }}
+{{ flowhead(back_url, show_back=(step != 2)) }}
 <div class="flowbody{{ ' nh-fs-body' if step in [1, 2] else '' }}">
   {{ stepper(step, 2 if step < 3 else 3) }}
   <div class="center nh-fs-head">

@@ -1,0 +1,155 @@
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+import app as nh_app
+import db as nh_db
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    db_file = str(tmp_path / "test_global_ui_persist.db")
+    monkeypatch.setattr(nh_app, "DB_PATH", db_file)
+    monkeypatch.setattr(nh_app, "DATABASE_URL", "")
+    monkeypatch.setattr(nh_app, "SHOW_OTP", True)
+    nh_app._AUTH_RATE.clear()
+    nh_db.init(db_file)
+    nh_app.app.config["TESTING"] = True
+    nh_app.app.config["SECRET_KEY"] = "test-global-secret"
+    return db_file
+
+
+def _signup_and_onboard(email="persist_user@example.com", password="Password123"):
+    c = nh_app.app.test_client()
+    c.get("/auth")
+    with c.session_transaction() as sess:
+        hdrs = {"X-CSRF-Token": sess.get("csrf", "")}
+    r_otp = c.post("/api/auth/send-otp", json={"email": email}, headers=hdrs).get_json()
+    rv = c.post("/api/auth/verify-otp", json={"email": email, "otp": r_otp["dev_otp"], "purpose": "register"}, headers=hdrs).get_json()
+    r_su = c.post(
+        "/api/auth/signup",
+        json={
+            "email": email, "otp": r_otp["dev_otp"], "verificationToken": rv["verification_token"],
+            "password": password, "confirmPassword": password,
+        },
+        headers=hdrs,
+    )
+    assert r_su.status_code == 200
+    assert r_su.get_json()["user"]["emailVerified"] is True
+    with c.session_transaction() as sess:
+        hdrs = {"X-CSRF-Token": sess["csrf"]}
+    assert c.post(
+        "/api/profile",
+        json={
+            "name": "Shriraj Tester", "age": 25, "gender": "Male", "height": 175, "weight": 70,
+            "goal": "Maintain Health", "diet": ["Vegetarian"], "activity": "Moderately Active",
+            "water": "2 - 3 L", "meal_routine": ["b", "l", "d"],
+        },
+        headers=hdrs,
+    ).status_code == 200
+    return c, hdrs
+
+
+def test_global_branding_navbar_language_and_back_bars(env):
+    c, _ = _signup_and_onboard("nav_brand@example.com")
+
+    # 1. Landing, Home Dashboard, My Dashboard -> Combined logo + NutritionHeal text
+    for path in ("/", "/dashboard", "/my-dashboard"):
+        html = c.get(path).get_data(as_text=True)
+        assert "nh-brand-combined" in html
+        assert "data-lang-menu" in html
+        assert 'class="lang"' not in html  # Removed from topbar
+
+    # Home dashboard has NO back button row
+    dash_html = c.get("/dashboard").get_data(as_text=True)
+    assert 'class="nh-back-row"' not in dash_html
+
+    # My Dashboard has Back row below navbar
+    md_html = c.get("/my-dashboard").get_data(as_text=True)
+    assert 'class="nh-back-row"' in md_html
+
+    # 2. Other pages -> Logo-only mark in topbar, NO language dropdown in topbar, Back button below navbar
+    for path in ("/history", "/nutristreak", "/analysis/cuisine", "/settings"):
+        html = c.get(path).get_data(as_text=True)
+        assert "nh-brand-mark" in html
+        assert 'class="lang"' not in html
+        assert "data-lang-menu" in html
+        assert 'class="nh-back-row"' in html
+
+    # Meal Time keeps contextual bottom Back/Next without duplicate top Back row
+    mt_html = c.get("/analysis/meal-time").get_data(as_text=True)
+    assert "nh-brand-mark" in mt_html
+    assert 'class="nh-back-row"' not in mt_html
+    assert 'nh-btn-back' in mt_html
+
+
+def test_account_persistence_across_logout_new_client_and_reset(env):
+    email = "durable.user@example.com"
+    c1, hdrs1 = _signup_and_onboard(email, "InitialPass123")
+
+    # Logout terminates session only, never deletes user
+    assert c1.post("/api/auth/logout", json={}, headers=hdrs1).status_code == 200
+    assert c1.get("/api/auth/me").status_code == 401
+
+    # Fresh client (simulates new browser / device / server restart against same DB)
+    c2 = nh_app.app.test_client()
+    c2.get("/auth")
+    with c2.session_transaction() as sess:
+        h2 = {"X-CSRF-Token": sess.get("csrf", "")}
+    r_login = c2.post("/api/auth/login", json={"email": "  DURABLE.USER@EXAMPLE.COM ", "password": "InitialPass123"}, headers=h2)
+    assert r_login.status_code == 200
+    assert r_login.get_json()["user"]["email"] == email
+
+    # Forgot Password -> OTP -> Reset -> Old password rejected, New password accepted
+    with c2.session_transaction() as sess:
+        h2 = {"X-CSRF-Token": sess.get("csrf", "")}
+    r_fp = c2.post("/api/auth/forgot-password", json={"email": email}, headers=h2)
+    assert r_fp.status_code == 200
+    otp = r_fp.get_json()["dev_otp"]
+    rv = c2.post("/api/auth/verify-otp", json={"email": email, "otp": otp, "purpose": "reset"}, headers=h2).get_json()
+    r_rs = c2.post(
+        "/api/auth/reset-password",
+        json={"email": email, "verificationToken": rv["verification_token"], "newPassword": "NewStrongPass456", "confirmPassword": "NewStrongPass456"},
+        headers=h2,
+    )
+    assert r_rs.status_code == 200
+
+    # Fresh client: old password rejected, new password accepted
+    c3 = nh_app.app.test_client()
+    c3.get("/auth")
+    with c3.session_transaction() as sess:
+        h3 = {"X-CSRF-Token": sess.get("csrf", "")}
+    assert c3.post("/api/auth/login", json={"email": email, "password": "InitialPass123"}, headers=h3).status_code == 401
+    assert c3.post("/api/auth/login", json={"email": email, "password": "NewStrongPass456"}, headers=h3).status_code == 200
+
+
+def test_postgres_dialect_translation_and_persistence_flags():
+    assert nh_db.is_postgres_url("postgresql://user:pass@ep-cool.neon.tech/neondb?sslmode=require")
+    assert nh_db.is_postgres_url("postgres://user:pass@host/db")
+    assert nh_db.is_persistent("postgresql://user:pass@ep-cool.neon.tech/neondb") is True
+    assert nh_db.is_persistent("/tmp/nutritionheal.db") is False
+
+    pg_sql, ret = nh_db._translate_sql_for_pg("INSERT INTO users(email, password_hash) VALUES(?,?)")
+    assert "%s" in pg_sql and ret is True and "RETURNING id" in pg_sql
+
+    pg_rep, ret2 = nh_db._translate_sql_for_pg("INSERT OR REPLACE INTO profiles(user_id, name) VALUES(?,?)")
+    assert "ON CONFLICT (user_id) DO UPDATE SET name=EXCLUDED.name" in pg_rep and ret2 is False
+
+    pg_ign, _ = nh_db._translate_sql_for_pg("INSERT OR IGNORE INTO favorites(user_id, food_id) VALUES(?,?)")
+    assert "ON CONFLICT DO NOTHING" in pg_ign
+
+
+def test_nutristreak_photo_editor_controls(env):
+    c, _ = _signup_and_onboard("ns_photo_ui@example.com")
+    html = c.get("/nutristreak").get_data(as_text=True)
+    assert 'id="nsZoomRange"' in html
+    assert 'id="nsZoomVal"' in html
+    assert 'id="nsPosRange"' in html
+    assert 'id="nsPosResetBtn"' in html
+    assert 'data-pos="0"' in html and 'data-pos="50"' in html and 'data-pos="100"' in html
+    assert 'data-drag-mode="overlay"' in html and 'data-drag-mode="photo"' in html

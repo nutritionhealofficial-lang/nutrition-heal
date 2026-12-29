@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel, themebtn, profile_menu with context %}
+{% from "_macros.html" import logo, lang_menu_section, themebtn, profile_menu, back_bar with context %}
 {% block body_class %}bg-dash{% endblock %}
 {% block body %}
 <div class="shell">
 <aside class="side" id="side">
-  <div style="padding:.2rem .3rem .8rem">{{ logo(show_mark=False) }}</div>
+  <div style="padding:.2rem .3rem .8rem">{{ logo(mode='combined') }}</div>
   <a href="/" class="side-back-home">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Back to Home
   </a>
@@ -21,6 +21,8 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg> {{ t('my_goals_plans') }}
   </a>
   <hr style="border:0;border-top:1px solid #2c5a38;margin:.6rem 0">
+  {{ lang_menu_section() }}
+  <hr style="border:0;border-top:1px solid #2c5a38;margin:.6rem 0">
   <a href="/settings" class="{{ 'on' if active == 'settings' }}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> {{ t('settings') }}
   </a>
@@ -29,18 +31,25 @@
   </a>
 </aside>
 <main class="main">
-  <header class="shell-topbar">
-    <div class="shell-top-left">
-      <button class="iconbtn burger" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">☰</button>
-      <span class="mob-brand">{{ logo(show_mark=False) }}</span>
-      {% block header_left %}{% endblock %}
+  <header class="shell-topbar nh-global-topbar">
+    <div class="nh-tb-left">
+      <button type="button" class="iconbtn nh-circle-btn burger" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
     </div>
-    <div class="shell-top-right">
-      {{ langsel(short=True) }}
+    <div class="nh-tb-center">
+      {% if active in ('dashboard', 'my_dashboard') %}
+      {{ logo(mode='combined') }}
+      {% else %}
+      {{ logo(mode='mark') }}
+      {% endif %}
+    </div>
+    <div class="nh-tb-right">
       {{ themebtn(id='hdrThemeToggle') }}
       {{ profile_menu() }}
     </div>
   </header>
+  {% block back_bar %}{% endblock %}
   {% if user and user.needs_routine_setup and active != 'goals' %}
   <div class="routine-prompt" role="status">
     <span>🍽️ {{ t('setup_routine_banner') }}</span>

@@ -1,5 +1,7 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import back_bar with context %}
 {% block title %}Fasting Mode - NutritionHeal{% endblock %}
+{% block back_bar %}{{ back_bar('/dashboard') }}{% endblock %}
 {% block content %}
 <h1>⏱ {{ t('fasting_mode') }}</h1>
 <div class="card" style="max-width:560px"><p class="mut">Pick a plan and start your fasting window. Intermittent fasting is not suitable for everyone (for example during pregnancy, with diabetes or a history of disordered eating). Check with your doctor first.</p>

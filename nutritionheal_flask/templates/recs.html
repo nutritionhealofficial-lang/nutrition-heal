@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel, themebtn, profile_menu, guest_save_btn with context %}
+{% from "_macros.html" import logo, lang_menu_section, global_drawer, themebtn, profile_menu, guest_save_btn, back_bar with context %}
 {% block title %}Recommended Meals for You - NutritionHeal{% endblock %}
 {% block body_class %}recs-page-body{% endblock %}
 {% block body %}
 <div class="recs-shell">
   <aside class="recs-sidebar" aria-label="Primary Navigation">
     <div class="recs-side-logo">
-      {{ logo(show_mark=True) }}
+      {{ logo(mode='combined') }}
     </div>
     <nav class="recs-nav">
       <a href="/"><span>&larr;</span> Back to Home</a>
@@ -14,22 +14,29 @@
       <a href="/my-dashboard"><span>📊</span> {{ t('my_dashboard') }}</a>
       <a href="/history"><span>📅</span> {{ t('nutrition_history') }}</a>
       <a href="/goals"><span>🎯</span> {{ t('my_goals_plans') }}</a>
+      {{ lang_menu_section() }}
       <a href="/settings"><span>⚙️</span> {{ t('settings') }}</a>
       <a href="/logout" onclick="doLogout();return false"><span>↪</span> {{ t('logout') }}</a>
     </nav>
   </aside>
 
   <div class="recs-main-wrap">
-    <header class="recs-topbar">
-      <a class="pill-nav recs-back" href="/analysis/gap{% if meal_time %}?meal_time={{ meal_time }}&day={{ day }}{% endif %}">&larr; <span class="hide-sm">Go Back</span></a>
-      <div class="recs-brand">{{ logo(show_mark=False) }}</div>
-      <div class="recs-top-actions">
-        {{ langsel(short=True) }}
+    <header class="recs-topbar nh-global-topbar">
+      <div class="nh-tb-left">
+        <button type="button" class="iconbtn nh-circle-btn nh-burger-btn" onclick="document.getElementById('nhGlobalDrawer').classList.toggle('open')" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
+      <div class="nh-tb-center">
+        {{ logo(mode='mark') }}
+      </div>
+      <div class="nh-tb-right">
         {{ themebtn() }}
         {{ profile_menu() }}
-        <a class="iconbtn recs-home-ico" href="/dashboard" aria-label="Home">🏠</a>
       </div>
     </header>
+    {{ global_drawer() }}
+    <div class="nh-back-wrap-recs">{{ back_bar('/analysis/gap?meal_time=' ~ meal_time ~ '&day=' ~ day if meal_time else '/analysis/gap') }}</div>
 
     <main class="recs-container">
       <section class="recs-hero">
