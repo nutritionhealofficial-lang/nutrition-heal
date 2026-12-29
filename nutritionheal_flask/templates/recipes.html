@@ -1,5 +1,7 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import back_bar with context %}
 {% block title %}Recipes - NutritionHeal{% endblock %}
+{% block back_bar %}{{ back_bar('/dashboard') }}{% endblock %}
 {% block content %}
 <h1>👨‍🍳 {{ t('recipes') }}</h1>
 <p class="mut">State-wise Indian &amp; regional food database matched to your diet ({{ user.diet_label or 'All' }}) and allergies. Tap "+ Log" to add any dish to today.</p>

@@ -1,5 +1,7 @@
 {% extends "app_shell.html" %}
+{% from "_macros.html" import back_bar with context %}
 {% block title %}Remedy to Junk Food - NutritionHeal{% endblock %}
+{% block back_bar %}{{ back_bar('/dashboard') }}{% endblock %}
 {% block content %}
 <h1>🍴 {{ t('remedy') }}</h1>
 <p class="mut">Had something indulgent? Choose what you ate for a gentle balancing plan. No guilt, just the next good step.</p>

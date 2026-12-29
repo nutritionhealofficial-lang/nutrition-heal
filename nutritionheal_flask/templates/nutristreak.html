@@ -1,15 +1,12 @@
 {% extends "app_shell.html" %}
-{% from "_macros.html" import guest_save_btn with context %}
+{% from "_macros.html" import guest_save_btn, back_bar with context %}
 {% block title %}NutriStreak - NutritionHeal{% endblock %}
-{% block header_left %}
-<a class="iconbtn" href="/my-dashboard" aria-label="Back">&larr;</a>
-{% endblock %}
+{% block back_bar %}{{ back_bar('/my-dashboard') }}{% endblock %}
 {% block content %}
 <div class="nh-page ns-page">
   <!-- 1. Download NutriStreak Heading -->
   <div class="nh-page-head" style="justify-content:space-between">
     <div class="row" style="gap:.65rem">
-      <a class="iconbtn desk-only" href="/my-dashboard" aria-label="Back">&larr;</a>
       <span class="tile-ico nh-ns-ico" style="width:44px;height:44px;border-radius:14px" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 28 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <defs>
@@ -129,11 +126,33 @@
 
     <input type="file" id="nsPhotoInput" accept="image/*" hidden>
 
-    <div class="ns-photo-pick-row">
-      <button type="button" class="btn btn-soft" id="nsChoosePhotoBtn" style="flex:1">📷 {{ t('choose_photo') }}</button>
-      <div class="ns-zoom-wrap hidden" id="nsZoomWrap">
-        <label for="nsZoomRange" style="font-size:.78rem;font-weight:700">Zoom</label>
+    <div class="ns-photo-controls">
+      <div class="ns-photo-pick-row">
+        <button type="button" class="btn btn-soft ns-choose-btn" id="nsChoosePhotoBtn">📷 {{ t('choose_photo') }}</button>
+        <div class="ns-drag-mode hidden" id="nsDragModeWrap" role="group" aria-label="Drag target">
+          <button type="button" class="ns-mode-btn is-on" data-drag-mode="overlay">Move Template</button>
+          <button type="button" class="ns-mode-btn" data-drag-mode="photo">Move Photo</button>
+        </div>
+      </div>
+
+      <div class="ns-slider-row hidden" id="nsZoomWrap">
+        <label class="ns-slider-lbl" for="nsZoomRange">Zoom</label>
         <input type="range" id="nsZoomRange" min="1" max="2.6" step="0.02" value="1">
+        <span class="ns-slider-val" id="nsZoomVal">100%</span>
+      </div>
+
+      <div class="ns-pos-block hidden" id="nsPosWrap">
+        <div class="ns-slider-row">
+          <label class="ns-slider-lbl" for="nsPosRange">Template Position</label>
+          <input type="range" id="nsPosRange" min="0" max="100" step="1" value="8">
+          <span class="ns-slider-val" id="nsPosVal">Top</span>
+        </div>
+        <div class="ns-pos-presets">
+          <button type="button" class="ns-pos-chip is-on" data-pos="0">Top</button>
+          <button type="button" class="ns-pos-chip" data-pos="50">Center</button>
+          <button type="button" class="ns-pos-chip" data-pos="100">Bottom</button>
+          <button type="button" class="ns-pos-reset" id="nsPosResetBtn">Reset Position</button>
+        </div>
       </div>
     </div>
 
@@ -143,7 +162,7 @@
       </div>
       <canvas id="nsPhPreviewCanvas" class="hidden"></canvas>
     </div>
-    <p class="mut center hidden" id="nsDragHint" style="font-size:.76rem;margin:.35rem 0 0">Drag photo to reposition &bull; Use slider to zoom</p>
+    <p class="mut center hidden" id="nsDragHint" style="font-size:.76rem;margin:.35rem 0 0">Drag vertically on preview to move NutriStreak template &bull; Switch to Move Photo to reposition photo</p>
 
     <div class="ns-photo-actions mt">
       <button type="button" class="btn btn-p" id="nsPhDownloadBtn" disabled>{{ t('ns_download_img') }}</button>
@@ -155,7 +174,7 @@
 
 {% block scripts %}
 {{ super() }}
-<script src="{{ url_for('static', filename='js/nutristreak.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/nutristreak.js', v='3') }}"></script>
 <script>
 const NS_DATA = {{ ns|tojson }};
 const LBL_DOWNLOAD = {{ t('ns_download_btn')|tojson }};
@@ -170,7 +189,31 @@ let dlFormat = 'story';
 let phFormat = 'story';
 let userPhotoImg = null;
 let phTransform = { zoom: 1, panX: 0, panY: 0 };
+let phOverlayPos = null; // 0..1 vertical position (null = format default)
+let phDragMode = 'overlay'; // 'overlay' | 'photo'
 let dragState = null;
+
+function defaultOverlayPosFor(fmtId) {
+  const b = NutriStreakRenderer.getOverlayBounds(fmtId);
+  const span = Math.max(1, b.maxY - b.minY);
+  return Math.max(0, Math.min(1, (b.defaultY - b.minY) / span));
+}
+
+function syncPosUi() {
+  const pos = phOverlayPos === null ? defaultOverlayPosFor(phFormat) : phOverlayPos;
+  const pct = Math.round(pos * 100);
+  const rangeEl = document.getElementById('nsPosRange');
+  const valEl = document.getElementById('nsPosVal');
+  if (rangeEl) rangeEl.value = String(pct);
+  const lbl = pct <= 20 ? 'Top' : (pct >= 80 ? 'Bottom' : (pct >= 42 && pct <= 58 ? 'Center' : `${pct}%`));
+  if (valEl) valEl.textContent = lbl;
+  document.querySelectorAll('.ns-pos-chip').forEach(btn => {
+    const target = Number(btn.dataset.pos);
+    btn.classList.toggle('is-on', Math.abs(pct - target) <= 8);
+  });
+  const zoomVal = document.getElementById('nsZoomVal');
+  if (zoomVal) zoomVal.textContent = `${Math.round((phTransform.zoom || 1) * 100)}%`;
+}
 
 function openNsModal(id) {
   const m = document.getElementById(id);
@@ -231,6 +274,8 @@ async function updatePhotoPreview() {
   const canvas = document.getElementById('nsPhPreviewCanvas');
   const emptyHint = document.getElementById('nsPhotoEmptyHint');
   const zoomWrap = document.getElementById('nsZoomWrap');
+  const posWrap = document.getElementById('nsPosWrap');
+  const dragModeWrap = document.getElementById('nsDragModeWrap');
   const dragHint = document.getElementById('nsDragHint');
   const dlBtn = document.getElementById('nsPhDownloadBtn');
   const shBtn = document.getElementById('nsPhShareBtn');
@@ -239,6 +284,8 @@ async function updatePhotoPreview() {
     canvas.classList.add('hidden');
     emptyHint.classList.remove('hidden');
     zoomWrap.classList.add('hidden');
+    if (posWrap) posWrap.classList.add('hidden');
+    if (dragModeWrap) dragModeWrap.classList.add('hidden');
     dragHint.classList.add('hidden');
     dlBtn.disabled = true;
     shBtn.disabled = true;
@@ -247,14 +294,18 @@ async function updatePhotoPreview() {
   emptyHint.classList.add('hidden');
   canvas.classList.remove('hidden');
   zoomWrap.classList.remove('hidden');
+  if (posWrap) posWrap.classList.remove('hidden');
+  if (dragModeWrap) dragModeWrap.classList.remove('hidden');
   dragHint.classList.remove('hidden');
   dlBtn.disabled = false;
   shBtn.disabled = false;
+  syncPosUi();
 
   await NutriStreakRenderer.renderTemplateToCanvas(canvas, activeCardData, phFormat, {
     scale: 0.45,
     photo: userPhotoImg,
     photoTransform: phTransform,
+    overlayPos: phOverlayPos,
   });
 }
 
@@ -262,10 +313,14 @@ function openPhotoModal(card) {
   activeCardData = card;
   phFormat = 'story';
   phTransform = { zoom: 1, panX: 0, panY: 0 };
+  phOverlayPos = defaultOverlayPosFor(phFormat);
+  phDragMode = 'overlay';
   document.getElementById('nsZoomRange').value = '1';
+  document.querySelectorAll('.ns-mode-btn').forEach(b => b.classList.toggle('is-on', b.dataset.dragMode === 'overlay'));
   const selectPhFmt = (fid) => {
     phFormat = fid;
     phTransform = { zoom: 1, panX: 0, panY: 0 };
+    phOverlayPos = defaultOverlayPosFor(phFormat);
     document.getElementById('nsZoomRange').value = '1';
     renderFormatTabs('nsPhFormatTabs', phFormat, selectPhFmt);
     updatePhotoPreview();
@@ -328,12 +383,38 @@ document.getElementById('nsZoomRange').oninput = (e) => {
   phTransform.zoom = parseFloat(e.target.value) || 1;
   updatePhotoPreview();
 };
+document.getElementById('nsPosRange').oninput = (e) => {
+  phOverlayPos = Math.max(0, Math.min(1, (parseFloat(e.target.value) || 0) / 100));
+  updatePhotoPreview();
+};
+document.querySelectorAll('.ns-pos-chip').forEach(btn => {
+  btn.onclick = () => {
+    phOverlayPos = Math.max(0, Math.min(1, Number(btn.dataset.pos) / 100));
+    updatePhotoPreview();
+  };
+});
+document.getElementById('nsPosResetBtn').onclick = () => {
+  phOverlayPos = defaultOverlayPosFor(phFormat);
+  updatePhotoPreview();
+};
+document.querySelectorAll('.ns-mode-btn').forEach(btn => {
+  btn.onclick = () => {
+    phDragMode = btn.dataset.dragMode;
+    document.querySelectorAll('.ns-mode-btn').forEach(b => b.classList.toggle('is-on', b === btn));
+  };
+});
 
-// Pointer drag to pan background photo
+// Pointer drag: moves NutriStreak overlay vertically (default) OR pans background photo independently
 const phCanvas = document.getElementById('nsPhPreviewCanvas');
 phCanvas.addEventListener('pointerdown', (e) => {
   if (!userPhotoImg) return;
-  dragState = { x: e.clientX, y: e.clientY, panX: phTransform.panX, panY: phTransform.panY };
+  dragState = {
+    x: e.clientX,
+    y: e.clientY,
+    panX: phTransform.panX,
+    panY: phTransform.panY,
+    overlayPos: phOverlayPos === null ? defaultOverlayPosFor(phFormat) : phOverlayPos,
+  };
   phCanvas.setPointerCapture(e.pointerId);
 });
 phCanvas.addEventListener('pointermove', (e) => {
@@ -342,8 +423,15 @@ phCanvas.addEventListener('pointermove', (e) => {
   const fmt = NutriStreakRenderer.FORMATS[phFormat];
   const scaleX = fmt.width / Math.max(1, rect.width);
   const scaleY = fmt.height / Math.max(1, rect.height);
-  phTransform.panX = dragState.panX + (e.clientX - dragState.x) * scaleX;
-  phTransform.panY = dragState.panY + (e.clientY - dragState.y) * scaleY;
+  if (phDragMode === 'overlay') {
+    const b = NutriStreakRenderer.getOverlayBounds(phFormat);
+    const span = Math.max(1, b.maxY - b.minY);
+    const dyCanvas = (e.clientY - dragState.y) * scaleY;
+    phOverlayPos = Math.max(0, Math.min(1, dragState.overlayPos + dyCanvas / span));
+  } else {
+    phTransform.panX = dragState.panX + (e.clientX - dragState.x) * scaleX;
+    phTransform.panY = dragState.panY + (e.clientY - dragState.y) * scaleY;
+  }
   updatePhotoPreview();
 });
 phCanvas.addEventListener('pointerup', () => { dragState = null; });
@@ -351,7 +439,7 @@ phCanvas.addEventListener('pointercancel', () => { dragState = null; });
 
 document.getElementById('nsPhDownloadBtn').onclick = () => busy(document.getElementById('nsPhDownloadBtn'), async () => {
   if (!activeCardData || !userPhotoImg) return;
-  const blob = await NutriStreakRenderer.exportPhotoOverlayBlob(activeCardData, phFormat, userPhotoImg, phTransform, 1);
+  const blob = await NutriStreakRenderer.exportPhotoOverlayBlob(activeCardData, phFormat, userPhotoImg, phTransform, 1, phOverlayPos);
   if (!blob) { toast('Could not export image.'); return; }
   triggerBlobDownload(blob, `${nsFilePrefix(activeCardData)}_Photo_${phFormat}.png`);
   toast('Image downloaded.');
@@ -359,7 +447,7 @@ document.getElementById('nsPhDownloadBtn').onclick = () => busy(document.getElem
 
 document.getElementById('nsPhShareBtn').onclick = () => busy(document.getElementById('nsPhShareBtn'), async () => {
   if (!activeCardData || !userPhotoImg) return;
-  const blob = await NutriStreakRenderer.exportPhotoOverlayBlob(activeCardData, phFormat, userPhotoImg, phTransform, 1);
+  const blob = await NutriStreakRenderer.exportPhotoOverlayBlob(activeCardData, phFormat, userPhotoImg, phTransform, 1, phOverlayPos);
   if (!blob) { toast('Could not prepare image.'); return; }
   const fname = `${nsFilePrefix(activeCardData)}_${phFormat}.png`;
   const file = new File([blob], fname, { type: 'image/png' });

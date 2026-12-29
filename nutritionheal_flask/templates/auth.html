@@ -1,21 +1,23 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo, langsel, themebtn, pw_eye_btn with context %}
+{% from "_macros.html" import logo, global_drawer, themebtn, pw_eye_btn, back_bar with context %}
 {% block title %}Sign in - NutritionHeal{% endblock %}
 {% block body_class %}bg-hills{% endblock %}
 {% block body %}
-<div class="topbar">
-  {{ logo() }}
-  <nav class="nav">
-    <a class="on" href="/">{{ t('nav_home') }}</a>
-    <a href="/#features">{{ t('nav_features') }}</a>
-    <a href="/#about">{{ t('nav_about') }}</a>
-    <a href="/#contact">{{ t('nav_contact') }}</a>
-  </nav>
-  <div class="row" style="gap:.45rem">
-    {{ langsel(short=True) }}
+<header class="flowhead nh-global-topbar">
+  <div class="nh-tb-left">
+    <button type="button" class="iconbtn nh-circle-btn nh-burger-btn" onclick="document.getElementById('nhGlobalDrawer').classList.toggle('open')" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
+  </div>
+  <div class="nh-tb-center">
+    {{ logo(mode='mark') }}
+  </div>
+  <div class="nh-tb-right">
     {{ themebtn(id='authThemeToggle') }}
   </div>
-</div>
+</header>
+{{ global_drawer() }}
+<div class="nh-back-wrap-flow">{{ back_bar('/') }}</div>
 
 <div class="auth">
   <div class="auth-brand">

@@ -350,7 +350,30 @@ window.NutriStreakRenderer = (function () {
     ctx.restore();
   }
 
-  function drawTemplateContent(ctx, data, fmt, logoImg) {
+  function getOverlayBounds(formatId) {
+    const fmt = FORMATS[formatId] || FORMATS.full_square;
+    if (fmt.layout === 'full_square') {
+      return { minY: -16, maxY: 28, defaultY: 0, bandH: 980 };
+    }
+    if (fmt.layout === 'landscape') {
+      return { minY: 24, maxY: fmt.height - 570, defaultY: fmt.offsetY, bandH: 546 };
+    }
+    // compact layouts: story (1920), portrait (1350), compact_square (1080)
+    const minY = fmt.id === 'story' ? 48 : 20;
+    const maxY = Math.max(minY, fmt.height - 555);
+    return { minY, maxY, defaultY: fmt.offsetY, bandH: 525 };
+  }
+
+  function resolveOverlayY(formatId, overlayPos) {
+    const b = getOverlayBounds(formatId);
+    if (overlayPos === null || overlayPos === undefined || Number.isNaN(Number(overlayPos))) {
+      return b.defaultY;
+    }
+    const t = Math.max(0, Math.min(1, Number(overlayPos)));
+    return Math.round(b.minY + t * (b.maxY - b.minY));
+  }
+
+  function drawTemplateContent(ctx, data, fmt, logoImg, overlayPos) {
     const W = fmt.width;
     const rightX = W - fmt.padX;
     const leftX = fmt.padX;
@@ -362,9 +385,13 @@ window.NutriStreakRenderer = (function () {
     const proStr = fmtMacro(data.protein);
     const carbStr = fmtMacro(data.carbs);
     const fatStr = fmtMacro(data.fats);
+    const topY = resolveOverlayY(fmt.id, overlayPos);
 
     if (fmt.layout === 'full_square') {
       // Exact Full Square (1:1, 1080 x 1080) matching finalized template
+      const dy = topY;
+      ctx.save();
+      ctx.translate(0, dy);
       ctx.save();
       ctx.font = `700 32px "Poppins", "Plus Jakarta Sans", sans-serif`;
       ctx.fillStyle = '#ffffff';
@@ -417,12 +444,13 @@ window.NutriStreakRenderer = (function () {
       }
 
       drawBranding(ctx, logoImg, rightX, 1018, 36, 56);
+      ctx.restore();
       return;
     }
 
     if (fmt.layout === 'landscape') {
       // Clean Landscape (16:9, 1920 x 1080) preview using identical NutriStreak visual identity
-      const top = fmt.offsetY;
+      const top = topY;
       ctx.save();
       ctx.font = `700 30px "Poppins", "Plus Jakarta Sans", sans-serif`;
       ctx.fillStyle = '#ffffff';
@@ -473,7 +501,7 @@ window.NutriStreakRenderer = (function () {
     }
 
     // Compact Upper-Band Layout: Compact Square (1:1), Portrait (4:5), Instagram Story (9:16)
-    const top = fmt.offsetY;
+    const top = topY;
     ctx.save();
     ctx.font = `700 28px "Poppins", "Plus Jakarta Sans", sans-serif`;
     ctx.fillStyle = '#ffffff';
@@ -528,7 +556,7 @@ window.NutriStreakRenderer = (function () {
 
   async function renderTemplateToCanvas(canvas, data, formatId, opts) {
     const fmt = FORMATS[formatId] || FORMATS.full_square;
-    const cfg = Object.assign({ scale: 1, background: null, photo: null, photoTransform: null }, opts || {});
+    const cfg = Object.assign({ scale: 1, background: null, photo: null, photoTransform: null, overlayPos: null }, opts || {});
     const logoImg = await ensureAssetsReady();
 
     canvas.width = Math.round(fmt.width * cfg.scale);
@@ -551,20 +579,24 @@ window.NutriStreakRenderer = (function () {
       const offY = (fmt.height - drawH) / 2 + Math.max(-maxPanY, Math.min(maxPanY, tr.panY || 0));
       ctx.drawImage(cfg.photo, offX, offY, drawW, drawH);
 
-      // Subtle top scrim for guaranteed legibility on bright skies while keeping photo natural
-      const scrimH = fmt.layout === 'full_square' ? fmt.height : Math.round(fmt.height * 0.44);
-      const grad = ctx.createLinearGradient(0, 0, 0, scrimH);
-      grad.addColorStop(0, 'rgba(0,0,0,0.28)');
-      grad.addColorStop(0.75, 'rgba(0,0,0,0.12)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      // Subtle localized scrim following the overlay band so white typography stays legible at Top, Center, or Bottom
+      const b = getOverlayBounds(fmt.id);
+      const ovY = resolveOverlayY(fmt.id, cfg.overlayPos);
+      const sTop = Math.max(0, ovY - 70);
+      const sBot = Math.min(fmt.height, ovY + b.bandH + 70);
+      const grad = ctx.createLinearGradient(0, sTop, 0, sBot);
+      grad.addColorStop(0, 'rgba(0,0,0,0.02)');
+      grad.addColorStop(0.22, 'rgba(0,0,0,0.24)');
+      grad.addColorStop(0.78, 'rgba(0,0,0,0.24)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.02)');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, fmt.width, scrimH);
+      ctx.fillRect(0, sTop, fmt.width, sBot - sTop);
     } else if (cfg.background) {
       ctx.fillStyle = cfg.background;
       ctx.fillRect(0, 0, fmt.width, fmt.height);
     }
 
-    drawTemplateContent(ctx, data, fmt, logoImg);
+    drawTemplateContent(ctx, data, fmt, logoImg, cfg.overlayPos);
     ctx.restore();
     return canvas;
   }
@@ -588,18 +620,20 @@ window.NutriStreakRenderer = (function () {
     return new Promise((resolve) => off.toBlob(resolve, 'image/png'));
   }
 
-  async function exportPhotoOverlayBlob(data, formatId, photoImg, photoTransform, scale) {
+  async function exportPhotoOverlayBlob(data, formatId, photoImg, photoTransform, scale, overlayPos) {
     const off = document.createElement('canvas');
     await renderTemplateToCanvas(off, data, formatId, {
       scale: scale || 1,
       photo: photoImg,
       photoTransform,
+      overlayPos,
     });
     return new Promise((resolve) => off.toBlob(resolve, 'image/png'));
   }
 
   return {
     FORMATS,
+    getOverlayBounds,
     renderTemplateToCanvas,
     renderJourneyCanvas,
     exportTransparentPngBlob,

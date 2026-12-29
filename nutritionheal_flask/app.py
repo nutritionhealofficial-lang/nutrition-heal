@@ -71,10 +71,22 @@ def handle_server_error(err):
         return jsonify(status="error", error=msg, message=msg), 500
     return err
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "nutritionheal.db"))
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+DB_TARGET = DATABASE_URL or DB_PATH
+if PROD and not db.is_persistent(DB_TARGET):
+    if os.environ.get("REQUIRE_PERSISTENT_DB", "0") == "1":
+        raise RuntimeError(
+            "Refusing to start in production with ephemeral storage. Configure DATABASE_URL for persistent PostgreSQL."
+        )
+    app.logger.warning(
+        "[db] WARNING: Running in production with ephemeral SQLite (%s). "
+        "Accounts will be wiped on Render spin-down/redeploy until DATABASE_URL is configured.",
+        DB_TARGET,
+    )
 SHOW_OTP = os.environ.get("DEV_SHOW_OTP", "0" if PROD else "1") == "1"
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "nutritionheal.team@gmail.com")
 AUTH_API_URL = os.environ.get("AUTH_API_URL", "").strip().rstrip("/")
-db.init(DB_PATH)
+db.init(DB_TARGET)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _AUTH_RATE = {}
 
@@ -82,7 +94,8 @@ _AUTH_RATE = {}
 # ---------------------------------------------------------------- helpers
 def conn():
     if "db" not in g:
-        g.db = db.connect(DB_PATH)
+        target = DATABASE_URL or DB_PATH
+        g.db = db.connect(target)
     return g.db
 
 
@@ -1298,11 +1311,24 @@ def start_session(uid, remember=True):
     g.pop("user", None)
 
 
-def new_user(email=None, pw=None, guest=0):
-    cur = run("INSERT INTO users(email, password_hash, is_guest) VALUES(?,?,?)",
-              (email, generate_password_hash(pw) if pw else None, guest))
-    run("INSERT INTO profiles(user_id) VALUES(?)", (cur.lastrowid,))
-    return cur.lastrowid
+def new_user(email=None, pw=None, guest=0, verified=0):
+    norm_em = _norm_email(email) if email else None
+    c = conn()
+    try:
+        cur = c.execute(
+            "INSERT INTO users(email, password_hash, is_guest, email_verified) VALUES(?,?,?,?)",
+            (norm_em, generate_password_hash(pw) if pw else None, guest, 1 if (verified and not guest) else 0),
+        )
+        uid = cur.lastrowid
+        c.execute("INSERT INTO profiles(user_id) VALUES(?)", (uid,))
+        c.commit()
+        return uid
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        raise
 
 
 def body():
@@ -1338,7 +1364,8 @@ def logout():
 
 @app.get("/healthz")
 def healthz():
-    return "ok"
+    target = DATABASE_URL or DB_PATH
+    return jsonify(ok=True, db_backend=db.backend_name(target), persistent=db.is_persistent(target))
 
 
 @app.get("/demo")
@@ -1434,13 +1461,23 @@ def signup():
     if not ok:
         return jsonify(success=False, error=v_err, message=v_err), 400
     try:
-        uid = new_user(email, pw)
-    except sqlite3.IntegrityError:
-        msg = "This email address is already registered. Please try logging in."
-        return jsonify(success=False, already_registered=True, error=msg, message=msg), 409
+        uid = new_user(email, pw, verified=1)
+    except Exception as exc:
+        ename = type(exc).__name__.lower()
+        if isinstance(exc, sqlite3.IntegrityError) or "unique" in ename or "integrity" in ename or "duplicate" in str(exc).lower():
+            msg = "This email address is already registered. Please try logging in."
+            return jsonify(success=False, already_registered=True, error=msg, message=msg), 409
+        app.logger.error("[auth] signup database persistence failed: %s", type(exc).__name__)
+        msg = "Unable to save your account right now. Please try again."
+        return jsonify(success=False, error=msg, message=msg), 500
+    # Confirm durable write succeeded before granting session
+    saved = q1("SELECT id, email FROM users WHERE id=?", (uid,))
+    if not saved:
+        msg = "Unable to confirm account registration. Please try again."
+        return jsonify(success=False, error=msg, message=msg), 500
     start_session(uid, rem)
     return jsonify(ok=True, success=True, message="Account created successfully.",
-                   user={"id": uid, "email": email, "profileCompleted": False},
+                   user={"id": uid, "email": email, "emailVerified": True, "profileCompleted": False},
                    next=url_for("onboarding"))
 
 

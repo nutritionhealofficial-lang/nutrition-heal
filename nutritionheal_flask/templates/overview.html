@@ -1,13 +1,10 @@
 {% extends "app_shell.html" %}
-{% from "_macros.html" import food_tag_list, guest_save_btn with context %}
+{% from "_macros.html" import food_tag_list, guest_save_btn, back_bar with context %}
 {% block title %}{{ t('meal_nutrition_analysis') }} - NutritionHeal{% endblock %}
-{% block header_left %}
-<a class="iconbtn" href="/analysis/log" aria-label="Back">&larr;</a>
-{% endblock %}
+{% block back_bar %}{{ back_bar('/analysis/log') }}{% endblock %}
 {% block content %}
 <div class="nh-page">
   <div class="nh-page-head">
-    <a class="iconbtn desk-only" href="/analysis/log" aria-label="Back">&larr;</a>
     <div>
       <h1 class="nh-h1">{{ t('meal_nutrition_analysis') }}</h1>
       <p class="mut nh-sub">Analysis and pending nutrition for your selected meal</p>

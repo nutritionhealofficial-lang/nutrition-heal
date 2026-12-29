@@ -1,6 +1,7 @@
 {% extends "app_shell.html" %}
-{% from "_macros.html" import pw_eye_btn with context %}
+{% from "_macros.html" import pw_eye_btn, back_bar with context %}
 {% block title %}Settings &amp; Profile - NutritionHeal{% endblock %}
+{% block back_bar %}{{ back_bar('/dashboard') }}{% endblock %}
 {% block content %}
 <h1>{{ t('settings') }} &amp; Profile</h1>
 <div class="card" style="max-width:680px">

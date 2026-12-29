@@ -1,12 +1,82 @@
-{% macro logo(show_mark=True) -%}
-<a class="logo{{ ' logo-combined' if show_mark else '' }}" href="/">
-  {% if show_mark %}
-  <img src="{{ url_for('static', filename='img/logo-full-official.png', v='2') }}" alt="NutritionHeal" class="logo-full logo-light">
-  <img src="{{ url_for('static', filename='img/logo-full-official-dark.png', v='2') }}" alt="NutritionHeal" class="logo-full logo-dark">
-  {% else %}
-  <span>Nutrition<b>Heal</b></span>
-  {% endif %}
+{% macro logo(show_mark=True, mode=None) -%}
+{% set _m = mode if mode else ('combined' if show_mark else 'mark') %}
+<a class="logo nh-brand nh-brand-{{ _m }}" href="/" aria-label="NutritionHeal">
+  <img src="{{ url_for('static', filename='img/logo-mark-official.png', v='2') }}" alt="{{ '' if _m == 'combined' else 'NutritionHeal' }}" class="nh-brand-mark{{ ' nh-brand-mark-only' if _m == 'mark' else '' }}">
+  {% if _m == 'combined' %}<span class="nh-brand-word">Nutrition<b>Heal</b></span>{% endif %}
 </a>
+{%- endmacro %}
+
+{% macro lang_menu_section() -%}
+{% set _cur_lang = (langs|selectattr(0, 'equalto', lang)|map(attribute=1)|first) or 'English' %}
+<div class="nh-menu-lang" data-lang-menu>
+  <div class="nh-menu-lang-head">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    <span>Language</span>
+    <span class="nh-menu-lang-cur">{{ _cur_lang }}</span>
+  </div>
+  <div class="nh-menu-lang-opts" role="group" aria-label="Language">
+    {% for c, n in langs %}
+    <button type="button" class="nh-lang-opt{{ ' on' if c == lang else '' }}" onclick="setLang('{{ c }}')" aria-pressed="{{ 'true' if c == lang else 'false' }}">{{ n }}</button>
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro back_bar(href, label='') -%}
+{% if href %}
+<div class="nh-back-row">
+  <a class="nh-back-pill" href="{{ href }}"><span aria-hidden="true">&larr;</span><span>{{ label or t('back') }}</span></a>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro global_drawer() -%}
+<aside class="side nh-global-drawer" id="nhGlobalDrawer" aria-label="Navigation menu">
+  <div style="padding:.2rem .3rem .8rem">{{ logo(mode='combined') }}</div>
+  <a href="/" class="side-back-home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Back to Home
+  </a>
+  {% if user %}
+  <a href="/dashboard">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h6v-5h2v5h6v-8h3L12 3z"/></svg> Dashboard
+  </a>
+  <a href="/my-dashboard">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 13h4v7H4zm6-5h4v12h-4zm6-4h4v16h-4z"/></svg> {{ t('my_dashboard') }}
+  </a>
+  <a href="/history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> {{ t('nutrition_history') }}
+  </a>
+  <a href="/goals">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg> {{ t('my_goals_plans') }}
+  </a>
+  {% endif %}
+  <hr style="border:0;border-top:1px solid #2c5a38;margin:.6rem 0">
+  {{ lang_menu_section() }}
+  <hr style="border:0;border-top:1px solid #2c5a38;margin:.6rem 0">
+  {% if user %}
+  <a href="/settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> {{ t('settings') }}
+  </a>
+  <a href="/logout" onclick="doLogout();return false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> {{ t('logout') }}
+  </a>
+  {% else %}
+  <a href="/auth">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> {{ t('sign_in') }}
+  </a>
+  {% endif %}
+</aside>
+<script>
+if (!window._nhGlobalDrawerBound) {
+  window._nhGlobalDrawerBound = true;
+  document.addEventListener('click', function(e){
+    var d = document.getElementById('nhGlobalDrawer');
+    if (d && d.classList.contains('open') && !d.contains(e.target) && !e.target.closest('.nh-burger-btn')) {
+      d.classList.remove('open');
+    }
+  });
+}
+</script>
 {%- endmacro %}
 
 {% macro langsel(short=False) -%}
@@ -87,23 +157,25 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro flowhead(back, home_pill=False, show_mark=False, back_label='') -%}
-<div class="flowhead">
-  {% if home_pill %}
-    <a class="pill-nav" href="/dashboard">🏠 Home</a>
-  {% elif back_label %}
-    <a class="pill-nav" href="{{ back }}">&larr; {{ back_label }}</a>
-  {% else %}
-    <a class="iconbtn" href="{{ back }}" aria-label="Back">&larr;</a>
-  {% endif %}
-  {{ logo(show_mark=show_mark) }}
-  <div class="row" style="gap:.45rem">
-    {{ langsel(short=True) }}
+{% macro flowhead(back, home_pill=False, show_mark=False, back_label='', show_back=True) -%}
+<header class="flowhead nh-global-topbar">
+  <div class="nh-tb-left">
+    <button type="button" class="iconbtn nh-circle-btn nh-burger-btn" onclick="document.getElementById('nhGlobalDrawer').classList.toggle('open')" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
+  </div>
+  <div class="nh-tb-center">
+    {{ logo(mode='mark') }}
+  </div>
+  <div class="nh-tb-right">
     {{ themebtn() }}
     {{ profile_menu() }}
-    {% if not home_pill and not user %}<a class="iconbtn" href="/dashboard" aria-label="Home">🏠</a>{% endif %}
   </div>
-</div>
+</header>
+{{ global_drawer() }}
+{% if show_back and back %}
+<div class="nh-back-wrap-flow">{{ back_bar(back, back_label) }}</div>
+{% endif %}
 {%- endmacro %}
 
 {% macro stepper(n, total) -%}
