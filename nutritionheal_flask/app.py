@@ -25,6 +25,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 import meal_config as mc
+import nutristreak
 import nutrition_data as nd
 import vision
 from i18n import LANGS, TEXT as I18N_TEXT, t as translate
@@ -1904,6 +1905,49 @@ def api_summary():
 @login_required()
 def my_dashboard():
     return render_template("mydash.html", s=summary(me()), active="my_dashboard")
+
+
+def _nutristreak_for_user(u, selected_day=None):
+    tz_ok = user_tz(u)
+    sel_day = parse_iso_date(selected_day) if selected_day else None
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or _guest_default_blob()
+        all_rows = list(blob.get("meals") or [])
+        dp_map = dict(blob.get("day_plans") or {})
+    else:
+        all_rows = q(
+            "SELECT id, day, meal_time, name, items, kcal, protein, carbs, fats, "
+            "logged_at_utc, created_at, tz FROM meals WHERE user_id=? ORDER BY day ASC, id ASC",
+            (u["id"],),
+        )
+        dp_rows = q(
+            "SELECT day, targets_json FROM day_plans WHERE user_id=?",
+            (u["id"],),
+        )
+        dp_map = {}
+        for r in dp_rows:
+            try:
+                dp_map[r["day"]] = {"targets": json.loads(r["targets_json"])}
+            except Exception:
+                pass
+    return nutristreak.build_nutristreak_payload(u, all_rows, dp_map, tz_ok, selected_day=sel_day)
+
+
+@app.get("/nutristreak")
+@login_required()
+def nutristreak_page():
+    u = me()
+    req_day = request.args.get("day", "").strip()
+    ns = _nutristreak_for_user(u, selected_day=req_day or None)
+    return render_template("nutristreak.html", ns=ns, active="nutristreak")
+
+
+@app.get("/api/nutristreak")
+@login_required()
+def api_nutristreak():
+    u = me()
+    req_day = request.args.get("day", "").strip()
+    return jsonify(_nutristreak_for_user(u, selected_day=req_day or None))
 
 
 def _goals_payload(u, tz_name=None):

@@ -1,0 +1,526 @@
+{% extends "app_shell.html" %}
+{% from "_macros.html" import guest_save_btn with context %}
+{% block title %}NutriStreak - NutritionHeal{% endblock %}
+{% block header_left %}
+<a class="iconbtn" href="/my-dashboard" aria-label="Back">&larr;</a>
+{% endblock %}
+{% block content %}
+<div class="nh-page ns-page">
+  <!-- 1. Download NutriStreak Heading -->
+  <div class="nh-page-head" style="justify-content:space-between">
+    <div class="row" style="gap:.65rem">
+      <a class="iconbtn desk-only" href="/my-dashboard" aria-label="Back">&larr;</a>
+      <span class="tile-ico nh-ns-ico" style="width:44px;height:44px;border-radius:14px" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 28 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <defs>
+            <linearGradient id="nsHdrGrad" x1="0" y1="12" x2="28" y2="12" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22e54b"/>
+              <stop offset="40%" stop-color="#9ef01a"/>
+              <stop offset="70%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#ff7a18"/>
+            </linearGradient>
+          </defs>
+          <path d="M3 18 C8 15, 11 7, 15 11 C19 15, 21 8, 25 6" stroke="url(#nsHdrGrad)" stroke-width="3.2"/>
+          <circle cx="3" cy="18" r="2.6" fill="#22e54b" stroke="#ffffff" stroke-width="1.3"/>
+          <circle cx="25" cy="6" r="2.6" fill="#ff7a18" stroke="#ffffff" stroke-width="1.3"/>
+        </svg>
+      </span>
+      <h1 class="nh-h1" style="margin:0">{{ t('ns_download_btn') }}</h1>
+    </div>
+    {{ guest_save_btn() }}
+  </div>
+
+  {% if ns.total_active_days == 0 %}
+  <!-- Empty State for New Users -->
+  <section class="card center mt ns-empty-card" id="nsEmptyState">
+    <p class="ns-empty-msg">{{ t('ns_empty_msg') }}</p>
+    <a class="btn btn-p" href="/analysis/start">+ {{ t('log_meal') }}</a>
+  </section>
+  {% else %}
+  <!-- 2. Compact Calendar Date Selector (active dates highlighted, inactive dates disabled) -->
+  <div class="ns-cal-bar mt">
+    <div class="nh-cal-wrap" id="nsCalWrap">
+      <button type="button" class="nh-date-picker-pill" id="nsCalToggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="nsCalPop">
+        <span aria-hidden="true">📅</span>
+        <span id="nsCalLabel">{{ ns.selected_day or t('ns_all_active_days') }} ({{ ns.total_active_days }})</span>
+        <span class="nh-cal-caret" aria-hidden="true">⌄</span>
+      </button>
+      <div class="nh-cal-pop hidden" id="nsCalPop" role="dialog" aria-label="Select active date">
+        <div class="nh-cal-head">
+          <button type="button" class="nh-cal-nav" id="nsPrevMo" aria-label="Previous month">&lsaquo;</button>
+          <div class="nh-cal-selects">
+            <select id="nsMoSel" aria-label="Month"></select>
+            <select id="nsYrSel" aria-label="Year"></select>
+          </div>
+          <button type="button" class="nh-cal-nav" id="nsNextMo" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <div class="nh-cal-dow" aria-hidden="true">
+          <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+        <div class="nh-cal-grid" id="nsCalGrid"></div>
+        <div class="nh-cal-foot">
+          <button type="button" class="nh-cal-today-link" id="nsShowAllBtn" style="background:none;border:0;cursor:pointer;font:700 .86rem inherit">{{ t('ns_all_active_days') }}</button>
+          <button type="button" class="nh-cal-close" id="nsCalClose">Close</button>
+        </div>
+      </div>
+    </div>
+    {% if ns.selected_day %}
+    <button type="button" class="nh-today-btn" id="nsClearFilterBtn">{{ t('ns_all_active_days') }}</button>
+    {% endif %}
+  </div>
+
+  <!-- 3. Overall Nutrition Journey (Complete NutriStreak Template, visible by default) -->
+  <section class="card ns-overall-card mt" id="nsOverallSection" aria-label="{{ t('ns_overall_journey') }}">
+    <div class="ns-journey-head">
+      <h2 style="margin:0;font-size:1.05rem;font-weight:800">{{ t('ns_overall_journey') }}</h2>
+      <span class="ns-journey-meta">{{ ns.overall.badge_label }}</span>
+    </div>
+    <div class="ns-overall-stage">
+      <canvas id="nsOverallCanvas" class="ns-card-canvas" aria-label="{{ t('ns_overall_journey') }}"></canvas>
+    </div>
+    <div class="ns-card-actions ns-overall-actions">
+      <button type="button" class="btn btn-p" id="nsOverallDlBtn">{{ t('ns_download_btn') }}</button>
+      <button type="button" class="btn btn-soft" id="nsOverallPhBtn">{{ t('ns_apply_photo_btn') }}</button>
+    </div>
+  </section>
+
+  <!-- 4 & 5. Daily NutriStreak Heading + Collapsible Daily Rows (Newest First, Collapsed by Default) -->
+  <h2 class="ns-sec-title" id="nsDailyHeading">{{ t('ns_daily_heading') }}</h2>
+  <div class="ns-rows-list" id="nsRowsList"></div>
+  <div class="center mt hidden" id="nsLoadMoreWrap">
+    <button type="button" class="btn btn-soft" id="nsLoadMoreBtn">{{ t('view_more') }}</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal 1: Download NutriStreak (Format Picker + Transparent PNG Export) -->
+<div class="modal" id="nsDownloadModal" role="dialog" aria-modal="true" aria-labelledby="nsDlTitle">
+  <div class="sheet ns-modal-sheet">
+    <button class="x" type="button" onclick="closeNsModal('nsDownloadModal')" aria-label="Close">&times;</button>
+    <h2 id="nsDlTitle" style="margin:0 0 .25rem">{{ t('ns_download_btn') }}</h2>
+    <p class="mut" style="margin:0 0 .8rem;font-size:.86rem">{{ t('ns_dl_sub') }}</p>
+
+    <div class="ns-fmt-tabs" id="nsDlFormatTabs" role="tablist"></div>
+
+    <div class="ns-preview-stage ns-checker-dark" id="nsDlStage">
+      <canvas id="nsDlPreviewCanvas"></canvas>
+    </div>
+
+    <div class="ns-dl-controls">
+      <label class="ns-res-toggle">
+        <input type="checkbox" id="nsRes2x">
+        <span>2&times; HD Export</span>
+      </label>
+      <span class="mut" id="nsDlDimLabel" style="font-size:.82rem">1080 &times; 1920 px (Transparent PNG)</span>
+    </div>
+
+    <button type="button" class="btn btn-p btn-block mt" id="nsDlConfirmBtn">{{ t('ns_download_png') }}</button>
+  </div>
+</div>
+
+<!-- Modal 2: Apply to My Photo (Format Picker + Native Photo Picker + Crop/Pan/Zoom + Download/Share) -->
+<div class="modal" id="nsPhotoModal" role="dialog" aria-modal="true" aria-labelledby="nsPhTitle">
+  <div class="sheet ns-modal-sheet">
+    <button class="x" type="button" onclick="closeNsModal('nsPhotoModal')" aria-label="Close">&times;</button>
+    <h2 id="nsPhTitle" style="margin:0 0 .25rem">{{ t('ns_apply_photo_btn') }}</h2>
+    <p class="mut" style="margin:0 0 .8rem;font-size:.86rem">{{ t('ns_photo_sub') }}</p>
+
+    <div class="ns-fmt-tabs" id="nsPhFormatTabs" role="tablist"></div>
+
+    <input type="file" id="nsPhotoInput" accept="image/*" hidden>
+
+    <div class="ns-photo-pick-row">
+      <button type="button" class="btn btn-soft" id="nsChoosePhotoBtn" style="flex:1">📷 {{ t('choose_photo') }}</button>
+      <div class="ns-zoom-wrap hidden" id="nsZoomWrap">
+        <label for="nsZoomRange" style="font-size:.78rem;font-weight:700">Zoom</label>
+        <input type="range" id="nsZoomRange" min="1" max="2.6" step="0.02" value="1">
+      </div>
+    </div>
+
+    <div class="ns-preview-stage ns-photo-stage" id="nsPhStage">
+      <div id="nsPhotoEmptyHint" class="mut center" style="padding:2rem 1rem;font-size:.88rem">
+        Select a personal photo from your device to apply your NutriStreak overlay locally.
+      </div>
+      <canvas id="nsPhPreviewCanvas" class="hidden"></canvas>
+    </div>
+    <p class="mut center hidden" id="nsDragHint" style="font-size:.76rem;margin:.35rem 0 0">Drag photo to reposition &bull; Use slider to zoom</p>
+
+    <div class="ns-photo-actions mt">
+      <button type="button" class="btn btn-p" id="nsPhDownloadBtn" disabled>{{ t('ns_download_img') }}</button>
+      <button type="button" class="btn btn-soft" id="nsPhShareBtn" disabled>{{ t('ns_share_btn') }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/nutristreak.js', v='2') }}"></script>
+<script>
+const NS_DATA = {{ ns|tojson }};
+const LBL_DOWNLOAD = {{ t('ns_download_btn')|tojson }};
+const LBL_APPLY_PHOTO = {{ t('ns_apply_photo_btn')|tojson }};
+const LBL_ALL_DAYS = {{ t('ns_all_active_days')|tojson }};
+
+const FORMAT_ORDER = ['story', 'portrait', 'compact_square', 'full_square', 'landscape'];
+const PAGE_BATCH = 10;
+let renderedCount = 0;
+let activeCardData = null;
+let dlFormat = 'story';
+let phFormat = 'story';
+let userPhotoImg = null;
+let phTransform = { zoom: 1, panX: 0, panY: 0 };
+let dragState = null;
+
+function openNsModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.add('open');
+}
+function closeNsModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove('open');
+}
+
+function renderFormatTabs(containerId, selectedId, onPick) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  box.innerHTML = FORMAT_ORDER.map(fid => {
+    const f = NutriStreakRenderer.FORMATS[fid];
+    const on = fid === selectedId ? ' is-on' : '';
+    return `<button type="button" class="ns-fmt-pill${on}" data-fmt="${fid}" role="tab" aria-selected="${fid === selectedId}">
+      <span>${esc(f.label)}</span>
+      <small>${esc(f.ratio)}</small>
+    </button>`;
+  }).join('');
+  box.querySelectorAll('.ns-fmt-pill').forEach(btn => {
+    btn.onclick = () => onPick(btn.dataset.fmt);
+  });
+}
+
+async function updateDownloadPreview() {
+  if (!activeCardData) return;
+  const fmt = NutriStreakRenderer.FORMATS[dlFormat];
+  const is2x = !!document.getElementById('nsRes2x').checked;
+  const mult = is2x ? 2 : 1;
+  document.getElementById('nsDlDimLabel').textContent =
+    `${fmt.width * mult} \u00d7 ${fmt.height * mult} px (Transparent PNG)`;
+
+  const canvas = document.getElementById('nsDlPreviewCanvas');
+  // Render crisp preview at 0.5x scale (same exact rendering engine, genuine transparent background)
+  await NutriStreakRenderer.renderTemplateToCanvas(canvas, activeCardData, dlFormat, {
+    scale: 0.45,
+    background: null,
+  });
+}
+
+function openDownloadModal(card) {
+  activeCardData = card;
+  dlFormat = 'story';
+  const selectDlFmt = (fid) => {
+    dlFormat = fid;
+    renderFormatTabs('nsDlFormatTabs', dlFormat, selectDlFmt);
+    updateDownloadPreview();
+  };
+  renderFormatTabs('nsDlFormatTabs', dlFormat, selectDlFmt);
+  updateDownloadPreview();
+  openNsModal('nsDownloadModal');
+}
+
+async function updatePhotoPreview() {
+  if (!activeCardData) return;
+  const canvas = document.getElementById('nsPhPreviewCanvas');
+  const emptyHint = document.getElementById('nsPhotoEmptyHint');
+  const zoomWrap = document.getElementById('nsZoomWrap');
+  const dragHint = document.getElementById('nsDragHint');
+  const dlBtn = document.getElementById('nsPhDownloadBtn');
+  const shBtn = document.getElementById('nsPhShareBtn');
+
+  if (!userPhotoImg) {
+    canvas.classList.add('hidden');
+    emptyHint.classList.remove('hidden');
+    zoomWrap.classList.add('hidden');
+    dragHint.classList.add('hidden');
+    dlBtn.disabled = true;
+    shBtn.disabled = true;
+    return;
+  }
+  emptyHint.classList.add('hidden');
+  canvas.classList.remove('hidden');
+  zoomWrap.classList.remove('hidden');
+  dragHint.classList.remove('hidden');
+  dlBtn.disabled = false;
+  shBtn.disabled = false;
+
+  await NutriStreakRenderer.renderTemplateToCanvas(canvas, activeCardData, phFormat, {
+    scale: 0.45,
+    photo: userPhotoImg,
+    photoTransform: phTransform,
+  });
+}
+
+function openPhotoModal(card) {
+  activeCardData = card;
+  phFormat = 'story';
+  phTransform = { zoom: 1, panX: 0, panY: 0 };
+  document.getElementById('nsZoomRange').value = '1';
+  const selectPhFmt = (fid) => {
+    phFormat = fid;
+    phTransform = { zoom: 1, panX: 0, panY: 0 };
+    document.getElementById('nsZoomRange').value = '1';
+    renderFormatTabs('nsPhFormatTabs', phFormat, selectPhFmt);
+    updatePhotoPreview();
+  };
+  renderFormatTabs('nsPhFormatTabs', phFormat, selectPhFmt);
+  updatePhotoPreview();
+  openNsModal('nsPhotoModal');
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function nsFilePrefix(cardData) {
+  if (cardData && cardData.is_overall) {
+    return `NutriStreak_Overall_${cardData.total_active_days || 1}Days`;
+  }
+  return `NutriStreak_Day${(cardData && cardData.day_number) || 1}`;
+}
+
+// Download transparent PNG handler
+document.getElementById('nsRes2x').onchange = updateDownloadPreview;
+document.getElementById('nsDlConfirmBtn').onclick = () => busy(document.getElementById('nsDlConfirmBtn'), async () => {
+  if (!activeCardData) return;
+  const scale = document.getElementById('nsRes2x').checked ? 2 : 1;
+  const blob = await NutriStreakRenderer.exportTransparentPngBlob(activeCardData, dlFormat, scale);
+  if (!blob) { toast('Could not export image.'); return; }
+  triggerBlobDownload(blob, `${nsFilePrefix(activeCardData)}_${dlFormat}_${scale}x.png`);
+  toast('Transparent PNG downloaded.');
+}, 'Exporting...');
+
+// Photo picker & pan/zoom handlers
+document.getElementById('nsChoosePhotoBtn').onclick = () => {
+  const inp = document.getElementById('nsPhotoInput');
+  inp.value = '';
+  inp.click();
+};
+document.getElementById('nsPhotoInput').onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    userPhotoImg = img;
+    phTransform = { zoom: 1, panX: 0, panY: 0 };
+    document.getElementById('nsZoomRange').value = '1';
+    updatePhotoPreview();
+  };
+  img.onerror = () => { toast('Could not load selected photo.'); URL.revokeObjectURL(url); };
+  img.src = url;
+};
+document.getElementById('nsZoomRange').oninput = (e) => {
+  phTransform.zoom = parseFloat(e.target.value) || 1;
+  updatePhotoPreview();
+};
+
+// Pointer drag to pan background photo
+const phCanvas = document.getElementById('nsPhPreviewCanvas');
+phCanvas.addEventListener('pointerdown', (e) => {
+  if (!userPhotoImg) return;
+  dragState = { x: e.clientX, y: e.clientY, panX: phTransform.panX, panY: phTransform.panY };
+  phCanvas.setPointerCapture(e.pointerId);
+});
+phCanvas.addEventListener('pointermove', (e) => {
+  if (!dragState) return;
+  const rect = phCanvas.getBoundingClientRect();
+  const fmt = NutriStreakRenderer.FORMATS[phFormat];
+  const scaleX = fmt.width / Math.max(1, rect.width);
+  const scaleY = fmt.height / Math.max(1, rect.height);
+  phTransform.panX = dragState.panX + (e.clientX - dragState.x) * scaleX;
+  phTransform.panY = dragState.panY + (e.clientY - dragState.y) * scaleY;
+  updatePhotoPreview();
+});
+phCanvas.addEventListener('pointerup', () => { dragState = null; });
+phCanvas.addEventListener('pointercancel', () => { dragState = null; });
+
+document.getElementById('nsPhDownloadBtn').onclick = () => busy(document.getElementById('nsPhDownloadBtn'), async () => {
+  if (!activeCardData || !userPhotoImg) return;
+  const blob = await NutriStreakRenderer.exportPhotoOverlayBlob(activeCardData, phFormat, userPhotoImg, phTransform, 1);
+  if (!blob) { toast('Could not export image.'); return; }
+  triggerBlobDownload(blob, `${nsFilePrefix(activeCardData)}_Photo_${phFormat}.png`);
+  toast('Image downloaded.');
+}, 'Creating image...');
+
+document.getElementById('nsPhShareBtn').onclick = () => busy(document.getElementById('nsPhShareBtn'), async () => {
+  if (!activeCardData || !userPhotoImg) return;
+  const blob = await NutriStreakRenderer.exportPhotoOverlayBlob(activeCardData, phFormat, userPhotoImg, phTransform, 1);
+  if (!blob) { toast('Could not prepare image.'); return; }
+  const fname = `${nsFilePrefix(activeCardData)}_${phFormat}.png`;
+  const file = new File([blob], fname, { type: 'image/png' });
+  const shareTitle = activeCardData.is_overall ? 'NutriStreak Overall Nutrition Journey' : `NutriStreak Day ${activeCardData.day_number}`;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ title: shareTitle, files: [file] });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  triggerBlobDownload(blob, fname);
+  toast('Image downloaded for sharing.');
+}, 'Preparing...');
+
+// Render collapsible Daily NutriStreak rows (ALL collapsed by default; lazy canvas render on expand)
+function renderRowBatch() {
+  const listEl = document.getElementById('nsRowsList');
+  if (!listEl || !NS_DATA.cards) return;
+  const slice = NS_DATA.cards.slice(renderedCount, renderedCount + PAGE_BATCH);
+  for (const card of slice) {
+    const det = document.createElement('details');
+    det.className = 'card ns-day-row';
+    det.dataset.day = card.day;
+    det.innerHTML = `
+      <summary class="ns-row-sum">
+        <span class="ns-day-lbl">Day ${card.day_number}</span>
+        <span class="ns-row-right">
+          <span class="ns-date-lbl">${esc(card.display_date)}</span>
+          <span class="ns-chev" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </span>
+      </summary>
+      <div class="ns-row-body">
+        <div class="ns-card-canvas-wrap">
+          <canvas class="ns-card-canvas" aria-label="NutriStreak Day ${card.day_number}"></canvas>
+        </div>
+        <div class="ns-card-actions">
+          <button type="button" class="btn btn-p ns-act-dl">${esc(LBL_DOWNLOAD)}</button>
+          <button type="button" class="btn btn-soft ns-act-ph">${esc(LBL_APPLY_PHOTO)}</button>
+        </div>
+      </div>
+    `;
+    let rendered = false;
+    det.addEventListener('toggle', async () => {
+      if (det.open && !rendered) {
+        rendered = true;
+        const cv = det.querySelector('.ns-card-canvas');
+        await NutriStreakRenderer.renderTemplateToCanvas(cv, card, 'full_square', {
+          scale: 0.52,
+          background: '#000000',
+        });
+      }
+    });
+    det.querySelector('.ns-act-dl').onclick = () => openDownloadModal(card);
+    det.querySelector('.ns-act-ph').onclick = () => openPhotoModal(card);
+    listEl.appendChild(det);
+  }
+  renderedCount += slice.length;
+  const moreWrap = document.getElementById('nsLoadMoreWrap');
+  if (moreWrap) {
+    moreWrap.classList.toggle('hidden', renderedCount >= NS_DATA.cards.length);
+  }
+}
+
+// Compact Calendar Popover (highlights active dates, disables inactive dates)
+(function initCalendar() {
+  if (!NS_DATA.total_active_days) return;
+  const activeSet = new Set(NS_DATA.active_dates || []);
+  const latestIso = NS_DATA.selected_day || NS_DATA.latest_day;
+  const [initY, initM] = latestIso.split('-').map(Number);
+  let viewY = initY, viewM = initM - 1;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  const wrap = document.getElementById('nsCalWrap');
+  const toggleBtn = document.getElementById('nsCalToggle');
+  const pop = document.getElementById('nsCalPop');
+  const moSel = document.getElementById('nsMoSel');
+  const yrSel = document.getElementById('nsYrSel');
+  const grid = document.getElementById('nsCalGrid');
+
+  MONTHS.forEach((m, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = m;
+    moSel.appendChild(o);
+  });
+  const firstY = Number((NS_DATA.first_day || latestIso).slice(0, 4));
+  const lastY = Number((NS_DATA.latest_day || latestIso).slice(0, 4));
+  for (let y = Math.min(firstY, lastY) - 1; y <= Math.max(firstY, lastY) + 1; y++) {
+    const o = document.createElement('option');
+    o.value = String(y);
+    o.textContent = String(y);
+    yrSel.appendChild(o);
+  }
+
+  function renderCal() {
+    moSel.value = String(viewM);
+    yrSel.value = String(viewY);
+    grid.innerHTML = '';
+    const firstDow = new Date(viewY, viewM, 1).getDay();
+    const daysInMo = new Date(viewY, viewM + 1, 0).getDate();
+    for (let i = 0; i < firstDow; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'nh-cal-blank';
+      grid.appendChild(sp);
+    }
+    for (let d = 1; d <= daysInMo; d++) {
+      const iso = `${viewY}-${String(viewM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isActive = activeSet.has(iso);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nh-cal-day' + (isActive ? ' ns-cal-active' : '') + (iso === NS_DATA.selected_day ? ' is-sel' : '');
+      b.textContent = String(d);
+      b.disabled = !isActive;
+      if (isActive) {
+        b.onclick = () => { location.href = '/nutristreak?day=' + encodeURIComponent(iso); };
+      }
+      grid.appendChild(b);
+    }
+  }
+
+  function closeCal() {
+    pop.classList.add('hidden');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+  }
+  toggleBtn.onclick = () => {
+    const open = pop.classList.contains('hidden');
+    if (open) { renderCal(); pop.classList.remove('hidden'); toggleBtn.setAttribute('aria-expanded', 'true'); }
+    else closeCal();
+  };
+  document.getElementById('nsCalClose').onclick = closeCal;
+  document.getElementById('nsPrevMo').onclick = () => { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCal(); };
+  document.getElementById('nsNextMo').onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCal(); };
+  moSel.onchange = () => { viewM = Number(moSel.value); renderCal(); };
+  yrSel.onchange = () => { viewY = Number(yrSel.value); renderCal(); };
+  document.getElementById('nsShowAllBtn').onclick = () => { location.href = '/nutristreak'; };
+  const clrBtn = document.getElementById('nsClearFilterBtn');
+  if (clrBtn) clrBtn.onclick = () => { location.href = '/nutristreak'; };
+  document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) closeCal(); });
+})();
+
+// Boot Overall Nutrition Journey template + Collapsible Daily NutriStreak Rows
+(async function boot() {
+  if (!NS_DATA.total_active_days) return;
+  const ovCv = document.getElementById('nsOverallCanvas');
+  if (ovCv && NS_DATA.overall) {
+    await NutriStreakRenderer.renderTemplateToCanvas(ovCv, NS_DATA.overall, 'full_square', {
+      scale: 0.56,
+      background: '#000000',
+    });
+    const ovDl = document.getElementById('nsOverallDlBtn');
+    const ovPh = document.getElementById('nsOverallPhBtn');
+    if (ovDl) ovDl.onclick = () => openDownloadModal(NS_DATA.overall);
+    if (ovPh) ovPh.onclick = () => openPhotoModal(NS_DATA.overall);
+  }
+  renderRowBatch();
+  const moreBtn = document.getElementById('nsLoadMoreBtn');
+  if (moreBtn) moreBtn.onclick = renderRowBatch;
+})();
+</script>
+{% endblock %}
