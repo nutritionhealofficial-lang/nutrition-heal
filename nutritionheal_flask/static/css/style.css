@@ -3719,13 +3719,15 @@ html.dark .nh-brand-word b{color:#4ade80}
 .side .nh-brand-word b,
 .recs-sidebar .nh-brand-word b{color:#4ade80}
 
-/* Global 3-Zone Top Navigation Bar (Left: Hamburger | Center: Logo | Right: Theme + Profile) */
+/* Global 3-Zone Top Navigation Bar: True viewport-centered branding (Left: Hamburger | Center: Screen-centered Logo | Right: Theme + Profile) */
 .nh-global-topbar{
-  display:grid !important;
-  grid-template-columns:1fr auto 1fr !important;
+  position:relative !important;
+  display:flex !important;
   align-items:center !important;
+  justify-content:space-between !important;
   gap:.5rem !important;
   width:100%;
+  min-height:56px;
   box-sizing:border-box;
   padding:.65rem 1rem !important;
 }
@@ -3744,12 +3746,20 @@ html.dark .nh-brand-word b{color:#4ade80}
   justify-content:flex-start;
   gap:.5rem;
   min-width:0;
+  position:relative;
+  z-index:3;
 }
 .nh-tb-center{
+  position:absolute !important;
+  left:50% !important;
+  top:50% !important;
+  transform:translate(-50%,-50%) !important;
   display:flex;
   align-items:center;
   justify-content:center;
-  min-width:0;
+  max-width:calc(100% - 196px);
+  z-index:2;
+  pointer-events:auto;
 }
 .nh-tb-right{
   display:flex;
@@ -3757,6 +3767,41 @@ html.dark .nh-brand-word b{color:#4ade80}
   justify-content:flex-end;
   gap:.55rem;
   min-width:0;
+  position:relative;
+  z-index:3;
+}
+
+/* Remove white rectangular sticky box around 5-step onboarding buttons (Light & Dark modes) */
+.wizard-card .mob-sticky-bar,
+html.dark .wizard-card .mob-sticky-bar{
+  position:static !important;
+  bottom:auto !important;
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  margin:1.15rem 0 0 !important;
+}
+.wizard-card .wiz-actions{
+  display:flex;
+  align-items:center;
+  gap:.75rem;
+  margin-top:0;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+.wizard-card .wiz-actions .btn{
+  width:auto;
+}
+.wizard-card .wiz-actions .btn-next{
+  flex:1 1 auto;
+}
+.wizard-card .wiz-actions .btn-back{
+  flex:0 0 auto;
+  min-width:110px;
 }
 
 /* Fix compressed/oval navigation icons: strict 1:1 circular controls (42px x 42px) */

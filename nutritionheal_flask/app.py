@@ -1475,8 +1475,12 @@ def signup():
     if not saved:
         msg = "Unable to confirm account registration. Please try again."
         return jsonify(success=False, error=msg, message=msg), 500
+    prev_guest_sid = session.get("guest_sid")
     start_session(uid, rem)
+    if prev_guest_sid:
+        session["pending_guest_sid"] = prev_guest_sid
     return jsonify(ok=True, success=True, message="Account created successfully.",
+                   csrf_token=session["csrf"],
                    user={"id": uid, "email": email, "emailVerified": True, "profileCompleted": False},
                    next=url_for("onboarding"))
 
@@ -1490,9 +1494,13 @@ def login():
     if not u or not check_password_hash(u["password_hash"] or "", str(d.get("password", ""))):
         msg = "Incorrect email or password"
         return jsonify(success=False, error=msg, message=msg), 401
+    prev_guest_sid = session.get("guest_sid")
     start_session(u["id"], rem)
+    if prev_guest_sid:
+        session["pending_guest_sid"] = prev_guest_sid
     prof_done = bool(u["onboarded"])
     return jsonify(ok=True, success=True, message="Login successful.",
+                   csrf_token=session["csrf"],
                    user={"id": u["id"], "email": u["email"], "profileCompleted": prof_done},
                    next=url_for("dashboard") if prof_done else url_for("onboarding"))
 
@@ -1564,13 +1572,29 @@ def auth_bridge():
         run("UPDATE profiles SET onboarded=1 WHERE user_id=?", (uid,))
     p = q1("SELECT onboarded FROM profiles WHERE user_id=?", (uid,))
     is_onboarded = bool(p and p["onboarded"]) and prof_ok
+    prev_guest_sid = session.get("guest_sid")
     start_session(uid, d.get("rememberMe", True))
+    if prev_guest_sid:
+        session["pending_guest_sid"] = prev_guest_sid
     nxt = url_for("dashboard") if is_onboarded else url_for("onboarding")
-    return jsonify(ok=True, next=nxt)
+    return jsonify(ok=True, csrf_token=session["csrf"], next=nxt)
 
 
 @app.post("/api/auth/guest")
 def guest():
+    # Reuse existing unexpired guest session unless explicitly reset, so "Continue as Guest"
+    # preserves all previously entered onboarding answers, meals, history and streaks.
+    d = body()
+    existing_sid = session.get("guest_sid")
+    if existing_sid and not d.get("force_new"):
+        blob = _guest_load(existing_sid)
+        if blob:
+            prof = blob.get("profile") or {}
+            nxt = url_for("dashboard") if prof.get("onboarded") else url_for("onboarding")
+            return jsonify(
+                ok=True, is_guest=True, guest_sid=existing_sid,
+                expires_at=blob.get("_expires_at"), csrf_token=session.get("csrf", ""), next=nxt,
+            )
     # Temporary signed Flask session identifier (non-persistent cookie) + 24h ephemeral store;
     # zero permanent rows written to users, profiles, meals, or day_plans.
     gsid, exp = _guest_create()
@@ -1583,7 +1607,8 @@ def guest():
     session["csrf"] = secrets.token_hex(16)
     session.permanent = False
     g.pop("user", None)
-    return jsonify(ok=True, is_guest=True, guest_sid=gsid, expires_at=exp, next=url_for("onboarding"))
+    return jsonify(ok=True, is_guest=True, guest_sid=gsid, expires_at=exp,
+                   csrf_token=session["csrf"], next=url_for("onboarding"))
 
 
 @app.post("/api/auth/reset")
@@ -3328,7 +3353,7 @@ def api_guest_transfer():
 
     safe_next = _safe_return_path(d.get("return_to"), default="/dashboard")
     is_new_acct = bool(d.get("is_new_account"))
-    guest_sid = str(d.get("guest_sid") or "").strip()[:64]
+    guest_sid = str(d.get("guest_sid") or session.get("pending_guest_sid") or "").strip()[:64]
     guest_data = d.get("guest_data") if isinstance(d.get("guest_data"), dict) else {}
 
     # Prefer unexpired server-side ephemeral guest store if available, else validated sessionStorage payload
@@ -3483,13 +3508,18 @@ def api_guest_transfer():
             )
             if guest_sid:
                 c.execute("DELETE FROM guest_sessions WHERE sid=?", (guest_sid,))
-    except sqlite3.IntegrityError:
-        return jsonify(
-            ok=True,
-            already_transferred=True,
-            next=safe_next,
-            message=translate("data_saved_ok", lang),
-        )
+            session.pop("pending_guest_sid", None)
+    except Exception as exc:
+        ename = type(exc).__name__.lower()
+        if isinstance(exc, sqlite3.IntegrityError) or "unique" in ename or "integrity" in ename or "duplicate" in str(exc).lower():
+            session.pop("pending_guest_sid", None)
+            return jsonify(
+                ok=True,
+                already_transferred=True,
+                next=safe_next,
+                message=translate("data_saved_ok", lang),
+            )
+        raise
 
     g.pop("user", None)
     final_next = safe_next if u_onboarded else url_for("onboarding")
