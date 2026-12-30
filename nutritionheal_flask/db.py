@@ -54,6 +54,26 @@ CREATE TABLE IF NOT EXISTS guest_transfers(
     transfer_id TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(user_id, transfer_id));
+CREATE TABLE IF NOT EXISTS vision_quota_events(
+    id INTEGER PRIMARY KEY,
+    scope TEXT NOT NULL,
+    key TEXT NOT NULL,
+    ts REAL NOT NULL,
+    tokens INTEGER NOT NULL DEFAULT 0,
+    neurons INTEGER NOT NULL DEFAULT 0,
+    request_id TEXT);
+CREATE INDEX IF NOT EXISTS idx_vqe_scope_key_ts ON vision_quota_events(scope, key, ts);
+CREATE INDEX IF NOT EXISTS idx_vqe_req ON vision_quota_events(request_id);
+CREATE TABLE IF NOT EXISTS vision_quota_cooldowns(
+    scope TEXT NOT NULL,
+    key TEXT NOT NULL,
+    until_ts REAL NOT NULL,
+    reason TEXT,
+    PRIMARY KEY(scope, key));
+CREATE TABLE IF NOT EXISTS vision_quota_headers(
+    key TEXT PRIMARY KEY,
+    ratio REAL NOT NULL,
+    expires_ts REAL NOT NULL);
 """
 
 SCHEMA = SCHEMA_SQLITE
@@ -106,6 +126,19 @@ SCHEMA_PG = [
         user_id INTEGER NOT NULL, transfer_id TEXT NOT NULL,
         created_at TEXT DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
         PRIMARY KEY(user_id, transfer_id))""",
+    """CREATE TABLE IF NOT EXISTS vision_quota_events(
+        id SERIAL PRIMARY KEY, scope TEXT NOT NULL, key TEXT NOT NULL,
+        ts DOUBLE PRECISION NOT NULL, tokens INTEGER NOT NULL DEFAULT 0,
+        neurons INTEGER NOT NULL DEFAULT 0, request_id TEXT)""",
+    "CREATE INDEX IF NOT EXISTS idx_vqe_scope_key_ts ON vision_quota_events(scope, key, ts)",
+    "CREATE INDEX IF NOT EXISTS idx_vqe_req ON vision_quota_events(request_id)",
+    """CREATE TABLE IF NOT EXISTS vision_quota_cooldowns(
+        scope TEXT NOT NULL, key TEXT NOT NULL,
+        until_ts DOUBLE PRECISION NOT NULL, reason TEXT,
+        PRIMARY KEY(scope, key))""",
+    """CREATE TABLE IF NOT EXISTS vision_quota_headers(
+        key TEXT PRIMARY KEY, ratio DOUBLE PRECISION NOT NULL,
+        expires_ts DOUBLE PRECISION NOT NULL)""",
 ]
 
 _PROFILE_MIGRATIONS = (
@@ -140,9 +173,11 @@ _PG_PK_COLS = {
     "day_plans": ("user_id", "day"),
     "guest_sessions": ("sid",),
     "guest_transfers": ("user_id", "transfer_id"),
+    "vision_quota_cooldowns": ("scope", "key"),
+    "vision_quota_headers": ("key",),
 }
 
-_PG_SERIAL_TABLES = {"users", "meals", "fasts"}
+_PG_SERIAL_TABLES = {"users", "meals", "fasts", "vision_quota_events"}
 _RE_INSERT_REPLACE = re.compile(
     r"^\s*(?:INSERT\s+OR\s+)?REPLACE\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)\s*$",
     re.I | re.S,

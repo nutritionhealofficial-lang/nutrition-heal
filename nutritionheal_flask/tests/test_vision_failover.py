@@ -95,6 +95,11 @@ class MultiProviderVisionPipelineTest(unittest.TestCase):
         "GROQ_MODELS",
         "XAI_API_KEY",
         "OPENROUTER_API_KEY",
+        "OPENROUTER_MODELS",
+        "NVIDIA_API_KEY",
+        "ENABLE_NVIDIA_NIM_PROTOTYPE",
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ACCOUNT_ID",
         "MISTRAL_API_KEY",
         "OPENROUTER_PAID_MODEL",
     )
@@ -105,9 +110,13 @@ class MultiProviderVisionPipelineTest(unittest.TestCase):
         os.environ["GEMINI_MODELS"] = ""
         os.environ["GROQ_API_KEY"] = "gsk_MockGroqKey1234567890"
         os.environ["GROQ_MODELS"] = ""
-        # Even if legacy third-party keys exist in env, they must NEVER be called
+        os.environ["OPENROUTER_API_KEY"] = ""
+        os.environ["NVIDIA_API_KEY"] = ""
+        os.environ["ENABLE_NVIDIA_NIM_PROTOTYPE"] = ""
+        os.environ["CLOUDFLARE_API_TOKEN"] = ""
+        os.environ["CLOUDFLARE_ACCOUNT_ID"] = ""
+        # Legacy paid/unsupported keys must NEVER be called
         os.environ["XAI_API_KEY"] = "xai-LegacyKeyShouldNeverBeCalled"
-        os.environ["OPENROUTER_API_KEY"] = "sk-or-LegacyKeyShouldNeverBeCalled"
         os.environ["MISTRAL_API_KEY"] = "mistralLegacyKeyShouldNeverBeCalled"
         os.environ["OPENROUTER_PAID_MODEL"] = "openai/gpt-4o-mini"
 

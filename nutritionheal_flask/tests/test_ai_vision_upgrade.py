@@ -87,9 +87,9 @@ class TestAIVisionUpgrade(unittest.TestCase):
 
     def test_01_provider_registry_and_model_priority_only_gemini_and_groq(self):
         pids = [c["id"] for c in ai_providers.PROVIDER_CONFIG]
-        self.assertEqual(pids, ["gemini", "groq"])
-        # Confirm no OpenRouter, Mistral, xAI, Cloudflare, or paid billing
-        for forbidden in ("openrouter_free", "openrouter_paid", "mistral", "grok", "xai", "cloudflare"):
+        self.assertEqual(pids, ["gemini", "groq", "openrouter", "nvidia", "cloudflare"])
+        # Confirm no paid billing or unsupported providers (Mistral, xAI, paid OpenRouter)
+        for forbidden in ("openrouter_paid", "mistral", "grok", "xai"):
             self.assertNotIn(forbidden, pids)
 
         # Default verified priority order
