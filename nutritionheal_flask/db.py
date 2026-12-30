@@ -62,7 +62,7 @@ SCHEMA_PG = [
     """CREATE TABLE IF NOT EXISTS users(
         id SERIAL PRIMARY KEY, email TEXT UNIQUE, password_hash TEXT,
         is_guest INTEGER DEFAULT 0, email_verified INTEGER DEFAULT 0, session_version INTEGER DEFAULT 1,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""",
+        created_at TEXT DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))""",
     """CREATE TABLE IF NOT EXISTS otps(
         email TEXT PRIMARY KEY, code_hash TEXT, expires_at DOUBLE PRECISION,
         sent_at DOUBLE PRECISION, attempts INTEGER DEFAULT 0)""",
@@ -85,7 +85,7 @@ SCHEMA_PG = [
         logged_at_utc TEXT, tz TEXT, submission_id TEXT, source TEXT, est_price DOUBLE PRECISION,
         sugar_g DOUBLE PRECISION, added_sugar_g DOUBLE PRECISION,
         sugar_known_count INTEGER, added_sugar_known_count INTEGER, sugar_item_count INTEGER,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""",
+        created_at TEXT DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))""",
     "CREATE INDEX IF NOT EXISTS idx_meals_user_day ON meals(user_id, day)",
     "CREATE TABLE IF NOT EXISTS favorites(user_id INTEGER, food_id TEXT, PRIMARY KEY(user_id, food_id))",
     """CREATE TABLE IF NOT EXISTS fasts(
@@ -95,7 +95,8 @@ SCHEMA_PG = [
         user_id INTEGER NOT NULL, day TEXT NOT NULL, tz TEXT,
         targets_json TEXT NOT NULL, meal_targets_json TEXT NOT NULL, routine_json TEXT NOT NULL,
         water_l DOUBLE PRECISION, source TEXT DEFAULT 'live',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TEXT,
+        created_at TEXT DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
+        updated_at TEXT,
         PRIMARY KEY(user_id, day))""",
     """CREATE TABLE IF NOT EXISTS guest_sessions(
         sid TEXT PRIMARY KEY, data_json TEXT NOT NULL,
@@ -103,7 +104,7 @@ SCHEMA_PG = [
     "CREATE INDEX IF NOT EXISTS idx_guest_sessions_exp ON guest_sessions(expires_at)",
     """CREATE TABLE IF NOT EXISTS guest_transfers(
         user_id INTEGER NOT NULL, transfer_id TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        created_at TEXT DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
         PRIMARY KEY(user_id, transfer_id))""",
 ]
 
@@ -143,11 +144,24 @@ _PG_PK_COLS = {
 
 _PG_SERIAL_TABLES = {"users", "meals", "fasts"}
 _RE_INSERT_REPLACE = re.compile(
-    r"^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)\s*$",
+    r"^\s*(?:INSERT\s+OR\s+)?REPLACE\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)\s*$",
     re.I | re.S,
 )
 _RE_INSERT_IGNORE = re.compile(r"^\s*INSERT\s+OR\s+IGNORE\s+INTO\s+", re.I)
 _RE_INSERT_TABLE = re.compile(r"^\s*INSERT\s+INTO\s+(\w+)\b", re.I)
+
+
+def is_unique_violation(exc: Exception) -> bool:
+    """Backend-agnostic check for SQLite IntegrityError or PostgreSQL UniqueViolation (SQLSTATE 23505)."""
+    if isinstance(exc, sqlite3.IntegrityError):
+        return True
+    if getattr(exc, "sqlstate", None) == "23505":
+        return True
+    ename = type(exc).__name__.lower()
+    if "unique" in ename or "integrity" in ename:
+        return True
+    msg = str(exc).lower()
+    return "duplicate key" in msg or "unique constraint" in msg
 
 
 def is_postgres_url(target: str) -> bool:

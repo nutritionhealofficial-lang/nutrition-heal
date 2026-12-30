@@ -115,9 +115,17 @@ def q1(sql, args=()):
 
 
 def run(sql, args=()):
-    cur = conn().execute(sql, args)
-    conn().commit()
-    return cur
+    c = conn()
+    try:
+        cur = c.execute(sql, args)
+        c.commit()
+        return cur
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        raise
 
 
 def _user_initials(name, email, is_guest):
@@ -711,8 +719,8 @@ def get_day_plan(u, day_str=None, tz_name=None, create_if_missing=False):
     if create_if_missing:
         now_iso = utc_now().isoformat()
         conn().execute(
-            "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id, day) DO NOTHING",
             (u["id"], d_str, tz_ok, json.dumps(daily), json.dumps(mt), json.dumps(rt), None, "snapshot", now_iso),
         )
         conn().commit()
@@ -1237,9 +1245,12 @@ def _issue_otp(email, purpose):
     code = "%06d" % secrets.randbelow(10 ** 6)
     now = time.time()
     run(
-        "REPLACE INTO auth_otps(email, purpose, code_hash, expires_at, sent_at, attempts, "
+        "INSERT INTO auth_otps(email, purpose, code_hash, expires_at, sent_at, attempts, "
         "verified_token_hash, verified_session_id, verified_expires_at) "
-        "VALUES(?,?,?,?,?,0,NULL,NULL,NULL)",
+        "VALUES(?,?,?,?,?,0,NULL,NULL,NULL) "
+        "ON CONFLICT(email, purpose) DO UPDATE SET "
+        "code_hash=excluded.code_hash, expires_at=excluded.expires_at, sent_at=excluded.sent_at, "
+        "attempts=0, verified_token_hash=NULL, verified_session_id=NULL, verified_expires_at=NULL",
         (email, purpose, hash_code(email, code, purpose), now + 600, now),
     )
     return code
@@ -1301,12 +1312,22 @@ def _consume_verified_or_otp(email, purpose, verification_token="", otp=""):
 
 
 def start_session(uid, remember=True):
-    row = q1("SELECT COALESCE(session_version, 1) AS sv FROM users WHERE id=?", (uid,))
+    row = q1(
+        "SELECT COALESCE(u.session_version, 1) AS sv, p.lang "
+        "FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=?",
+        (uid,),
+    )
     sv = int(row["sv"]) if row else 1
+    saved_lang = (row["lang"] if row else None) or ""
+    prev_lang = session.get("lang")
     session.clear()
     session["uid"] = uid
     session["sv"] = sv
     session["csrf"] = secrets.token_hex(16)
+    if saved_lang in dict(LANGS):
+        session["lang"] = saved_lang
+    elif prev_lang in dict(LANGS):
+        session["lang"] = prev_lang
     session.permanent = bool(remember)
     g.pop("user", None)
 
@@ -1463,8 +1484,7 @@ def signup():
     try:
         uid = new_user(email, pw, verified=1)
     except Exception as exc:
-        ename = type(exc).__name__.lower()
-        if isinstance(exc, sqlite3.IntegrityError) or "unique" in ename or "integrity" in ename or "duplicate" in str(exc).lower():
+        if db.is_unique_violation(exc):
             msg = "This email address is already registered. Please try logging in."
             return jsonify(success=False, already_registered=True, error=msg, message=msg), 409
         app.logger.error("[auth] signup database persistence failed: %s", type(exc).__name__)
@@ -1673,7 +1693,16 @@ def set_lang():
     if lang not in dict(LANGS):
         return jsonify(error="Unsupported language"), 400
     session["lang"] = lang
-    return jsonify(ok=True)
+    u = me()
+    if u:
+        if _is_ephemeral_guest(u):
+            blob = _guest_load(u["guest_sid"])
+            if blob:
+                blob.setdefault("profile", {})["lang"] = lang
+                _guest_save(u["guest_sid"], blob)
+        else:
+            run("UPDATE profiles SET lang=? WHERE user_id=?", (lang, u["id"]))
+    return jsonify(ok=True, lang=lang)
 
 
 @app.post("/api/timezone")
@@ -2890,8 +2919,8 @@ def _save_meal(uid, meal_time, items, day=None, tz_name=None, submission_id=None
                 rt = mc.parse_routine(u_dict.get("meal_routine")) or list(mc.DEFAULT_ROUTINE)
                 mt_dist = mc.distribute(daily, rt)
                 c.execute(
-                    "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
-                    "VALUES(?,?,?,?,?,?,?,?,?)",
+                    "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id, day) DO NOTHING",
                     (uid, local_day, tz_ok, json.dumps(daily), json.dumps(mt_dist), json.dumps(rt), None, "snapshot", now_utc.isoformat()),
                 )
             cur = c.execute(
@@ -2905,8 +2934,12 @@ def _save_meal(uid, meal_time, items, day=None, tz_name=None, submission_id=None
                  now_utc.isoformat(), tz_ok, sub_id, source, est_price),
             )
             return cur.lastrowid, False
-    except sqlite3.IntegrityError:
-        if sub_id:
+    except Exception as exc:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        if db.is_unique_violation(exc) and sub_id:
             existing = q1("SELECT id FROM meals WHERE user_id=? AND submission_id=?", (uid, sub_id))
             if existing:
                 return existing["id"], True
@@ -3403,15 +3436,18 @@ def api_guest_transfer():
             if not u_onboarded:
                 vp = _validate_guest_profile(raw_profile)
                 if vp:
+                    g_lang = (raw_profile.get("lang") if isinstance(raw_profile, dict) else None) or session.get("lang") or "en"
+                    if g_lang not in dict(LANGS):
+                        g_lang = "en"
                     c.execute(
                         "UPDATE profiles SET name=?, age=?, gender=?, height=?, weight=?, target_weight=?, "
                         "goal=?, diet=?, activity=?, water=?, allergies=?, notes=?, targets_json=?, "
-                        "meal_routine=?, tz=?, onboarded=1 WHERE user_id=?",
+                        "meal_routine=?, tz=?, lang=?, onboarded=1 WHERE user_id=?",
                         (
                             vp["name"], vp["age"], vp["gender"], vp["height"], vp["weight"], vp["target_weight"],
                             vp["goal"], json.dumps(vp["diet"]), vp["activity"], vp["water"],
                             vp["allergies"], vp["notes"], json.dumps(vp["targets"]),
-                            vp["meal_routine"], vp["tz"], uid,
+                            vp["meal_routine"], vp["tz"], g_lang, uid,
                         ),
                     )
                     profile_transferred = True
@@ -3440,8 +3476,8 @@ def api_guest_transfer():
                     try:
                         wl = round(max(0.0, min(10.0, float(td_dp["water_l"]))), 2)
                         c.execute(
-                            "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
-                            "VALUES(?,?,?,?,?,?,?,?,?)",
+                            "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                            "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id, day) DO NOTHING",
                             (uid, cur_today, tz_ok, json.dumps(daily_tg), json.dumps(mt_dist), json.dumps(rt_list), wl, "snapshot", utc_now().isoformat()),
                         )
                     except (TypeError, ValueError):
@@ -3475,8 +3511,8 @@ def api_guest_transfer():
                 tot, names, _has_ai = nd.totals(valid_items)
                 st = nd.sugar_totals(valid_items)
                 c.execute(
-                    "INSERT OR IGNORE INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
-                    "VALUES(?,?,?,?,?,?,?,?,?)",
+                    "INSERT INTO day_plans(user_id, day, tz, targets_json, meal_targets_json, routine_json, water_l, source, updated_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id, day) DO NOTHING",
                     (uid, m_day, m_tz, json.dumps(daily_tg), json.dumps(mt_dist), json.dumps(rt_list), None, "snapshot", now_utc.isoformat()),
                 )
                 src = str(m.get("source") or "manual").strip()[:20]
@@ -3510,8 +3546,11 @@ def api_guest_transfer():
                 c.execute("DELETE FROM guest_sessions WHERE sid=?", (guest_sid,))
             session.pop("pending_guest_sid", None)
     except Exception as exc:
-        ename = type(exc).__name__.lower()
-        if isinstance(exc, sqlite3.IntegrityError) or "unique" in ename or "integrity" in ename or "duplicate" in str(exc).lower():
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        if db.is_unique_violation(exc):
             session.pop("pending_guest_sid", None)
             return jsonify(
                 ok=True,

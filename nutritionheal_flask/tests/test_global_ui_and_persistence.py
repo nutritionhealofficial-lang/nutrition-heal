@@ -236,3 +236,55 @@ def test_guest_to_registered_conversion_with_csrf_rotation_and_continue_as_guest
     assert r_li.status_code == 200
     assert r_li.get_json()["user"]["profileCompleted"] is True
     assert r_li.get_json()["next"] == "/dashboard"
+
+
+def test_language_persistence_across_logout_and_new_device(env):
+    email = "lang_persist@example.com"
+    c1, hdrs1 = _signup_and_onboard(email, "LangPass123")
+
+    # Switch language to Marathi ("mr") -> persisted in profiles.lang
+    r_lang = c1.post("/api/lang", json={"lang": "mr"}, headers=hdrs1)
+    assert r_lang.status_code == 200
+    assert r_lang.get_json()["lang"] == "mr"
+
+    # Logout and log in from a completely fresh client (simulates another device)
+    assert c1.post("/api/auth/logout", json={}, headers=hdrs1).status_code == 200
+    c2 = nh_app.app.test_client()
+    c2.get("/auth")
+    with c2.session_transaction() as sess:
+        h2 = {"X-CSRF-Token": sess.get("csrf", "")}
+    r_li = c2.post("/api/auth/login", json={"email": email, "password": "LangPass123"}, headers=h2)
+    assert r_li.status_code == 200
+    with c2.session_transaction() as sess:
+        assert sess.get("lang") == "mr"
+
+
+def test_pg_schema_upsert_unique_violation_and_meal_dedup(env):
+    import nutrition_data as nd
+
+    # 1. Verify all SCHEMA_PG DDL statements contain zero SQLite-only keywords
+    for stmt in nh_db.SCHEMA_PG:
+        up = stmt.upper()
+        assert "AUTOINCREMENT" not in up
+        assert "PRAGMA" not in up
+        assert "REPLACE INTO" not in up
+
+    # 2. Verify bare REPLACE INTO and ON CONFLICT translation
+    pg_rep, _ = nh_db._translate_sql_for_pg("REPLACE INTO auth_otps(email, purpose, code_hash) VALUES(?,?,?)")
+    assert "ON CONFLICT (email, purpose) DO UPDATE SET code_hash=EXCLUDED.code_hash" in pg_rep
+    assert "%s" in pg_rep
+
+    # 3. Verify backend-agnostic unique-violation detection (SQLite + PostgreSQL SQLSTATE 23505)
+    class FakePgUniqueViolation(Exception):
+        sqlstate = "23505"
+
+    assert nh_db.is_unique_violation(FakePgUniqueViolation("duplicate key value violates unique constraint")) is True
+    assert nh_db.is_unique_violation(ValueError("unrelated error")) is False
+
+    # 4. Verify duplicate meal submission_id is safely deduplicated
+    c, hdrs = _signup_and_onboard("dedup_meal@example.com", "DedupPass123")
+    payload = {"meal_time": "b", "items": [{"source": "db", "id": nd.FOODS[0]["id"], "qty": 1}], "idempotency_key": "same-key-99"}
+    r1 = c.post("/api/meals", json=payload, headers=hdrs)
+    r2 = c.post("/api/meals", json=payload, headers=hdrs)
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert r1.get_json()["id"] == r2.get_json()["id"]
