@@ -33,9 +33,13 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 from collections import deque
+from datetime import datetime, timezone
 
 import requests
+
+import db as nh_db
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +67,7 @@ _MAX_CACHE_ENTRIES = 128
 
 GEMINI_MAX_OUTPUT_TOKENS = max(512, min(8192, int(os.environ.get("GEMINI_MAX_OUTPUT_TOKENS", "4096") or 4096)))
 
-# Verified active free-tier vision models in strict priority order
+# Verified active free-tier vision models in strict deterministic priority order
 DEFAULT_GEMINI_MODELS = [
     "gemini-3.6-flash",       # Verified active replacement for deprecated gemini-3.5-flash
     "gemini-3.5-flash-lite",  # Verified stable multimodal
@@ -72,25 +76,55 @@ DEFAULT_GEMINI_MODELS = [
 DEFAULT_GROQ_MODELS = [
     "qwen/qwen3.8-27b",       # Verified active Groq multimodal vision model
 ]
+# OpenRouter strictly :free-only verified zero-priced vision models ($0 input/output)
+DEFAULT_OPENROUTER_MODELS = [
+    "nvidia/nemotron-3.5-super-vl:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+]
+# NVIDIA NIM hosted trial endpoints (Trial/Prototyping ONLY — disabled in production by default)
+DEFAULT_NVIDIA_MODELS = [
+    "thinkingmachines/inkling-2-small",
+    "thinkingmachines/inkling-2-mini",
+]
+# Cloudflare Workers AI verified free-tier multimodal vision models (10,000 Neurons/day shared)
+DEFAULT_CLOUDFLARE_MODELS = [
+    "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "@cf/meta/llama-3.2-11b-vision-instruct",
+]
 
 # Deprecated / mapped model IDs normalized automatically if supplied via GEMINI_MODELS
 MODEL_DEPRECATION_MAP = {
     "gemini-3.5-flash": "gemini-3.6-flash",
 }
 
-# Conservative free-tier quota budgets (requests/min, requests/day, tokens/min)
+# Conservative free-tier quota budgets (requests/min, requests/day, tokens/min, neurons/day)
 # Both shared provider-level and individual model-level limits are enforced.
+# Daily limits reset at 00:00 UTC. Switching triggers at >= 90% (10% safety buffer).
 PROVIDER_QUOTA_LIMITS = {
-    "gemini": {"rpm": 30, "rpd": 1500, "tpm": 500_000},
-    "groq": {"rpm": 30, "rpd": 1000, "tpm": 100_000},
+    "gemini": {"rpm": 30, "rpd": 1500, "tpm": 500_000, "neurons_day": 0, "reset": "00:00 UTC"},
+    "groq": {"rpm": 30, "rpd": 1000, "tpm": 100_000, "neurons_day": 0, "reset": "00:00 UTC"},
+    # OpenRouter free tier (<$10 lifetime credits): 50 RPD shared, 20 RPM, resets 00:00 UTC
+    "openrouter": {"rpm": 20, "rpd": 50, "tpm": 120_000, "neurons_day": 0, "reset": "00:00 UTC", "count_failed": True},
+    # NVIDIA NIM trial endpoint (disabled by default; conservative caps if enabled for local eval)
+    "nvidia": {"rpm": 20, "rpd": 200, "tpm": 100_000, "neurons_day": 0, "reset": "rolling_24h"},
+    # Cloudflare Workers AI free tier: 10,000 Neurons/day shared across account, resets 00:00 UTC
+    "cloudflare": {"rpm": 20, "rpd": 22, "tpm": 80_000, "neurons_day": 10_000, "reset": "00:00 UTC"},
 }
 MODEL_QUOTA_LIMITS = {
-    "gemini-3.6-flash": {"rpm": 10, "rpd": 250, "tpm": 250_000},
-    "gemini-3.5-flash-lite": {"rpm": 15, "rpd": 1000, "tpm": 250_000},
-    "gemini-3.1-flash-lite": {"rpm": 15, "rpd": 1000, "tpm": 250_000},
-    "qwen/qwen3.8-27b": {"rpm": 20, "rpd": 500, "tpm": 60_000},
+    "gemini-3.6-flash": {"rpm": 10, "rpd": 250, "tpm": 250_000, "est_tokens": 2500, "est_neurons": 0},
+    "gemini-3.5-flash-lite": {"rpm": 15, "rpd": 1000, "tpm": 250_000, "est_tokens": 2500, "est_neurons": 0},
+    "gemini-3.1-flash-lite": {"rpm": 15, "rpd": 1000, "tpm": 250_000, "est_tokens": 2500, "est_neurons": 0},
+    "qwen/qwen3.8-27b": {"rpm": 20, "rpd": 500, "tpm": 60_000, "est_tokens": 2500, "est_neurons": 0},
+    "nvidia/nemotron-3.5-super-vl:free": {"rpm": 20, "rpd": 50, "tpm": 120_000, "est_tokens": 2500, "est_neurons": 0},
+    "google/gemma-4-31b-it:free": {"rpm": 20, "rpd": 50, "tpm": 120_000, "est_tokens": 2500, "est_neurons": 0},
+    "google/gemma-4-26b-a4b-it:free": {"rpm": 20, "rpd": 50, "tpm": 120_000, "est_tokens": 2500, "est_neurons": 0},
+    "thinkingmachines/inkling-2-small": {"rpm": 20, "rpd": 200, "tpm": 100_000, "est_tokens": 2500, "est_neurons": 0},
+    "thinkingmachines/inkling-2-mini": {"rpm": 20, "rpd": 200, "tpm": 100_000, "est_tokens": 2500, "est_neurons": 0},
+    "@cf/meta/llama-4-scout-17b-16e-instruct": {"rpm": 20, "rpd": 22, "tpm": 80_000, "est_tokens": 2500, "est_neurons": 450},
+    "@cf/meta/llama-3.2-11b-vision-instruct": {"rpm": 20, "rpd": 22, "tpm": 80_000, "est_tokens": 2500, "est_neurons": 400},
 }
-_DEFAULT_MODEL_LIMIT = {"rpm": 10, "rpd": 250, "tpm": 100_000}
+_DEFAULT_MODEL_LIMIT = {"rpm": 10, "rpd": 250, "tpm": 100_000, "est_tokens": 2500, "est_neurons": 0}
 
 
 class VisionScanError(RuntimeError):
@@ -101,21 +135,63 @@ class VisionScanError(RuntimeError):
         self.code = code
         self.http_status = http_status
 
-# Extensible provider registry — ONLY Gemini (primary) and Groq (secondary) are active
+
+# Centralized deterministic multi-provider registry (exact priority order 1 -> 5)
+# Strictly zero-cost free-tier models only. NVIDIA NIM disabled by default due to Trial-Only ToS.
 PROVIDER_CONFIG = [
     {
         "id": "gemini",
+        "priority": 1,
         "env_key": "GEMINI_API_KEY",
         "model_list_env": "GEMINI_MODELS",
         "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         "models": list(DEFAULT_GEMINI_MODELS),
+        "enabled": True,
+        "quota_scope": "provider_and_model",
     },
     {
         "id": "groq",
+        "priority": 2,
         "env_key": "GROQ_API_KEY",
         "model_list_env": "GROQ_MODELS",
         "endpoint": "https://api.groq.com/openai/v1/chat/completions",
         "models": list(DEFAULT_GROQ_MODELS),
+        "enabled": True,
+        "quota_scope": "provider_and_model",
+    },
+    {
+        "id": "openrouter",
+        "priority": 3,
+        "env_key": "OPENROUTER_API_KEY",
+        "model_list_env": "OPENROUTER_MODELS",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "models": list(DEFAULT_OPENROUTER_MODELS),
+        "enabled": True,
+        "require_free_suffix": True,
+        "quota_scope": "shared_provider",
+    },
+    {
+        "id": "nvidia",
+        "priority": 4,
+        "env_key": "NVIDIA_API_KEY",
+        "model_list_env": "NVIDIA_MODELS",
+        "endpoint": "https://integrate.api.nvidia.com/v1/chat/completions",
+        "models": list(DEFAULT_NVIDIA_MODELS),
+        # Disabled by default in production: integrate.api.nvidia.com free tier is Trial/Prototyping-only.
+        "enabled": False,
+        "enable_env": "ENABLE_NVIDIA_NIM_PROTOTYPE",
+        "quota_scope": "shared_provider",
+    },
+    {
+        "id": "cloudflare",
+        "priority": 5,
+        "env_key": "CLOUDFLARE_API_TOKEN",
+        "account_env": "CLOUDFLARE_ACCOUNT_ID",
+        "model_list_env": "CLOUDFLARE_MODELS",
+        "endpoint": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions",
+        "models": list(DEFAULT_CLOUDFLARE_MODELS),
+        "enabled": True,
+        "quota_scope": "shared_account_neurons",
     },
 ]
 
@@ -217,29 +293,37 @@ _PER100_KEYS = (
 )
 
 
-def _resolve_quota_db_path() -> str:
+def _utc_day_start(ts: float) -> float:
+    dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+    return dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+
+def _resolve_quota_db_target() -> str:
+    pg_url = os.environ.get("DATABASE_URL", "").strip()
+    if pg_url and nh_db.is_postgres_url(pg_url):
+        return pg_url
     explicit = os.environ.get("VISION_QUOTA_DB_PATH", "").strip()
     if explicit:
         return explicit
     db_env = os.environ.get("DATABASE_PATH", "").strip()
     if db_env:
-        parent = os.path.dirname(os.path.abspath(db_env))
-        return os.path.join(parent, "vision_quota.db")
+        return db_env
     return os.path.join(tempfile.gettempdir(), "nutritionheal_vision_quota.db")
 
 
 class QuotaTracker:
-    """Thread-safe & multi-worker shared tracker for provider/model quotas & cooldowns.
+    """Thread-safe, multi-worker & PostgreSQL-persisted tracker for provider/model quotas,
+    atomic reservations, UTC daily resets, neuron budgets, and cooldown states.
 
-    Uses a lightweight SQLite WAL store so multiple Gunicorn workers (e.g. --workers 2)
-    on the same container share cooldowns and 90% quota counters. Gracefully falls back
-    to in-memory state if SQLite is unavailable.
+    Uses the authoritative PostgreSQL database (DATABASE_URL) in production so Render
+    restarts, spin-downs and redeployments never wipe quota tracking; uses SQLite locally.
     """
 
-    def __init__(self, db_path: str | None = None) -> None:
+    def __init__(self, db_target: str | None = None, db_path: str | None = None) -> None:
         self._lock = threading.Lock()
-        self._db_path = db_path if db_path is not None else _resolve_quota_db_path()
-        self._use_sqlite = False
+        resolved = db_target if db_target is not None else db_path
+        self._db_target = resolved if resolved is not None else _resolve_quota_db_target()
+        self._use_db = False
         self._provider_cooldowns: dict[str, float] = {}
         self._model_cooldowns: dict[str, float] = {}
         self._provider_reqs: dict[str, deque] = {}
@@ -247,41 +331,19 @@ class QuotaTracker:
         self._header_ratios: dict[str, tuple[float, float]] = {}
         self._init_db()
 
-    def _connect(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self._db_path, timeout=2.0, isolation_level=None)
-        con.execute("PRAGMA journal_mode=WAL;")
-        con.execute("PRAGMA synchronous=NORMAL;")
-        con.execute("PRAGMA busy_timeout=2000;")
-        return con
+    def _connect(self):
+        return nh_db.connect(self._db_target)
 
     def _init_db(self) -> None:
-        if not self._db_path or self._db_path == ":memory:":
-            self._use_sqlite = False
+        if not self._db_target or self._db_target == ":memory:":
+            self._use_db = False
             return
         try:
-            parent = os.path.dirname(os.path.abspath(self._db_path))
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-            with self._connect() as con:
-                con.execute(
-                    "CREATE TABLE IF NOT EXISTS quota_events ("
-                    "scope TEXT NOT NULL, key TEXT NOT NULL, ts REAL NOT NULL, tokens INTEGER NOT NULL)"
-                )
-                con.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_qe_scope_key_ts ON quota_events(scope, key, ts)"
-                )
-                con.execute(
-                    "CREATE TABLE IF NOT EXISTS quota_cooldowns ("
-                    "scope TEXT NOT NULL, key TEXT NOT NULL, until_ts REAL NOT NULL, PRIMARY KEY (scope, key))"
-                )
-                con.execute(
-                    "CREATE TABLE IF NOT EXISTS quota_headers ("
-                    "key TEXT NOT NULL PRIMARY KEY, ratio REAL NOT NULL, expires_ts REAL NOT NULL)"
-                )
-            self._use_sqlite = True
+            nh_db.init(self._db_target)
+            self._use_db = True
         except Exception as exc:
-            logger.warning("Vision quota SQLite store unavailable, using in-memory fallback: %s", exc)
-            self._use_sqlite = False
+            logger.warning("Vision quota DB store unavailable, using in-memory fallback: %s", exc)
+            self._use_db = False
 
     def reset(self) -> None:
         with self._lock:
@@ -290,117 +352,164 @@ class QuotaTracker:
             self._provider_reqs.clear()
             self._model_reqs.clear()
             self._header_ratios.clear()
-            if self._use_sqlite:
+            if self._use_db:
+                con = None
                 try:
-                    with self._connect() as con:
-                        con.execute("DELETE FROM quota_events")
-                        con.execute("DELETE FROM quota_cooldowns")
-                        con.execute("DELETE FROM quota_headers")
+                    con = self._connect()
+                    con.execute("DELETE FROM vision_quota_events")
+                    con.execute("DELETE FROM vision_quota_cooldowns")
+                    con.execute("DELETE FROM vision_quota_headers")
+                    con.commit()
                 except Exception:
-                    pass
+                    if con is not None:
+                        try:
+                            con.rollback()
+                        except Exception:
+                            pass
+                finally:
+                    if con is not None:
+                        con.close()
 
     def _prune(self, dq: deque, now: float) -> None:
         cutoff = now - 86400.0
         while dq and dq[0][0] < cutoff:
             dq.popleft()
 
-    def _window_usage(self, dq: deque | None, now: float) -> tuple[int, int, int]:
+    def _window_usage(self, dq: deque | None, now: float, day_cut: float) -> tuple[int, int, int, int]:
         if not dq:
-            return 0, 0, 0
+            return 0, 0, 0, 0
         self._prune(dq, now)
         rpm_cut = now - 60.0
         rpm = 0
+        rpd = 0
         tpm = 0
-        for ts, toks in dq:
+        neurons_day = 0
+        for item in dq:
+            ts, toks = item[0], item[1]
+            neu = item[2] if len(item) > 2 else 0
+            if ts >= day_cut:
+                rpd += 1
+                neurons_day += neu
             if ts >= rpm_cut:
                 rpm += 1
                 tpm += toks
-        return rpm, len(dq), tpm
+        return rpm, rpd, tpm, neurons_day
 
-    def _sql_window_usage(self, con: sqlite3.Connection, scope: str, key: str, now: float) -> tuple[int, int, int]:
-        day_cut = now - 86400.0
+    def _sql_window_usage(self, con, scope: str, key: str, now: float, day_cut: float) -> tuple[int, int, int, int]:
         min_cut = now - 60.0
         row = con.execute(
             "SELECT "
-            "SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), "
-            "COUNT(*), "
-            "COALESCE(SUM(CASE WHEN ts >= ? THEN tokens ELSE 0 END), 0) "
-            "FROM quota_events WHERE scope = ? AND key = ? AND ts >= ?",
+            "COALESCE(SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), 0) AS rpm, "
+            "COUNT(*) AS rpd, "
+            "COALESCE(SUM(CASE WHEN ts >= ? THEN tokens ELSE 0 END), 0) AS tpm, "
+            "COALESCE(SUM(neurons), 0) AS neurons_day "
+            "FROM vision_quota_events WHERE scope = ? AND key = ? AND ts >= ?",
             (min_cut, min_cut, scope, key, day_cut),
         ).fetchone()
         if not row:
-            return 0, 0, 0
-        return int(row[0] or 0), int(row[1] or 0), int(row[2] or 0)
+            return 0, 0, 0, 0
+        return int(row["rpm"] or 0), int(row["rpd"] or 0), int(row["tpm"] or 0), int(row["neurons_day"] or 0)
 
     def _compute_ratio(
         self,
         pid: str,
         model: str,
-        p_usage: tuple[int, int, int],
-        m_usage: tuple[int, int, int],
+        p_usage: tuple[int, int, int, int],
+        m_usage: tuple[int, int, int, int],
         header_ratios: list[tuple[float, str]],
+        add_req: int = 0,
+        add_tokens: int = 0,
+        add_neurons: int = 0,
     ) -> tuple[float, str]:
-        p_lim = PROVIDER_QUOTA_LIMITS.get(pid, {"rpm": 30, "rpd": 1000, "tpm": 200_000})
+        p_lim = PROVIDER_QUOTA_LIMITS.get(pid, {"rpm": 30, "rpd": 1000, "tpm": 200_000, "neurons_day": 0})
         m_lim = MODEL_QUOTA_LIMITS.get(model, _DEFAULT_MODEL_LIMIT)
-        p_rpm, p_rpd, p_tpm = p_usage
-        m_rpm, m_rpd, m_tpm = m_usage
+        p_rpm, p_rpd, p_tpm, p_neu = p_usage
+        m_rpm, m_rpd, m_tpm, _m_neu = m_usage
         ratios = [
-            (p_rpm / max(1, p_lim["rpm"]), f"provider:{pid}:rpm"),
-            (p_rpd / max(1, p_lim["rpd"]), f"provider:{pid}:rpd"),
-            (p_tpm / max(1, p_lim["tpm"]), f"provider:{pid}:tpm"),
-            (m_rpm / max(1, m_lim["rpm"]), f"model:{model}:rpm"),
-            (m_rpd / max(1, m_lim["rpd"]), f"model:{model}:rpd"),
-            (m_tpm / max(1, m_lim["tpm"]), f"model:{model}:tpm"),
+            ((p_rpm + add_req) / max(1, p_lim["rpm"]), f"provider:{pid}:rpm"),
+            ((p_rpd + add_req) / max(1, p_lim["rpd"]), f"provider:{pid}:rpd"),
+            ((p_tpm + add_tokens) / max(1, p_lim["tpm"]), f"provider:{pid}:tpm"),
+            ((m_rpm + add_req) / max(1, m_lim["rpm"]), f"model:{model}:rpm"),
+            ((m_rpd + add_req) / max(1, m_lim["rpd"]), f"model:{model}:rpd"),
+            ((m_tpm + add_tokens) / max(1, m_lim["tpm"]), f"model:{model}:tpm"),
         ]
+        if p_lim.get("neurons_day", 0) > 0:
+            ratios.append(((p_neu + add_neurons) / max(1, p_lim["neurons_day"]), f"provider:{pid}:neurons_day"))
         ratios.extend(header_ratios)
         best = max(ratios, key=lambda x: x[0])
         return best[0], best[1]
 
-    def _ratio_for(self, pid: str, model: str, now: float, con: sqlite3.Connection | None = None) -> tuple[float, str]:
+    def _day_cutoff_for(self, pid: str, now: float) -> float:
+        p_lim = PROVIDER_QUOTA_LIMITS.get(pid, {})
+        if p_lim.get("reset") == "rolling_24h":
+            return now - 86400.0
+        return _utc_day_start(now)
+
+    def _ratio_for(
+        self,
+        pid: str,
+        model: str,
+        now: float,
+        con=None,
+        add_req: int = 0,
+        add_tokens: int = 0,
+        add_neurons: int = 0,
+    ) -> tuple[float, str]:
+        day_cut = self._day_cutoff_for(pid, now)
         if con is not None:
-            p_usage = self._sql_window_usage(con, "provider", pid, now)
-            m_usage = self._sql_window_usage(con, "model", model, now)
+            p_usage = self._sql_window_usage(con, "provider", pid, now, day_cut)
+            m_usage = self._sql_window_usage(con, "model", model, now, day_cut)
             h_list = []
             for hk in (f"provider:{pid}", f"model:{model}"):
                 row = con.execute(
-                    "SELECT ratio, expires_ts FROM quota_headers WHERE key = ?",
+                    "SELECT ratio, expires_ts FROM vision_quota_headers WHERE key = ?",
                     (hk,),
                 ).fetchone()
-                if row and row[1] > now:
-                    h_list.append((float(row[0]), f"header:{hk}"))
-            return self._compute_ratio(pid, model, p_usage, m_usage, h_list)
+                if row and float(row["expires_ts"]) > now:
+                    h_list.append((float(row["ratio"]), f"header:{hk}"))
+            return self._compute_ratio(
+                pid, model, p_usage, m_usage, h_list,
+                add_req=add_req, add_tokens=add_tokens, add_neurons=add_neurons,
+            )
 
-        p_usage = self._window_usage(self._provider_reqs.get(pid), now)
-        m_usage = self._window_usage(self._model_reqs.get(model), now)
+        p_usage = self._window_usage(self._provider_reqs.get(pid), now, day_cut)
+        m_usage = self._window_usage(self._model_reqs.get(model), now, day_cut)
         h_list = []
         for hk in (f"provider:{pid}", f"model:{model}"):
             rec = self._header_ratios.get(hk)
             if rec and rec[1] > now:
                 h_list.append((rec[0], f"header:{hk}"))
-        return self._compute_ratio(pid, model, p_usage, m_usage, h_list)
+        return self._compute_ratio(
+            pid, model, p_usage, m_usage, h_list,
+            add_req=add_req, add_tokens=add_tokens, add_neurons=add_neurons,
+        )
 
     def is_eligible(self, pid: str, model: str, threshold: float = QUOTA_SWITCH_THRESHOLD, now: float | None = None) -> tuple[bool, str]:
         ts = time.time() if now is None else now
         with self._lock:
-            if self._use_sqlite:
+            if self._use_db:
+                con = None
                 try:
-                    with self._connect() as con:
-                        p_row = con.execute(
-                            "SELECT until_ts FROM quota_cooldowns WHERE scope='provider' AND key=?", (pid,)
-                        ).fetchone()
-                        if p_row and p_row[0] > ts:
-                            return False, f"provider_cooldown:{pid}"
-                        m_row = con.execute(
-                            "SELECT until_ts FROM quota_cooldowns WHERE scope='model' AND key=?", (model,)
-                        ).fetchone()
-                        if m_row and m_row[0] > ts:
-                            return False, f"model_cooldown:{model}"
-                        ratio, source = self._ratio_for(pid, model, ts, con=con)
-                        if ratio >= threshold:
-                            return False, f"quota_threshold({round(ratio * 100, 1)}%:{source})"
-                        return True, f"ok({round(ratio * 100, 1)}%)"
+                    con = self._connect()
+                    p_row = con.execute(
+                        "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='provider' AND key=?", (pid,)
+                    ).fetchone()
+                    if p_row and float(p_row["until_ts"]) > ts:
+                        return False, f"provider_cooldown:{pid}"
+                    m_row = con.execute(
+                        "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='model' AND key=?", (model,)
+                    ).fetchone()
+                    if m_row and float(m_row["until_ts"]) > ts:
+                        return False, f"model_cooldown:{model}"
+                    ratio, source = self._ratio_for(pid, model, ts, con=con)
+                    if ratio >= threshold:
+                        return False, f"quota_threshold({round(ratio * 100, 1)}%:{source})"
+                    return True, f"ok({round(ratio * 100, 1)}%)"
                 except Exception:
                     pass
+                finally:
+                    if con is not None:
+                        con.close()
 
             if self._provider_cooldowns.get(pid, 0.0) > ts:
                 return False, f"provider_cooldown:{pid}"
@@ -411,14 +520,170 @@ class QuotaTracker:
                 return False, f"quota_threshold({round(ratio * 100, 1)}%:{source})"
             return True, f"ok({round(ratio * 100, 1)}%)"
 
-    def record_usage(self, pid: str, model: str, tokens: int = 2500, headers: dict | None = None, now: float | None = None) -> None:
+    def reserve_slot(
+        self,
+        pid: str,
+        model: str,
+        threshold: float = QUOTA_SWITCH_THRESHOLD,
+        now: float | None = None,
+    ) -> tuple[bool, str, str | None]:
+        """Atomically check current + projected next-request usage against threshold and reserve a slot."""
+        ts = time.time() if now is None else now
+        m_lim = MODEL_QUOTA_LIMITS.get(model, _DEFAULT_MODEL_LIMIT)
+        est_tok = int(m_lim.get("est_tokens", 2500))
+        est_neu = int(m_lim.get("est_neurons", 0))
+        req_id = uuid.uuid4().hex[:24]
+
+        with self._lock:
+            if self._use_db:
+                con = None
+                try:
+                    con = self._connect()
+                    with con:
+                        if nh_db.is_postgres_url(self._db_target):
+                            # Cross-process atomic lock across multiple Gunicorn workers on PostgreSQL
+                            con.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (f"vision_quota:{pid}",))
+                        p_row = con.execute(
+                            "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='provider' AND key=?", (pid,)
+                        ).fetchone()
+                        if p_row and float(p_row["until_ts"]) > ts:
+                            return False, f"provider_cooldown:{pid}", None
+                        m_row = con.execute(
+                            "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='model' AND key=?", (model,)
+                        ).fetchone()
+                        if m_row and float(m_row["until_ts"]) > ts:
+                            return False, f"model_cooldown:{model}", None
+
+                        # Check current usage AND projected next-request usage against 90% threshold
+                        cur_ratio, cur_src = self._ratio_for(pid, model, ts, con=con)
+                        if cur_ratio >= threshold:
+                            return False, f"quota_threshold({round(cur_ratio * 100, 1)}%:{cur_src})", None
+                        proj_ratio, proj_src = self._ratio_for(
+                            pid, model, ts, con=con, add_req=1, add_tokens=est_tok, add_neurons=est_neu,
+                        )
+                        if proj_ratio > threshold and cur_ratio > 0.0:
+                            return False, f"projected_quota({round(proj_ratio * 100, 1)}%:{proj_src})", None
+
+                        con.execute("DELETE FROM vision_quota_events WHERE ts < ?", (ts - 86400.0 * 2,))
+                        con.execute(
+                            "INSERT INTO vision_quota_events(scope, key, ts, tokens, neurons, request_id) VALUES(?,?,?,?,?,?)",
+                            ("provider", pid, ts, est_tok, est_neu, req_id),
+                        )
+                        con.execute(
+                            "INSERT INTO vision_quota_events(scope, key, ts, tokens, neurons, request_id) VALUES(?,?,?,?,?,?)",
+                            ("model", model, ts, est_tok, est_neu, req_id),
+                        )
+                    self._provider_reqs.setdefault(pid, deque()).append((ts, est_tok, est_neu, req_id))
+                    self._model_reqs.setdefault(model, deque()).append((ts, est_tok, est_neu, req_id))
+                    return True, f"reserved({round(proj_ratio * 100, 1)}%)", req_id
+                except Exception:
+                    pass
+                finally:
+                    if con is not None:
+                        con.close()
+
+            if self._provider_cooldowns.get(pid, 0.0) > ts:
+                return False, f"provider_cooldown:{pid}", None
+            if self._model_cooldowns.get(model, 0.0) > ts:
+                return False, f"model_cooldown:{model}", None
+            cur_ratio, cur_src = self._ratio_for(pid, model, ts)
+            if cur_ratio >= threshold:
+                return False, f"quota_threshold({round(cur_ratio * 100, 1)}%:{cur_src})", None
+            proj_ratio, proj_src = self._ratio_for(
+                pid, model, ts, add_req=1, add_tokens=est_tok, add_neurons=est_neu,
+            )
+            if proj_ratio > threshold and cur_ratio > 0.0:
+                return False, f"projected_quota({round(proj_ratio * 100, 1)}%:{proj_src})", None
+            self._provider_reqs.setdefault(pid, deque()).append((ts, est_tok, est_neu, req_id))
+            self._model_reqs.setdefault(model, deque()).append((ts, est_tok, est_neu, req_id))
+            return True, f"reserved({round(proj_ratio * 100, 1)}%)", req_id
+
+    def finalize_reservation(
+        self,
+        req_id: str | None,
+        pid: str,
+        model: str,
+        tokens: int = 2500,
+        neurons: int = 0,
+        headers: dict | None = None,
+        now: float | None = None,
+    ) -> None:
+        if not req_id:
+            self.record_usage(pid, model, tokens=tokens, neurons=neurons, headers=headers, now=now)
+            return
         ts = time.time() if now is None else now
         tok = max(1, int(tokens))
+        neu = max(0, int(neurons))
+        with self._lock:
+            parsed_ratio = self._extract_header_ratio(headers) if headers else None
+            if parsed_ratio is not None:
+                prev = self._header_ratios.get(f"model:{model}", (0.0, 0.0))
+                if parsed_ratio >= prev[0] or prev[1] <= ts:
+                    self._header_ratios[f"model:{model}"] = (parsed_ratio, ts + 60.0)
+            if self._use_db:
+                con = None
+                try:
+                    con = self._connect()
+                    with con:
+                        con.execute(
+                            "UPDATE vision_quota_events SET tokens=?, neurons=? WHERE request_id=?",
+                            (tok, neu, req_id),
+                        )
+                        if parsed_ratio is not None:
+                            hk = f"model:{model}"
+                            con.execute(
+                                "INSERT INTO vision_quota_headers(key, ratio, expires_ts) VALUES(?,?,?) "
+                                "ON CONFLICT(key) DO UPDATE SET ratio=excluded.ratio, expires_ts=excluded.expires_ts",
+                                (hk, parsed_ratio, ts + 60.0),
+                            )
+                except Exception:
+                    pass
+                finally:
+                    if con is not None:
+                        con.close()
+
+    def release_reservation(self, req_id: str | None, pid: str, model: str) -> None:
+        """Release an unused reservation (e.g. local network error before provider counted it)."""
+        if not req_id:
+            return
+        # Providers like OpenRouter count failed requests against RPD; do not release for them.
+        if PROVIDER_QUOTA_LIMITS.get(pid, {}).get("count_failed"):
+            return
+        with self._lock:
+            for dq in (self._provider_reqs.get(pid), self._model_reqs.get(model)):
+                if dq:
+                    kept = deque(item for item in dq if (len(item) < 4 or item[3] != req_id))
+                    dq.clear()
+                    dq.extend(kept)
+            if self._use_db:
+                con = None
+                try:
+                    con = self._connect()
+                    with con:
+                        con.execute("DELETE FROM vision_quota_events WHERE request_id=?", (req_id,))
+                except Exception:
+                    pass
+                finally:
+                    if con is not None:
+                        con.close()
+
+    def record_usage(
+        self,
+        pid: str,
+        model: str,
+        tokens: int = 2500,
+        headers: dict | None = None,
+        now: float | None = None,
+        neurons: int = 0,
+    ) -> None:
+        ts = time.time() if now is None else now
+        tok = max(1, int(tokens))
+        neu = max(0, int(neurons))
         with self._lock:
             p_dq = self._provider_reqs.setdefault(pid, deque())
             m_dq = self._model_reqs.setdefault(model, deque())
-            p_dq.append((ts, tok))
-            m_dq.append((ts, tok))
+            p_dq.append((ts, tok, neu, ""))
+            m_dq.append((ts, tok, neu, ""))
             self._prune(p_dq, ts)
             self._prune(m_dq, ts)
             parsed_ratio = self._extract_header_ratio(headers) if headers else None
@@ -427,24 +692,32 @@ class QuotaTracker:
                 if parsed_ratio >= prev[0] or prev[1] <= ts:
                     self._header_ratios[f"model:{model}"] = (parsed_ratio, ts + 60.0)
 
-            if self._use_sqlite:
+            if self._use_db:
+                con = None
                 try:
-                    with self._connect() as con:
-                        con.execute("DELETE FROM quota_events WHERE ts < ?", (ts - 86400.0,))
+                    con = self._connect()
+                    with con:
+                        con.execute("DELETE FROM vision_quota_events WHERE ts < ?", (ts - 86400.0 * 2,))
                         con.execute(
-                            "INSERT INTO quota_events(scope, key, ts, tokens) VALUES ('provider', ?, ?, ?), ('model', ?, ?, ?)",
-                            (pid, ts, tok, model, ts, tok),
+                            "INSERT INTO vision_quota_events(scope, key, ts, tokens, neurons, request_id) VALUES(?,?,?,?,?,?)",
+                            ("provider", pid, ts, tok, neu, ""),
+                        )
+                        con.execute(
+                            "INSERT INTO vision_quota_events(scope, key, ts, tokens, neurons, request_id) VALUES(?,?,?,?,?,?)",
+                            ("model", model, ts, tok, neu, ""),
                         )
                         if parsed_ratio is not None:
                             hk = f"model:{model}"
-                            row = con.execute("SELECT ratio, expires_ts FROM quota_headers WHERE key=?", (hk,)).fetchone()
-                            if not row or parsed_ratio >= row[0] or row[1] <= ts:
-                                con.execute(
-                                    "INSERT OR REPLACE INTO quota_headers(key, ratio, expires_ts) VALUES (?, ?, ?)",
-                                    (hk, parsed_ratio, ts + 60.0),
-                                )
+                            con.execute(
+                                "INSERT INTO vision_quota_headers(key, ratio, expires_ts) VALUES(?,?,?) "
+                                "ON CONFLICT(key) DO UPDATE SET ratio=excluded.ratio, expires_ts=excluded.expires_ts",
+                                (hk, parsed_ratio, ts + 60.0),
+                            )
                 except Exception:
                     pass
+                finally:
+                    if con is not None:
+                        con.close()
 
     def _extract_header_ratio(self, headers: dict) -> float | None:
         low = {str(k).lower(): str(v) for k, v in headers.items()}
@@ -452,6 +725,7 @@ class QuotaTracker:
         for rem_k, lim_k in (
             ("x-ratelimit-remaining-requests", "x-ratelimit-limit-requests"),
             ("x-ratelimit-remaining-tokens", "x-ratelimit-limit-tokens"),
+            ("x-ratelimit-remaining", "x-ratelimit-limit"),
         ):
             if rem_k in low and lim_k in low:
                 try:
@@ -464,45 +738,58 @@ class QuotaTracker:
                     pass
         return best
 
-    def mark_cooldown(self, pid: str, model: str, seconds: float, provider_wide: bool = False, now: float | None = None) -> None:
+    def mark_cooldown(
+        self,
+        pid: str,
+        model: str,
+        seconds: float,
+        provider_wide: bool = False,
+        now: float | None = None,
+        reason: str = "",
+    ) -> None:
         ts = time.time() if now is None else now
         until = ts + max(5.0, min(600.0, float(seconds)))
         with self._lock:
             self._model_cooldowns[model] = max(self._model_cooldowns.get(model, 0.0), until)
             if provider_wide:
                 self._provider_cooldowns[pid] = max(self._provider_cooldowns.get(pid, 0.0), until)
-            if self._use_sqlite:
+            if self._use_db:
+                con = None
                 try:
-                    with self._connect() as con:
+                    con = self._connect()
+                    with con:
                         con.execute(
-                            "INSERT INTO quota_cooldowns(scope, key, until_ts) VALUES ('model', ?, ?) "
-                            "ON CONFLICT(scope, key) DO UPDATE SET until_ts = MAX(until_ts, excluded.until_ts)",
-                            (model, until),
+                            "INSERT INTO vision_quota_cooldowns(scope, key, until_ts, reason) VALUES('model', ?, ?, ?) "
+                            "ON CONFLICT(scope, key) DO UPDATE SET until_ts=CASE WHEN excluded.until_ts > vision_quota_cooldowns.until_ts THEN excluded.until_ts ELSE vision_quota_cooldowns.until_ts END, reason=excluded.reason",
+                            (model, until, reason[:120]),
                         )
                         if provider_wide:
                             con.execute(
-                                "INSERT INTO quota_cooldowns(scope, key, until_ts) VALUES ('provider', ?, ?) "
-                                "ON CONFLICT(scope, key) DO UPDATE SET until_ts = MAX(until_ts, excluded.until_ts)",
-                                (pid, until),
+                                "INSERT INTO vision_quota_cooldowns(scope, key, until_ts, reason) VALUES('provider', ?, ?, ?) "
+                                "ON CONFLICT(scope, key) DO UPDATE SET until_ts=CASE WHEN excluded.until_ts > vision_quota_cooldowns.until_ts THEN excluded.until_ts ELSE vision_quota_cooldowns.until_ts END, reason=excluded.reason",
+                                (pid, until, reason[:120]),
                             )
                 except Exception:
                     pass
+                finally:
+                    if con is not None:
+                        con.close()
 
     def status_snapshot(self, now: float | None = None) -> dict:
         ts = time.time() if now is None else now
         with self._lock:
             con = None
             try:
-                if self._use_sqlite:
+                if self._use_db:
                     con = self._connect()
                 snap = {}
                 for cfg in PROVIDER_CONFIG:
                     pid = cfg["id"]
                     if con is not None:
                         p_row = con.execute(
-                            "SELECT until_ts FROM quota_cooldowns WHERE scope='provider' AND key=?", (pid,)
+                            "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='provider' AND key=?", (pid,)
                         ).fetchone()
-                        p_cd = max(0.0, (p_row[0] if p_row else 0.0) - ts)
+                        p_cd = max(0.0, (float(p_row["until_ts"]) if p_row else 0.0) - ts)
                     else:
                         p_cd = max(0.0, self._provider_cooldowns.get(pid, 0.0) - ts)
                     models_info = {}
@@ -510,9 +797,9 @@ class QuotaTracker:
                         ratio, src = self._ratio_for(pid, m, ts, con=con)
                         if con is not None:
                             m_row = con.execute(
-                                "SELECT until_ts FROM quota_cooldowns WHERE scope='model' AND key=?", (m,)
+                                "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='model' AND key=?", (m,)
                             ).fetchone()
-                            m_cd = max(0.0, (m_row[0] if m_row else 0.0) - ts)
+                            m_cd = max(0.0, (float(m_row["until_ts"]) if m_row else 0.0) - ts)
                         else:
                             m_cd = max(0.0, self._model_cooldowns.get(m, 0.0) - ts)
                         models_info[m] = {
@@ -520,7 +807,11 @@ class QuotaTracker:
                             "limiting_factor": src,
                             "cooldown_remaining_s": round(m_cd, 1),
                         }
-                    snap[pid] = {"provider_cooldown_s": round(p_cd, 1), "models": models_info}
+                    snap[pid] = {
+                        "enabled": _is_provider_enabled(cfg),
+                        "provider_cooldown_s": round(p_cd, 1),
+                        "models": models_info,
+                    }
                 return snap
             finally:
                 if con is not None:
@@ -557,27 +848,50 @@ def _is_usable_key(val: str) -> bool:
     return not any(m in low for m in _PLACEHOLDER_MARKERS)
 
 
+def _is_provider_enabled(cfg: dict) -> bool:
+    if cfg.get("enabled", True):
+        return True
+    en_env = cfg.get("enable_env")
+    if en_env:
+        return os.environ.get(en_env, "").strip().lower() in ("1", "true", "yes")
+    return False
+
+
 def _get_provider_key(cfg: dict) -> str:
     raw = os.environ.get(cfg["env_key"], "").strip().strip('"').strip("'")
-    return raw if _is_usable_key(raw) else ""
+    if not _is_usable_key(raw):
+        return ""
+    acct_env = cfg.get("account_env")
+    if acct_env:
+        acct = os.environ.get(acct_env, "").strip().strip('"').strip("'")
+        if not _is_usable_key(acct):
+            return ""
+    return raw
 
 
 def _get_provider_models(cfg: dict) -> list[str]:
+    require_free = bool(cfg.get("require_free_suffix"))
     env_name = cfg.get("model_list_env")
+    candidates: list[str] = []
     if env_name:
         raw = os.environ.get(env_name, "").strip().strip('"').strip("'")
         if raw:
-            out: list[str] = []
             for m in raw.split(","):
                 ms = m.strip()
                 if not ms:
                     continue
                 mapped = MODEL_DEPRECATION_MAP.get(ms, ms)
-                if mapped not in out:
-                    out.append(mapped)
-            if out:
-                return out
-    return [m for m in cfg.get("models", []) if m]
+                if mapped not in candidates:
+                    candidates.append(mapped)
+    if not candidates:
+        candidates = [m for m in cfg.get("models", []) if m]
+    if require_free:
+        # Strict zero-cost guard for OpenRouter: allow ONLY explicit :free models (never paid, never openrouter/free auto-router)
+        filtered = [m for m in candidates if m.endswith(":free") and m != "openrouter/free"]
+        if not filtered:
+            filtered = [m for m in cfg.get("models", []) if m.endswith(":free") and m != "openrouter/free"]
+        return filtered
+    return candidates
 
 
 def get_active_model_chain() -> list[dict]:
@@ -585,10 +899,19 @@ def get_active_model_chain() -> list[dict]:
     chain = []
     for cfg in PROVIDER_CONFIG:
         pid = cfg["id"]
-        has_key = bool(_get_provider_key(cfg))
+        enabled = _is_provider_enabled(cfg)
+        has_key = enabled and bool(_get_provider_key(cfg))
         for m in _get_provider_models(cfg):
             elig, reason = quota_tracker.is_eligible(pid, m)
-            chain.append({"provider": pid, "model": m, "configured": has_key, "eligible": has_key and elig, "status": reason})
+            chain.append({
+                "provider": pid,
+                "priority": cfg.get("priority", 99),
+                "model": m,
+                "enabled": enabled,
+                "configured": has_key,
+                "eligible": enabled and has_key and elig,
+                "status": "disabled" if not enabled else reason,
+            })
     return chain
 
 
@@ -970,7 +1293,7 @@ def _parse_nutrition_payload(parsed: dict, food_name: str) -> dict:
 
 def _scrub(text: str, api_key: str = "") -> str:
     cleaned = re.sub(
-        r"(?:AIza[0-9A-Za-z_-]+|AQ\.[0-9A-Za-z._-]+|gsk_[0-9A-Za-z_-]+|xai-[0-9A-Za-z_-]+|sk-or-[0-9A-Za-z_-]+)",
+        r"(?:AIza[0-9A-Za-z_-]+|AQ\.[0-9A-Za-z._-]+|gsk_[0-9A-Za-z_-]+|xai-[0-9A-Za-z_-]+|sk-or-[0-9A-Za-z_-]+|nvapi-[0-9A-Za-z_-]+)",
         "[REDACTED]",
         str(text or ""),
     )
@@ -1005,6 +1328,31 @@ def _extract_tokens_used(pid: str, data: dict) -> int:
     return 2500
 
 
+_CLOUDFLARE_NEURON_RATES: dict[str, tuple[float, float]] = {
+    # Official Cloudflare Workers AI Neuron rates: (neurons_per_1k_input_tokens, neurons_per_1k_output_tokens)
+    "@cf/meta/llama-4-scout-17b-16e-instruct": (24.545, 77.273),
+    "@cf/meta/llama-3.2-11b-vision-instruct": (4.455, 61.455),
+}
+
+
+def _estimate_neurons_used(pid: str, model: str, tokens_used: int, data: dict | None = None) -> int:
+    if pid != "cloudflare":
+        return 0
+    # Combine official Cloudflare per-token Neuron rates with a conservative minimum floor
+    # so image-token overhead never lets daily usage exceed the 9,000/10,000 free buffer.
+    base = int(MODEL_QUOTA_LIMITS.get(model, _DEFAULT_MODEL_LIMIT).get("est_neurons", 450))
+    in_rate, out_rate = _CLOUDFLARE_NEURON_RATES.get(model, (25.0, 80.0))
+    um = (data or {}).get("usage") if isinstance(data, dict) else None
+    if isinstance(um, dict):
+        p_tok = um.get("prompt_tokens")
+        c_tok = um.get("completion_tokens")
+        if isinstance(p_tok, (int, float)) and isinstance(c_tok, (int, float)) and (p_tok > 0 or c_tok > 0):
+            exact_est = int(math.ceil((max(0.0, float(p_tok)) / 1000.0) * in_rate + (max(0.0, float(c_tok)) / 1000.0) * out_rate))
+            return max(base, exact_est)
+    scaled = int(math.ceil((max(1, tokens_used) / 1000.0) * max(in_rate, out_rate)))
+    return max(base, scaled)
+
+
 def _invoke_single_call(
     cfg: dict,
     api_key: str,
@@ -1015,7 +1363,10 @@ def _invoke_single_call(
     timeout_seconds: float | None = None,
 ) -> requests.Response:
     pid = cfg["id"]
-    endpoint = cfg["endpoint"].format(model=model)
+    acct_id = ""
+    if cfg.get("account_env"):
+        acct_id = os.environ.get(cfg["account_env"], "").strip().strip('"').strip("'")
+    endpoint = cfg["endpoint"].format(model=model, account_id=acct_id)
     req_timeout = float(REQUEST_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds)
 
     if pid == "gemini":
@@ -1038,7 +1389,7 @@ def _invoke_single_call(
             timeout=req_timeout,
         )
 
-    # OpenAI-compatible vision endpoint (Groq)
+    # OpenAI-compatible vision endpoints (Groq, OpenRouter :free, NVIDIA NIM, Cloudflare Workers AI)
     content: list[dict] | str
     if image_data_url:
         content = [
@@ -1048,17 +1399,23 @@ def _invoke_single_call(
     else:
         content = prompt
 
-    payload = {
+    payload: dict = {
         "model": model,
         "temperature": 0.1,
         "max_tokens": GEMINI_MAX_OUTPUT_TOKENS,
-        "response_format": {"type": "json_object"},
         "messages": [{"role": "user", "content": content}],
     }
+    if pid in ("groq", "openrouter", "nvidia"):
+        payload["response_format"] = {"type": "json_object"}
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
+    if pid == "openrouter":
+        # Hard server-side $0 price ceiling prevents paid fallback even if a route changes
+        payload["provider"] = {"max_price": {"prompt": 0, "completion": 0}}
+        headers["HTTP-Referer"] = "https://nutritionheal.onrender.com"
+        headers["X-Title"] = "NutritionHeal"
     return requests.post(endpoint, headers=headers, json=payload, timeout=req_timeout)
 
 
@@ -1092,6 +1449,9 @@ def _run_provider_chain(
 
     for cfg in PROVIDER_CONFIG:
         pid = cfg["id"]
+        if not _is_provider_enabled(cfg):
+            logger.info("Skipping vision provider=%s (disabled by policy/config)", pid)
+            continue
         api_key = _get_provider_key(cfg)
         models = _get_provider_models(cfg)
         if not api_key or not models:
@@ -1109,17 +1469,22 @@ def _run_provider_chain(
                     logger.warning("Vision overall timeout budget exhausted before provider=%s model=%s", pid, model_id)
                     raise VisionScanError("scan_timeout", "AI vision scanning timed out", http_status=504)
 
-            eligible, reason = quota_tracker.is_eligible(pid, model_id, threshold=quota_threshold)
+            eligible, reason, req_id = quota_tracker.reserve_slot(pid, model_id, threshold=quota_threshold)
             if not eligible:
                 logger.info("Proactive fallback skipping provider=%s model=%s reason=%s", pid, model_id, reason)
                 failure_reasons.append("quota")
+                if reason.startswith("provider_cooldown:") or f":provider:{pid}:" in reason:
+                    # Shared provider-level quota/cooldown reached -> skip all remaining models on this provider
+                    break
                 continue
 
+            t_start = time.monotonic()
             while True:
                 call_timeout = float(REQUEST_TIMEOUT_SECONDS)
                 if deadline is not None:
                     rem = deadline - time.monotonic()
                     if rem < MIN_CALL_REMAINING_SECONDS:
+                        quota_tracker.release_reservation(req_id, pid, model_id)
                         logger.warning("Vision overall timeout budget exhausted during provider=%s model=%s", pid, model_id)
                         raise VisionScanError("scan_timeout", "AI vision scanning timed out", http_status=504)
                     call_timeout = max(MIN_CALL_REMAINING_SECONDS, min(call_timeout, rem))
@@ -1135,12 +1500,14 @@ def _run_provider_chain(
                         timeout_seconds=call_timeout,
                     )
                 except requests.Timeout:
-                    quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False)
+                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False, reason="timeout")
                     logger.warning("Vision timeout (%.1fs) -> fallback: provider=%s model=%s", call_timeout, pid, model_id)
                     failure_reasons.append("timeout")
                     break
                 except Exception as exc:
-                    quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False)
+                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False, reason="network_error")
                     logger.warning("Vision network error -> fallback: provider=%s model=%s err=%s", pid, model_id, _scrub(str(exc), api_key))
                     failure_reasons.append("unavailable")
                     break
@@ -1150,27 +1517,30 @@ def _run_provider_chain(
                 resp_headers = getattr(resp, "headers", None) or {}
 
                 if status == 429:
+                    quota_tracker.release_reservation(req_id, pid, model_id)
                     cd = _parse_retry_after(resp_headers, RATE_LIMIT_COOLDOWN_SECONDS)
                     low_body = body_text.lower()
-                    prov_wide = any(tok in low_body for tok in ("project", "account", "daily limit", "quota exceeded"))
-                    quota_tracker.mark_cooldown(pid, model_id, cd, provider_wide=prov_wide)
+                    prov_wide = any(tok in low_body for tok in ("project", "account", "daily limit", "quota exceeded", "neurons"))
+                    quota_tracker.mark_cooldown(pid, model_id, cd, provider_wide=prov_wide, reason="http_429")
                     logger.warning("Vision 429 rate-limit -> cooldown=%ss provider_wide=%s provider=%s model=%s", cd, prov_wide, pid, model_id)
                     failure_reasons.append("quota")
                     break
 
                 if isinstance(status, int) and status >= 500:
-                    quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False)
+                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False, reason=f"http_{status}")
                     logger.warning("Vision HTTP %s -> fallback: provider=%s model=%s", status, pid, model_id)
                     failure_reasons.append("unavailable")
                     break
 
                 if isinstance(status, int) and status >= 400:
-                    if status in (401, 403):
-                        quota_tracker.mark_cooldown(pid, model_id, MODEL_UNAVAILABLE_COOLDOWN_SECONDS, provider_wide=True)
+                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    if status in (401, 402, 403):
+                        quota_tracker.mark_cooldown(pid, model_id, MODEL_UNAVAILABLE_COOLDOWN_SECONDS, provider_wide=True, reason=f"http_{status}")
                         logger.warning("Vision auth/billing error HTTP %s -> provider cooldown: provider=%s", status, pid)
                         failure_reasons.append("auth")
                     else:
-                        quota_tracker.mark_cooldown(pid, model_id, MODEL_UNAVAILABLE_COOLDOWN_SECONDS, provider_wide=False)
+                        quota_tracker.mark_cooldown(pid, model_id, MODEL_UNAVAILABLE_COOLDOWN_SECONDS, provider_wide=False, reason=f"http_{status}")
                         logger.warning("Vision HTTP %s -> model fallback: provider=%s model=%s detail=%s", status, pid, model_id, _scrub(body_text, api_key))
                         failure_reasons.append("unavailable")
                     break
@@ -1178,12 +1548,19 @@ def _run_provider_chain(
                 try:
                     data = resp.json()
                     tok_used = _extract_tokens_used(pid, data)
-                    quota_tracker.record_usage(pid, model_id, tokens=tok_used, headers=resp_headers)
+                    neu_used = _estimate_neurons_used(pid, model_id, tok_used, data=data)
+                    quota_tracker.finalize_reservation(
+                        req_id, pid, model_id, tokens=tok_used, neurons=neu_used, headers=resp_headers,
+                    )
                     actual_model = str(data.get("model") or model_id)
                     text = _extract_response_text(pid, data)
                     parsed = _extract_json_object(text)
                     normalized = parser_fn(parsed)
-                    logger.info("Vision response ok: provider=%s model=%s tokens=%s", pid, actual_model, tok_used)
+                    elapsed_ms = int((time.monotonic() - t_start) * 1000)
+                    logger.info(
+                        "Vision response ok: provider=%s model=%s tokens=%s neurons=%s latency_ms=%d",
+                        pid, actual_model, tok_used, neu_used, elapsed_ms,
+                    )
                     return normalized, pid, actual_model
                 except Exception as exc:
                     logger.warning("Vision invalid/malformed JSON: provider=%s model=%s err=%s", pid, model_id, _scrub(str(exc), api_key))
@@ -1194,7 +1571,7 @@ def _run_provider_chain(
                     break
 
     if configured_providers == 0:
-        logger.error("Food photo scan failed: neither GEMINI_API_KEY nor GROQ_API_KEY is configured")
+        logger.error("Food photo scan failed: no eligible free vision API keys configured")
         raise VisionScanError("api_config_missing", "No vision API keys configured", http_status=503)
     if failure_reasons and all(r == "auth" for r in failure_reasons):
         raise VisionScanError("api_config_missing", "Vision API authentication failed across configured providers", http_status=503)
