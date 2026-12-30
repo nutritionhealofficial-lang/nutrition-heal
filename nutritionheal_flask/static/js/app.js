@@ -1,4 +1,12 @@
-const csrf = () => document.querySelector('meta[name=csrf-token]').content;
+const csrf = () => {
+  const m = document.querySelector('meta[name=csrf-token]');
+  return m ? m.content : '';
+};
+function setCsrf(tok) {
+  if (!tok) return;
+  const m = document.querySelector('meta[name=csrf-token]');
+  if (m) m.content = String(tok);
+}
 const getAuthBase = () => {
   const cfg = document.body && document.body.dataset.authApi;
   if (cfg) return cfg;
@@ -30,6 +38,7 @@ async function api(url, data, method, opts) {
   try {
     const r = await fetch(url, o); let j = {};
     try { j = await r.json(); } catch (e) {}
+    if (j && j.csrf_token) setCsrf(j.csrf_token);
     if (!r.ok) throw Object.assign(new Error(j.error || j.message || 'Something went wrong'), {status: r.status, data: j});
     return j;
   } catch (e) {
@@ -51,6 +60,7 @@ async function authApi(path, data, method) {
   const r = await fetch(base + path, o);
   let j = {};
   try { j = await r.json(); } catch (e) {}
+  if (j && j.csrf_token) setCsrf(j.csrf_token);
   if (!r.ok || j.success === false) {
     throw Object.assign(new Error(j.message || j.error || 'Something went wrong'), {status: r.status, data: j});
   }
@@ -502,10 +512,17 @@ window.NHGuest = (function () {
     }
   });
 
+  function cancelSavePending() {
+    try {
+      sessionStorage.removeItem(PENDING_KEY);
+    } catch (_) {}
+  }
+
   return {
     syncFromServer,
     triggerSave,
     getPending,
+    cancelSavePending,
     completePendingTransfer,
     clearGuestStorage,
     consumeFlash,

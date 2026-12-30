@@ -149,7 +149,90 @@ def test_nutristreak_photo_editor_controls(env):
     html = c.get("/nutristreak").get_data(as_text=True)
     assert 'id="nsZoomRange"' in html
     assert 'id="nsZoomVal"' in html
+    assert 'id="nsScaleRange"' in html
+    assert 'id="nsRotRange"' in html
     assert 'id="nsPosRange"' in html
     assert 'id="nsPosResetBtn"' in html
+    assert 'Reset Layout' in html
     assert 'data-pos="0"' in html and 'data-pos="50"' in html and 'data-pos="100"' in html
     assert 'data-drag-mode="overlay"' in html and 'data-drag-mode="photo"' in html
+
+
+def test_guest_to_registered_conversion_with_csrf_rotation_and_continue_as_guest(env):
+    import nutrition_data as nd
+
+    c = nh_app.app.test_client()
+    c.get("/auth")
+    with c.session_transaction() as sess:
+        hdrs = {"X-CSRF-Token": sess.get("csrf", "")}
+
+    # 1. Start guest session & complete 5-step onboarding + log meal
+    rg = c.post("/api/auth/guest", json={}, headers=hdrs).get_json()
+    assert rg["ok"] and rg["csrf_token"]
+    hdrs = {"X-CSRF-Token": rg["csrf_token"]}
+    gsid = rg["guest_sid"]
+
+    assert c.post(
+        "/api/profile",
+        json={
+            "name": "Guest Converter", "age": 27, "gender": "Male", "height": 176, "weight": 72,
+            "goal": "Maintain Health", "diet": ["Vegetarian"], "activity": "Moderately Active",
+            "water": "2 - 3 L", "meal_routine": ["b", "l", "d"],
+        },
+        headers=hdrs,
+    ).status_code == 200
+    assert c.post(
+        "/api/meals",
+        json={"meal_time": "b", "items": [{"source": "db", "id": nd.FOODS[0]["id"], "qty": 1}]},
+        headers=hdrs,
+    ).status_code == 200
+
+    # 2. Verify OTP on /auth?save=1, then test "Continue as Guest" AFTER OTP verification -> preserves guest data!
+    email = "converted_guest@example.com"
+    r_otp = c.post("/api/auth/send-otp", json={"email": email}, headers=hdrs).get_json()
+    rv = c.post("/api/auth/verify-otp", json={"email": email, "otp": r_otp["dev_otp"], "purpose": "register"}, headers=hdrs).get_json()
+    assert rv["verified"] is True
+
+    # Calling /api/auth/guest or returning to /dashboard keeps the SAME guest session & meals!
+    rg_reuse = c.post("/api/auth/guest", json={}, headers=hdrs).get_json()
+    assert rg_reuse["guest_sid"] == gsid
+    assert rg_reuse["next"] == "/dashboard"
+    assert c.get("/api/nutristreak").get_json()["total_active_days"] == 1
+
+    # 3. Now Create Account -> receives rotated csrf_token -> immediately calls /api/guest/transfer (NO 400 Session expired!)
+    r_su = c.post(
+        "/api/auth/signup",
+        json={
+            "email": email, "otp": r_otp["dev_otp"], "verificationToken": rv["verification_token"],
+            "password": "StrongPassword123", "confirmPassword": "StrongPassword123",
+        },
+        headers=hdrs,
+    )
+    assert r_su.status_code == 200
+    su_json = r_su.get_json()
+    assert su_json["csrf_token"] and su_json["csrf_token"] != hdrs["X-CSRF-Token"]
+    new_hdrs = {"X-CSRF-Token": su_json["csrf_token"]}
+
+    r_tr = c.post(
+        "/api/guest/transfer",
+        json={"transfer_id": "tr_guest_001", "guest_sid": gsid, "is_new_account": True, "return_to": "/dashboard"},
+        headers=new_hdrs,
+    )
+    assert r_tr.status_code == 200
+    tr_json = r_tr.get_json()
+    assert tr_json["ok"] is True
+    assert tr_json["profile_transferred"] is True
+    assert tr_json["transferred_meals"] == 1
+    assert tr_json["next"] == "/dashboard"  # Goes straight to dashboard without repeating onboarding!
+    assert c.get("/api/nutristreak").get_json()["total_active_days"] == 1
+
+    # 4. Logout & Login with converted account -> persists cleanly
+    assert c.post("/api/auth/logout", json={}, headers=new_hdrs).status_code == 200
+    c2 = nh_app.app.test_client()
+    c2.get("/auth")
+    with c2.session_transaction() as sess:
+        h2 = {"X-CSRF-Token": sess.get("csrf", "")}
+    r_li = c2.post("/api/auth/login", json={"email": email, "password": "StrongPassword123"}, headers=h2)
+    assert r_li.status_code == 200
+    assert r_li.get_json()["user"]["profileCompleted"] is True
+    assert r_li.get_json()["next"] == "/dashboard"

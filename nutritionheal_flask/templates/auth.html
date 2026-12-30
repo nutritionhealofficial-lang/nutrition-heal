@@ -246,10 +246,17 @@ function openResetFromLogin(){
 // Show Save-Mode banner if arriving from Guest Save button (preserves guest data on cancel/refresh)
 (function initSaveBanner(){
   const pending = window.NHGuest && NHGuest.getPending();
+  const link = $('#cancelSaveLink');
   if (SAVE_MODE || pending) {
     $('#saveAuthBanner').classList.remove('hidden');
-    if (pending && pending.return_to) {
-      $('#cancelSaveLink').href = pending.return_to;
+    const target = (pending && pending.return_to) || SAFE_NEXT || '/dashboard';
+    if (link) {
+      link.href = target;
+      link.onclick = (e) => {
+        e.preventDefault();
+        if (window.NHGuest && NHGuest.cancelSavePending) NHGuest.cancelSavePending();
+        location = target;
+      };
     }
     // Hide "Skip Login Now" while actively in Save flow (user has "Continue as Guest" above)
     $('#lGuestBtn').classList.add('hidden');

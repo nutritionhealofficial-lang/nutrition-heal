@@ -239,6 +239,16 @@ class PgConnectionWrapper:
     def close(self):
         self._conn.close()
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is None:
+            self._conn.commit()
+        else:
+            self._conn.rollback()
+        return False
+
 
 def connect(target):
     if is_postgres_url(target):

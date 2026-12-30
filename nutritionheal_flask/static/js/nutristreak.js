@@ -554,9 +554,132 @@ window.NutriStreakRenderer = (function () {
     drawBranding(ctx, logoImg, rightX, top + 510, 30, 46);
   }
 
+  function getOverlayBox(formatId) {
+    const fmt = FORMATS[formatId] || FORMATS.full_square;
+    if (fmt.layout === 'full_square') {
+      return { x: 24, y: 20, w: fmt.width - 48, h: fmt.height - 32 };
+    }
+    if (fmt.layout === 'landscape') {
+      return { x: fmt.padX - 24, y: fmt.offsetY + 12, w: fmt.width - (fmt.padX - 24) * 2, h: 552 };
+    }
+    // compact: story, portrait, compact_square
+    return { x: fmt.padX - 24, y: fmt.offsetY + 12, w: fmt.width - (fmt.padX - 24) * 2, h: 528 };
+  }
+
+  function defaultOverlayTransform(formatId) {
+    const box = getOverlayBox(formatId);
+    return {
+      cx: box.x + box.w / 2,
+      cy: box.y + box.h / 2,
+      scale: 1,
+      rotation: 0, // degrees
+    };
+  }
+
+  function getOverlayHandlePoints(formatId, ovTransform) {
+    const box = getOverlayBox(formatId);
+    const tr = ovTransform || defaultOverlayTransform(formatId);
+    const hw = (box.w * tr.scale) / 2;
+    const hh = (box.h * tr.scale) / 2;
+    const rad = ((tr.rotation || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const rotPt = (lx, ly) => ({
+      x: tr.cx + lx * cos - ly * sin,
+      y: tr.cy + lx * sin + ly * cos,
+    });
+    return {
+      box,
+      tr,
+      corners: [rotPt(-hw, -hh), rotPt(hw, -hh), rotPt(hw, hh), rotPt(-hw, hh)],
+      resizeHandle: rotPt(hw, hh),
+      rotateHandle: rotPt(0, -hh - 48),
+      topCenter: rotPt(0, -hh),
+    };
+  }
+
+  function drawEditorGuides(ctx, fmt, ovTransform, activeGuides) {
+    const hp = getOverlayHandlePoints(fmt.id, ovTransform);
+    ctx.save();
+
+    // Smart alignment guides (shown while snapping/dragging on preview ONLY)
+    if (activeGuides) {
+      ctx.save();
+      ctx.setLineDash([14, 10]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(158, 240, 26, 0.92)';
+      if (activeGuides.cx) {
+        ctx.beginPath();
+        ctx.moveTo(fmt.width / 2, 0);
+        ctx.lineTo(fmt.width / 2, fmt.height);
+        ctx.stroke();
+      }
+      if (activeGuides.cy) {
+        ctx.beginPath();
+        ctx.moveTo(0, fmt.height / 2);
+        ctx.lineTo(fmt.width, fmt.height / 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Subtle dashed selection frame around NutriStreak overlay
+    const c = hp.corners;
+    ctx.beginPath();
+    ctx.moveTo(c[0].x, c[0].y);
+    ctx.lineTo(c[1].x, c[1].y);
+    ctx.lineTo(c[2].x, c[2].y);
+    ctx.lineTo(c[3].x, c[3].y);
+    ctx.closePath();
+    ctx.setLineDash([12, 8]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Stem + Rotation handle (top-center)
+    ctx.beginPath();
+    ctx.moveTo(hp.topCenter.x, hp.topCenter.y);
+    ctx.lineTo(hp.rotateHandle.x, hp.rotateHandle.y);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(hp.rotateHandle.x, hp.rotateHandle.y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = '#188a1c';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    // Corner Resize handle (bottom-right)
+    ctx.beginPath();
+    ctx.arc(hp.resizeHandle.x, hp.resizeHandle.y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = '#9ef01a';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   async function renderTemplateToCanvas(canvas, data, formatId, opts) {
     const fmt = FORMATS[formatId] || FORMATS.full_square;
-    const cfg = Object.assign({ scale: 1, background: null, photo: null, photoTransform: null, overlayPos: null }, opts || {});
+    const cfg = Object.assign(
+      {
+        scale: 1,
+        background: null,
+        photo: null,
+        photoTransform: null,
+        overlayPos: null,
+        overlayTransform: null,
+        showGuides: false,
+        activeGuides: null,
+      },
+      opts || {}
+    );
     const logoImg = await ensureAssetsReady();
 
     canvas.width = Math.round(fmt.width * cfg.scale);
@@ -579,19 +702,42 @@ window.NutriStreakRenderer = (function () {
       const offY = (fmt.height - drawH) / 2 + Math.max(-maxPanY, Math.min(maxPanY, tr.panY || 0));
       ctx.drawImage(cfg.photo, offX, offY, drawW, drawH);
 
-      // Subtle localized scrim following the overlay band so white typography stays legible at Top, Center, or Bottom
-      const b = getOverlayBounds(fmt.id);
-      const ovY = resolveOverlayY(fmt.id, cfg.overlayPos);
-      const sTop = Math.max(0, ovY - 70);
-      const sBot = Math.min(fmt.height, ovY + b.bandH + 70);
-      const grad = ctx.createLinearGradient(0, sTop, 0, sBot);
-      grad.addColorStop(0, 'rgba(0,0,0,0.02)');
-      grad.addColorStop(0.22, 'rgba(0,0,0,0.24)');
-      grad.addColorStop(0.78, 'rgba(0,0,0,0.24)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.02)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, sTop, fmt.width, sBot - sTop);
-    } else if (cfg.background) {
+      // Render crisp full-resolution NutriStreak overlay to an offscreen canvas so 2D drag, scale & rotation are 100% distortion-free
+      const ovOff = document.createElement('canvas');
+      ovOff.width = fmt.width;
+      ovOff.height = fmt.height;
+      const octx = ovOff.getContext('2d');
+      drawTemplateContent(octx, data, fmt, logoImg, null);
+
+      const box = getOverlayBox(fmt.id);
+      const ovTr = cfg.overlayTransform || defaultOverlayTransform(fmt.id);
+      const rad = ((ovTr.rotation || 0) * Math.PI) / 180;
+      const sc = Math.max(0.45, Math.min(1.25, Number(ovTr.scale) || 1));
+
+      ctx.save();
+      ctx.translate(ovTr.cx, ovTr.cy);
+      ctx.rotate(rad);
+      ctx.scale(sc, sc);
+
+      // Subtle localized soft backdrop glow behind overlay for legibility on bright photos
+      const gRad = Math.max(box.w, box.h) * 0.65;
+      const lg = ctx.createRadialGradient(0, 0, gRad * 0.15, 0, 0, gRad);
+      lg.addColorStop(0, 'rgba(0,0,0,0.24)');
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(-box.w * 0.58, -box.h * 0.58, box.w * 1.16, box.h * 1.16);
+
+      ctx.drawImage(ovOff, box.x, box.y, box.w, box.h, -box.w / 2, -box.h / 2, box.w, box.h);
+      ctx.restore();
+
+      if (cfg.showGuides) {
+        drawEditorGuides(ctx, fmt, ovTr, cfg.activeGuides);
+      }
+      ctx.restore();
+      return canvas;
+    }
+
+    if (cfg.background) {
       ctx.fillStyle = cfg.background;
       ctx.fillRect(0, 0, fmt.width, fmt.height);
     }
@@ -620,13 +766,15 @@ window.NutriStreakRenderer = (function () {
     return new Promise((resolve) => off.toBlob(resolve, 'image/png'));
   }
 
-  async function exportPhotoOverlayBlob(data, formatId, photoImg, photoTransform, scale, overlayPos) {
+  async function exportPhotoOverlayBlob(data, formatId, photoImg, photoTransform, scale, overlayPos, overlayTransform) {
     const off = document.createElement('canvas');
     await renderTemplateToCanvas(off, data, formatId, {
       scale: scale || 1,
       photo: photoImg,
       photoTransform,
       overlayPos,
+      overlayTransform: overlayTransform || defaultOverlayTransform(formatId),
+      showGuides: false,
     });
     return new Promise((resolve) => off.toBlob(resolve, 'image/png'));
   }
@@ -634,6 +782,9 @@ window.NutriStreakRenderer = (function () {
   return {
     FORMATS,
     getOverlayBounds,
+    getOverlayBox,
+    defaultOverlayTransform,
+    getOverlayHandlePoints,
     renderTemplateToCanvas,
     renderJourneyCanvas,
     exportTransparentPngBlob,
