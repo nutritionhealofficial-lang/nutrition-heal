@@ -528,3 +528,227 @@ window.NHGuest = (function () {
     consumeFlash,
   };
 })();
+
+/* ============================================================================
+   Account Management Modals: Reset Nutrition Data & Permanent Delete Account
+   ============================================================================ */
+(function () {
+  let activeModal = null;
+  let submitting = false;
+
+  function getAcctI18n() {
+    const def = {
+      reset_title: 'Reset Nutrition Data?',
+      reset_body: 'This will permanently clear your nutrition history, logged meals, NutriStreak progress and Smart Nutrition Tools data. Your account and profile preferences will remain unchanged.',
+      reset_btn: 'Reset Data',
+      reset_ok: 'Your nutrition data has been reset.',
+      del_title: 'Permanently Delete Account?',
+      del_body: 'Your account, profile, nutrition history and all associated data will be permanently deleted. This action cannot be undone.',
+      del_btn: 'Delete Account',
+      del_pw_lbl: 'Confirm with your password',
+      del_pw_ph: 'Enter your account password',
+      del_use_otp: 'Verify with email OTP instead',
+      del_use_pw: 'Verify with password instead',
+      del_otp_sent: 'Verification OTP sent to your registered email.',
+      del_ok: 'Your account has been permanently deleted.',
+      cancel_btn: 'Cancel',
+    };
+    try {
+      const el = document.querySelector('script.nh-acct-i18n');
+      if (el && el.textContent) return Object.assign(def, JSON.parse(el.textContent));
+    } catch (_) {}
+    return def;
+  }
+
+  function closeAcctModal() {
+    if (activeModal) {
+      activeModal.remove();
+      activeModal = null;
+    }
+    submitting = false;
+  }
+
+  function clearClientNutritionCaches() {
+    try {
+      sessionStorage.removeItem('scanImg');
+      sessionStorage.removeItem('scanImgId');
+      sessionStorage.removeItem('nh_guest_state_v1');
+      sessionStorage.removeItem('nh_guest_save_pending_v1');
+    } catch (_) {}
+  }
+
+  function mountModal(innerHtml) {
+    closeAcctModal();
+    const wrap = document.createElement('div');
+    wrap.className = 'modal nh-acct-modal';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML = `<div class="sheet nh-acct-sheet">${innerHtml}</div>`;
+    wrap.addEventListener('click', (e) => {
+      if (e.target === wrap && !submitting) closeAcctModal();
+    });
+    document.body.appendChild(wrap);
+    activeModal = wrap;
+    return wrap;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && activeModal && !submitting) closeAcctModal();
+  });
+
+  window.openResetNutritionModal = function () {
+    const t = getAcctI18n();
+    const modal = mountModal(`
+      <div class="nh-acct-head">
+        <div class="nh-acct-ico is-warn" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </div>
+        <h3>${esc(t.reset_title)}</h3>
+      </div>
+      <p class="nh-acct-msg">${esc(t.reset_body)}</p>
+      <div class="nh-acct-err hidden" id="nhResetErr" role="alert"></div>
+      <div class="nh-acct-actions">
+        <button type="button" class="btn nh-acct-cancel" id="nhResetCancel">${esc(t.cancel_btn)}</button>
+        <button type="button" class="btn nh-acct-warn-btn" id="nhResetConfirm">${esc(t.reset_btn)}</button>
+      </div>
+    `);
+    const cancelBtn = modal.querySelector('#nhResetCancel');
+    const confirmBtn = modal.querySelector('#nhResetConfirm');
+    const errEl = modal.querySelector('#nhResetErr');
+    cancelBtn.onclick = () => { if (!submitting) closeAcctModal(); };
+    confirmBtn.onclick = async () => {
+      if (submitting) return;
+      submitting = true;
+      errEl.classList.add('hidden');
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      const origTxt = confirmBtn.textContent;
+      confirmBtn.textContent = 'Resetting...';
+      try {
+        const res = await api('/api/account/reset-nutrition', { confirm: true });
+        clearClientNutritionCaches();
+        try { sessionStorage.setItem('nh_flash_msg_v1', (res && res.message) || t.reset_ok); } catch (_) {}
+        closeAcctModal();
+        location = (res && res.next) || '/dashboard';
+      } catch (e) {
+        errEl.textContent = (e && e.message) || 'Could not reset nutrition data.';
+        errEl.classList.remove('hidden');
+        submitting = false;
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        confirmBtn.textContent = origTxt;
+      }
+    };
+  };
+
+  window.openDeleteAccountModal = function () {
+    const t = getAcctI18n();
+    let useOtp = false;
+    const modal = mountModal(`
+      <div class="nh-acct-head">
+        <div class="nh-acct-ico is-danger" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <h3>${esc(t.del_title)}</h3>
+      </div>
+      <p class="nh-acct-msg">${esc(t.del_body)}</p>
+      <div class="nh-acct-reauth" id="nhDelPwWrap">
+        <label class="nh-acct-lbl" for="nhDelPw">${esc(t.del_pw_lbl)}</label>
+        <div class="pw-wrap">
+          <input type="password" id="nhDelPw" autocomplete="current-password" placeholder="${esc(t.del_pw_ph)}">
+          <button type="button" class="eye pw-eye-btn" onclick="togglePw(this)" aria-label="Show password" aria-pressed="false">
+            <svg class="pw-ico-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="pw-ico-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="nh-acct-reauth hidden" id="nhDelOtpWrap">
+        <div class="nh-acct-otp-row">
+          <input type="text" id="nhDelOtp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" autocomplete="one-time-code">
+          <button type="button" class="btn btn-sm nh-acct-otp-btn" id="nhDelSendOtp">Send OTP</button>
+        </div>
+        <div class="nh-acct-note hidden" id="nhDelOtpNote"></div>
+      </div>
+      <button type="button" class="nh-acct-toggle-link" id="nhDelModeToggle">${esc(t.del_use_otp)}</button>
+      <div class="nh-acct-err hidden" id="nhDelErr" role="alert"></div>
+      <div class="nh-acct-actions">
+        <button type="button" class="btn nh-acct-cancel" id="nhDelCancel">${esc(t.cancel_btn)}</button>
+        <button type="button" class="btn nh-acct-danger-btn" id="nhDelConfirm">${esc(t.del_btn)}</button>
+      </div>
+    `);
+    const pwWrap = modal.querySelector('#nhDelPwWrap');
+    const otpWrap = modal.querySelector('#nhDelOtpWrap');
+    const pwInp = modal.querySelector('#nhDelPw');
+    const otpInp = modal.querySelector('#nhDelOtp');
+    const sendOtpBtn = modal.querySelector('#nhDelSendOtp');
+    const otpNote = modal.querySelector('#nhDelOtpNote');
+    const modeToggle = modal.querySelector('#nhDelModeToggle');
+    const errEl = modal.querySelector('#nhDelErr');
+    const cancelBtn = modal.querySelector('#nhDelCancel');
+    const confirmBtn = modal.querySelector('#nhDelConfirm');
+
+    modeToggle.onclick = () => {
+      useOtp = !useOtp;
+      pwWrap.classList.toggle('hidden', useOtp);
+      otpWrap.classList.toggle('hidden', !useOtp);
+      modeToggle.textContent = useOtp ? t.del_use_pw : t.del_use_otp;
+      errEl.classList.add('hidden');
+    };
+
+    sendOtpBtn.onclick = async () => {
+      errEl.classList.add('hidden');
+      try {
+        const r = await api('/api/account/delete/send-otp', {});
+        otpNote.textContent = (r && r.message) || t.del_otp_sent;
+        otpNote.classList.remove('hidden');
+        startOtpCountdown(sendOtpBtn, 60, 'Send OTP');
+      } catch (e) {
+        errEl.textContent = (e && e.message) || 'Could not send OTP.';
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    cancelBtn.onclick = () => { if (!submitting) closeAcctModal(); };
+    confirmBtn.onclick = async () => {
+      if (submitting) return;
+      errEl.classList.add('hidden');
+      const payload = { confirm: true };
+      if (useOtp) {
+        const code = (otpInp.value || '').trim();
+        if (!code) {
+          errEl.textContent = 'Please enter the 6-digit verification OTP.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        payload.otp = code;
+      } else {
+        const pw = pwInp.value || '';
+        if (!pw) {
+          errEl.textContent = 'Please enter your password to confirm account deletion.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        payload.password = pw;
+      }
+      submitting = true;
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      const origTxt = confirmBtn.textContent;
+      confirmBtn.textContent = 'Deleting...';
+      try {
+        const res = await api('/api/account/delete', payload);
+        clearClientNutritionCaches();
+        try { sessionStorage.setItem('nh_flash_msg_v1', (res && res.message) || t.del_ok); } catch (_) {}
+        closeAcctModal();
+        location = (res && res.next) || '/auth';
+      } catch (e) {
+        errEl.textContent = (e && e.message) || 'Could not delete account.';
+        errEl.classList.remove('hidden');
+        submitting = false;
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        confirmBtn.textContent = origTxt;
+      }
+    };
+  };
+})();

@@ -15,9 +15,13 @@ from datetime import datetime
 import meal_config as mc
 import nutrition_data as nd
 
-# Approved vibrant neon NutriStreak palette (matching finalized visual reference)
-COLOR_BRIGHT_GREEN = "#22e54b"   # >= 76 : Nutritionally balanced
-COLOR_LIME = "#9ef01a"           # 62..75: Generally nutritious
+# NutriStreak palette — softly blended cyan-to-green gradient for healthy foods;
+# preserved yellow, orange, red, and neutral tones for non-healthy / unknown classifications.
+COLOR_HEALTHY_CYAN = "#2ec4d6"   # Healthy-food gradient start (soft cyan)
+COLOR_HEALTHY_TEAL = "#22c79a"   # Healthy-food gradient mid-blend (soft seafoam/teal)
+COLOR_HEALTHY_GREEN = "#2ebd59"  # Healthy-food gradient end (soft balanced green)
+COLOR_BRIGHT_GREEN = COLOR_HEALTHY_GREEN  # >= 76 : Nutritionally balanced (single healthy class)
+COLOR_LIME = COLOR_HEALTHY_GREEN          # 62..75: Generally nutritious (single healthy class)
 COLOR_YELLOW = "#facc15"         # 48..61: Moderate nutritional imbalance
 COLOR_ORANGE = "#ff7a18"         # 34..47: Greater nutritional imbalance
 COLOR_RED = "#ff3b30"            # < 34  : Substantial nutritional imbalance
@@ -26,14 +30,17 @@ COLOR_NEUTRAL = "#94a3b8"        # Insufficient nutritional data
 _GRAMS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:g|gm|gms|grams|ml)\b", re.I)
 
 
+def is_healthy_score(score: float | None) -> bool:
+    """True when a food item falls into the single healthy-food classification (>= 62)."""
+    return score is not None and float(score) >= 62.0
+
+
 def score_to_color(score: float | None) -> str:
-    """Map a 0..100 food nutritional quality score to the approved neon palette."""
+    """Map a 0..100 food nutritional quality score to the NutriStreak palette."""
     if score is None:
         return COLOR_NEUTRAL
-    if score >= 76.0:
-        return COLOR_BRIGHT_GREEN
     if score >= 62.0:
-        return COLOR_LIME
+        return COLOR_HEALTHY_GREEN
     if score >= 48.0:
         return COLOR_YELLOW
     if score >= 34.0:
@@ -219,24 +226,67 @@ def build_color_stops(assessments: list[dict]) -> list[dict]:
     """Convert individual food assessments into proportional smooth gradient color stops (t in [0, 1]).
 
     - Preserves relative quantity/caloric weight of every food item.
-    - Does NOT force green endpoints or force every colour to appear.
+    - Healthy-food contributions (score >= 62) render as a smooth, softly blended cyan-to-green
+      gradient across their exact proportional span (or across the entire graph when all items
+      are healthy).
+    - Preserves yellow, orange, red, and neutral colours, intensity levels, and proportions.
+    - Does NOT force healthy endpoints or alter scoring/classification thresholds.
     """
     if not assessments:
         return [{"t": 0.0, "color": COLOR_NEUTRAL, "score": None}, {"t": 1.0, "color": COLOR_NEUTRAL, "score": None}]
+
+    if all(is_healthy_score(a.get("score")) for a in assessments):
+        avg_s = round(sum(float(a["score"]) for a in assessments) / len(assessments), 1)
+        return [
+            {"t": 0.0, "color": COLOR_HEALTHY_CYAN, "score": avg_s},
+            {"t": 0.5, "color": COLOR_HEALTHY_TEAL, "score": avg_s},
+            {"t": 1.0, "color": COLOR_HEALTHY_GREEN, "score": avg_s},
+        ]
+
     if len(assessments) == 1:
         c0 = assessments[0]["color"]
         s0 = assessments[0]["score"]
         return [{"t": 0.0, "color": c0, "score": s0}, {"t": 1.0, "color": c0, "score": s0}]
 
     total_w = sum(max(1.0, float(a.get("weight") or 20.0)) for a in assessments)
-    stops = []
+    # Group contiguous healthy items so each healthy span gets a smooth cyan -> teal -> green blend
+    # while non-healthy items keep their exact proportional position and colour.
+    stops: list[dict] = []
     cum_w = 0.0
-    for idx, a in enumerate(assessments):
-        w = max(1.0, float(a.get("weight") or 20.0))
-        mid = (cum_w + w * 0.5) / total_w
-        cum_w += w
-        t = 0.0 if idx == 0 else (1.0 if idx == len(assessments) - 1 else round(mid, 4))
-        stops.append({"t": t, "color": a["color"], "score": a["score"]})
+    n = len(assessments)
+    i = 0
+    while i < n:
+        a = assessments[i]
+        if is_healthy_score(a.get("score")):
+            start_w = cum_w
+            span_scores = []
+            while i < n and is_healthy_score(assessments[i].get("score")):
+                cum_w += max(1.0, float(assessments[i].get("weight") or 20.0))
+                span_scores.append(float(assessments[i]["score"]))
+                i += 1
+            end_w = cum_w
+            t0 = 0.0 if start_w <= 0.0 else round(start_w / total_w, 4)
+            t1 = 1.0 if i >= n else round(end_w / total_w, 4)
+            tm = round((t0 + t1) * 0.5, 4)
+            avg_s = round(sum(span_scores) / len(span_scores), 1)
+            stops.append({"t": t0, "color": COLOR_HEALTHY_CYAN, "score": avg_s})
+            if t1 - t0 >= 0.12:
+                stops.append({"t": tm, "color": COLOR_HEALTHY_TEAL, "score": avg_s})
+            if t1 > t0:
+                stops.append({"t": t1, "color": COLOR_HEALTHY_GREEN, "score": avg_s})
+        else:
+            w = max(1.0, float(a.get("weight") or 20.0))
+            mid = (cum_w + w * 0.5) / total_w
+            cum_w += w
+            t = 0.0 if i == 0 else (1.0 if i == n - 1 else round(mid, 4))
+            stops.append({"t": t, "color": a["color"], "score": a["score"]})
+            i += 1
+
+    # Ensure endpoints span [0.0, 1.0] cleanly
+    if stops and stops[0]["t"] > 0.0:
+        stops[0]["t"] = 0.0
+    if stops and stops[-1]["t"] < 1.0:
+        stops[-1]["t"] = 1.0
     return stops
 
 

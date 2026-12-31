@@ -213,10 +213,11 @@ def test_food_level_color_assessment_and_creative_curves(env):
     # 3. Mixed breakfast (nutritious + less balanced) produces multi-colour gradient (not all-green)
     stops = ns_mod.build_color_stops([a_bal, a_cpb, a_cb])
     colors = [s["color"] for s in stops]
-    assert ns_mod.COLOR_BRIGHT_GREEN in colors
+    assert ns_mod.COLOR_HEALTHY_CYAN in colors
+    assert ns_mod.COLOR_HEALTHY_GREEN in colors
     assert any(col in (ns_mod.COLOR_ORANGE, ns_mod.COLOR_RED) for col in colors)
-    # Endpoints reflect actual first & last foods (NOT forced green!)
-    assert stops[0]["color"] == ns_mod.COLOR_BRIGHT_GREEN
+    # Endpoints reflect actual first (healthy cyan->green span start) & last (red) foods
+    assert stops[0]["color"] == ns_mod.COLOR_HEALTHY_CYAN
     assert stops[-1]["color"] == ns_mod.COLOR_RED
 
     # 4. Insufficient nutritional info -> neutral colour fallback

@@ -1687,6 +1687,157 @@ def change_password():
     return jsonify(ok=True, success=True, message="Password updated successfully.")
 
 
+@app.post("/api/account/reset-nutrition")
+@login_required(onboarded=False)
+def api_reset_nutrition_data():
+    """Atomically clear all nutrition history, meals, NutriStreak records, and Smart Nutrition Tools data
+    for the authenticated registered user while strictly preserving account credentials & profile preferences."""
+    lang = session.get("lang", "en")
+    u = me()
+    if not u or u.get("is_guest"):
+        msg = "Only registered accounts can reset nutrition data."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 403
+    if not _auth_rate_ok(f"reset_nut:{u['id']}", limit=6, window=60):
+        msg = "Please wait a moment before trying again."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 429
+    d = body()
+    if d.get("confirm") is not True:
+        msg = "Explicit confirmation is required to reset nutrition data."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 400
+
+    uid = u["id"]
+    c = conn()
+    try:
+        with c:
+            c.execute("DELETE FROM meals WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM fasts WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM favorites WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM day_plans WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM guest_transfers WHERE user_id=?", (uid,))
+    except Exception:
+        app.logger.exception("Failed to reset nutrition data for user_id=%s", uid)
+        msg = "Could not reset nutrition data right now. Please try again."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 500
+
+    # Clear transient nutrition flow state while preserving authenticated session & preferences
+    for fk in ("flow", "flow_items", "last_scan", "gap_state"):
+        session.pop(fk, None)
+    g.pop("user", None)
+    ok_msg = translate("reset_nutrition_success", lang)
+    return jsonify(ok=True, success=True, message=ok_msg, next=url_for("dashboard"))
+
+
+@app.post("/api/account/delete/send-otp")
+@login_required(onboarded=False)
+def api_delete_account_send_otp():
+    """Send a deletion verification OTP to the authenticated registered user's own email."""
+    lang = session.get("lang", "en")
+    u = me()
+    if not u or u.get("is_guest") or not u.get("email"):
+        msg = "Only registered accounts can request a deletion verification code."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 403
+    email = _norm_email(u["email"])
+    if not _auth_rate_ok(f"del_otp:{u['id']}", limit=5, window=300):
+        msg = "Too many verification requests. Please wait a few minutes."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 429
+    row = q1("SELECT sent_at FROM auth_otps WHERE email=? AND purpose='delete_account'", (email,))
+    if row and time.time() - float(row["sent_at"]) < 30:
+        msg = "Please wait 30 seconds before requesting another code."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 429
+    code = _issue_otp(email, "delete_account")
+    try:
+        send_otp_email(email, code, "Confirm permanent account deletion")
+    except Exception as exc:  # noqa: BLE001
+        app.logger.error("Delete-account OTP email failed for user_id=%s: %s", u["id"], type(exc).__name__)
+        if not SHOW_OTP:
+            run("DELETE FROM auth_otps WHERE email=? AND purpose='delete_account'", (email,))
+            msg = "Could not send verification email. Please verify using your password or try again."
+            return jsonify(ok=False, success=False, error=msg, message=msg), 502
+    ok_msg = translate("delete_otp_sent", lang)
+    resp = {"ok": True, "success": True, "message": ok_msg}
+    if SHOW_OTP:
+        resp["dev_otp"] = code
+    return jsonify(resp)
+
+
+@app.post("/api/account/delete")
+@login_required(onboarded=False)
+def api_delete_account():
+    """Permanently delete the authenticated registered user and all associated records
+    after verifying password or email OTP, inside a single atomic transaction."""
+    lang = session.get("lang", "en")
+    u = me()
+    if not u or u.get("is_guest"):
+        msg = "Only registered accounts can be deleted."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 403
+    if not _auth_rate_ok(f"del_acct:{u['id']}", limit=8, window=300):
+        msg = "Too many attempts. Please wait a few minutes."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 429
+    d = body()
+    if d.get("confirm") is not True:
+        msg = "Explicit confirmation is required to delete your account."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 400
+
+    uid = u["id"]
+    email = _norm_email(u.get("email") or "")
+    row = q1("SELECT id, email, password_hash FROM users WHERE id=? AND COALESCE(is_guest,0)=0", (uid,))
+    if not row:
+        msg = "Account not found."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 404
+
+    pw = str(d.get("password") or "")
+    otp_code = str(d.get("otp") or "").strip()
+    verified = False
+    if pw:
+        if row["password_hash"] and check_password_hash(row["password_hash"], pw):
+            verified = True
+        else:
+            msg = "Incorrect password. Account was not deleted."
+            return jsonify(ok=False, success=False, error=msg, message=msg), 401
+    elif otp_code and email:
+        ok_otp, otp_err = _consume_verified_or_otp(email, "delete_account", otp=otp_code)
+        if ok_otp:
+            verified = True
+        else:
+            msg = otp_err or "Invalid or expired verification code."
+            return jsonify(ok=False, success=False, error=msg, message=msg), 401
+    else:
+        msg = "Please verify your password or email OTP to permanently delete your account."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 401
+
+    if not verified:
+        msg = "Reauthentication failed."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 401
+
+    c = conn()
+    try:
+        with c:
+            c.execute("DELETE FROM meals WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM fasts WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM favorites WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM day_plans WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM guest_transfers WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM profiles WHERE user_id=?", (uid,))
+            if email:
+                c.execute("DELETE FROM otps WHERE LOWER(TRIM(email))=?", (email,))
+                c.execute("DELETE FROM auth_otps WHERE LOWER(TRIM(email))=?", (email,))
+            c.execute("DELETE FROM users WHERE id=?", (uid,))
+    except Exception:
+        app.logger.exception("Failed to permanently delete account user_id=%s", uid)
+        msg = "Could not delete your account right now. Please try again."
+        return jsonify(ok=False, success=False, error=msg, message=msg), 500
+
+    gsid = session.get("guest_sid")
+    if gsid:
+        _guest_delete(gsid)
+    keep_lang = session.get("lang", "en")
+    session.clear()
+    session["lang"] = keep_lang
+    g.pop("user", None)
+    ok_msg = translate("delete_account_success", lang)
+    return jsonify(ok=True, success=True, message=ok_msg, next=url_for("auth_page"))
+
+
 @app.post("/api/lang")
 def set_lang():
     lang = body().get("lang")
