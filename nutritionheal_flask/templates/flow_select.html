@@ -72,24 +72,22 @@
       </div>
     </div>
     <div class="prefrow">
-      <div class="pref-label"><span style="color:var(--g1)">👨‍🍳</span> Food Preference</div>
+      <div class="pref-label" id="lblFoodPref"><span style="color:var(--g1)">👨‍🍳</span> Food Preference</div>
       <div class="chips pref-chips-desktop" data-k="food_pref">
         {% set fp_ico = {'Homemade Food':'🏠','Restaurant-style Food':'🍽','Quick & Easy Meals':'⚡','Traditional Indian Meals':'🍲'} %}
         {% for v in nd.FOOD_PREF %}<span class="chip {{ 'sel' if prefs.food_pref == v }}" data-v="{{ v }}"><span>{{ fp_ico.get(v, '🍲')|safe }}</span> {{ v }}</span>{% endfor %}
       </div>
       <div class="mob-pref-selects field" style="margin:0">
-        <label style="font-size:.82rem;margin:0 0 .25rem">👨‍🍳 Food Preference</label>
-        <select class="mob-sel" data-k="food_pref">{% for v in nd.FOOD_PREF %}<option {{ 'selected' if prefs.food_pref == v }}>{{ v }}</option>{% endfor %}</select>
+        <select class="mob-sel" data-k="food_pref" aria-labelledby="lblFoodPref" aria-label="Food Preference">{% for v in nd.FOOD_PREF %}<option {{ 'selected' if prefs.food_pref == v }}>{{ v }}</option>{% endfor %}</select>
       </div>
     </div>
     <div class="prefrow" style="margin-bottom:0">
-      <div class="pref-label"><span style="color:var(--g1)">⏱</span> Cooking Time</div>
+      <div class="pref-label" id="lblCookTime"><span style="color:var(--g1)">⏱</span> Cooking Time</div>
       <div class="chips pref-chips-desktop" data-k="cooking_time">
         {% for v in nd.COOK_TIME %}<span class="chip {{ 'sel' if prefs.cooking_time == v }}" data-v="{{ v }}"><span>{{ '∞' if 'No Time' in v else '🕒' }}</span> {{ v }}</span>{% endfor %}
       </div>
       <div class="mob-pref-selects field" style="margin:0">
-        <label style="font-size:.82rem;margin:0 0 .25rem">⏱ Cooking Time</label>
-        <select class="mob-sel" data-k="cooking_time">{% for v in nd.COOK_TIME %}<option {{ 'selected' if prefs.cooking_time == v }}>{{ v }}</option>{% endfor %}</select>
+        <select class="mob-sel" data-k="cooking_time" aria-labelledby="lblCookTime" aria-label="Cooking Time">{% for v in nd.COOK_TIME %}<option {{ 'selected' if prefs.cooking_time == v }}>{{ v }}</option>{% endfor %}</select>
       </div>
     </div>
   </div>

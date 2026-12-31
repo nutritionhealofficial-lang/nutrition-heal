@@ -61,6 +61,7 @@
         </div>
         <div id="summaryGrid"></div>
         <div id="partialNote" class="det-partial-note hidden"></div>
+        <div id="aiDisclaimerNote" class="det-ai-disclaimer hidden">AI-estimated values are approximate and may vary by recipe, ingredients, and portion size.</div>
       </div>
     </div>
 
@@ -157,9 +158,9 @@ const ACTIVE_SCAN_ID = {{ scan_id|tojson }};
 const REPLACE_CONFIRM_MSG = {{ t('replace_scan_confirm')|tojson }};
 const meal = {{ (session.get('flow', {}).get('meal_time') or (user.meal_routine[0] if user and user.meal_routine else 'b'))|tojson }};
 const mealDay = {{ (session.get('flow', {}).get('day') or local_today)|tojson }};
-const APPROX_LBL = {{ t('approx_ai')|tojson }};
-const VERIFIED_LBL = 'Database matched';
-const FROM_DB_LBL = 'From database';
+const BADGE_AI = 'AI Estimate';
+const BADGE_DB = 'Dataset Match';
+const BADGE_LABEL = 'Label Verified';
 const VERIFY_HINT = 'Please verify this food';
 const LBL_SHOW_LESS = {{ t('show_less')|tojson }};
 const LBL_MORE = {{ t('more_items')|tojson }};
@@ -273,6 +274,11 @@ function renderTotalComp(totals, knownCnt, itemCnt){
   } else {
     pn.classList.add('hidden');
   }
+  const dn = $('#aiDisclaimerNote');
+  if(dn){
+    const hasAi = ITEMS.some(it => it && it.source === 'ai' && it.estimate_basis !== 'label_read');
+    dn.classList.toggle('hidden', !hasAi);
+  }
 }
 
 function renderCard(f, idx){
@@ -283,10 +289,10 @@ function renderCard(f, idx){
   const confPct = rawConf !== null && !Number.isNaN(rawConf) ? Math.round(rawConf * 100) : null;
   const isLowConf = confPct !== null && confPct < 50;
   const needsVerify = !!f.needs_verify || !!f.ambiguous || !!f.needs_gram_confirm || isLowConf;
-  const srcText = isAi ? (f.source_label || APPROX_LBL) : (isManual ? FROM_DB_LBL : (f.source_label || VERIFIED_LBL));
-  const badge = isAi
-    ? `<span class="pill" style="background:#fef3c7;color:#92400e;font-size:.72rem;padding:.14rem .5rem">${esc(srcText)}</span>`
-    : `<span class="pill" style="background:#e8f7e6;color:#0b7a1c;font-size:.72rem;padding:.14rem .5rem">${esc(srcText)}</span>`;
+  const isLabelVerified = isAi && f.estimate_basis === 'label_read';
+  const srcText = isLabelVerified ? BADGE_LABEL : (isAi ? BADGE_AI : BADGE_DB);
+  const badgeCls = isLabelVerified ? 'is-label' : (isAi ? 'is-ai' : 'is-db');
+  const badge = `<span class="nh-src-badge ${badgeCls}">${esc(srcText)}</span>`;
   const packBadge = (isAi && !isMissing(f.packet_net_weight_g))
     ? `<span class="pill" style="background:#e0f2fe;color:#075985;font-size:.72rem;padding:.14rem .5rem">Pack: ${Math.round(Number(f.packet_net_weight_g))} ${uType}</span>`
     : '';
