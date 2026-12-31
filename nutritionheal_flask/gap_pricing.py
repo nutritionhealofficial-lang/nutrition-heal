@@ -93,12 +93,20 @@ _CACHE = {
     "duplicates_dropped": 0,
     "duplicate_keys": [],
     "by_key": {},
+    "by_key_all": {},
+    "by_row_number": {},
     "by_nss": {},
     "by_ngs": {},
     "by_ns": {},
     "rows": [],
+    "all_rows": [],
     "join_stats": {"matched": 0, "unmatched": 0, "unmatched_examples": []},
 }
+
+
+def invalidate_cache():
+    """Force hot-reload of dish_prices.csv on next lookup."""
+    _CACHE["mtime"] = None
 
 
 def _norm(s):
@@ -142,33 +150,36 @@ def _weighted_median(pairs):
 
 
 def ensure_loaded(path=None):
-    """Load or hot-reload dish_prices.csv when file mtime changes. Dedupe dish_key keeping first."""
+    """Load or hot-reload dish_prices.csv when file mtime changes.
+
+    Retains ALL rows in `all_rows` / `by_row_number` / `by_key_all` (zero records lost)
+    while keeping `by_key` / `rows` deterministically deduplicated on first occurrence.
+    """
     csv_path = path or PRICES_CSV_PATH
     try:
         mtime = os.path.getmtime(csv_path)
     except OSError:
-        _CACHE.update(mtime=None, path=csv_path, available=False, rows=[],
+        _CACHE.update(mtime=None, path=csv_path, available=False, rows=[], all_rows=[],
                       total_rows=0, unique_rows=0, duplicates_dropped=0, duplicate_keys=[],
-                      by_key={}, by_nss={}, by_ngs={}, by_ns={})
+                      by_key={}, by_key_all={}, by_row_number={}, by_nss={}, by_ngs={}, by_ns={})
         return _CACHE
 
     if _CACHE["mtime"] == mtime and _CACHE["path"] == csv_path:
         return _CACHE
 
-    by_key, by_nss, by_ngs, by_ns = {}, {}, {}, {}
+    by_key, by_key_all, by_row_number, by_nss, by_ngs, by_ns = {}, {}, {}, {}, {}, {}
     rows = []
+    all_rows = []
     total_rows = 0
     dup_keys = []
     try:
-        with open(csv_path, encoding="utf-8", newline="") as f:
+        with open(csv_path, encoding="utf-8-sig", newline="") as f:
             for raw in csv.DictReader(f):
                 total_rows += 1
                 dk = (raw.get("dish_key") or "").strip()
-                if dk and dk in by_key:
-                    dup_keys.append(dk)
-                    continue
                 nr = (raw.get("needs_review") or "0").strip()
                 row = {
+                    "pricing_row_number": total_rows,
                     "dish_key": dk,
                     "group_id": (raw.get("group_id") or "").strip(),
                     "dish_name": (raw.get("dish_name") or "").strip(),
@@ -185,6 +196,13 @@ def ensure_loaded(path=None):
                 }
                 for col in STATE_PRICE_COLS:
                     row[col] = _to_float(raw.get(col))
+                all_rows.append(row)
+                by_row_number[total_rows] = row
+                if dk:
+                    by_key_all.setdefault(dk, []).append(row)
+                if dk and dk in by_key:
+                    dup_keys.append(dk)
+                    continue
                 rows.append(row)
                 if dk:
                     by_key[dk] = row
@@ -197,9 +215,9 @@ def ensure_loaded(path=None):
                     by_ngs.setdefault((dn, g, st), row)
                 by_ns.setdefault((dn, st), row)
     except Exception:
-        _CACHE.update(mtime=None, path=csv_path, available=False, rows=[],
+        _CACHE.update(mtime=None, path=csv_path, available=False, rows=[], all_rows=[],
                       total_rows=0, unique_rows=0, duplicates_dropped=0, duplicate_keys=[],
-                      by_key={}, by_nss={}, by_ngs={}, by_ns={})
+                      by_key={}, by_key_all={}, by_row_number={}, by_nss={}, by_ngs={}, by_ns={})
         return _CACHE
 
     _CACHE.update(
@@ -211,7 +229,10 @@ def ensure_loaded(path=None):
         duplicates_dropped=len(dup_keys),
         duplicate_keys=dup_keys,
         rows=rows,
+        all_rows=all_rows,
         by_key=by_key,
+        by_key_all=by_key_all,
+        by_row_number=by_row_number,
         by_nss=by_nss,
         by_ngs=by_ngs,
         by_ns=by_ns,

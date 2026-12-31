@@ -7,7 +7,9 @@ import os
 import re
 import time
 
+import gap_pricing as _gp
 import meal_config as mc
+import nutrition_v2_lookup as _nv2
 from indic_search import prepare_food_index, search_foods
 
 GENDERS = ["Male", "Female", "Other"]
@@ -559,6 +561,7 @@ def _load_csv_datasets():
 
 
 FOODS = _load_csv_datasets()
+V2_OVERLAY_STATS = _nv2.apply_safe_v2_overlay(FOODS, _gp.lookup_price_row, _gp.get_food_price)
 prepare_food_index(FOODS)
 FOODS_BY_ID = {f["id"]: f for f in FOODS}
 for _alias, _target in LEGACY_ALIAS_IDS.items():

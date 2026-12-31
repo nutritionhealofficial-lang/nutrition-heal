@@ -28,8 +28,8 @@ class TestGapCombos(unittest.TestCase):
     def test_pricing_schema_dedup_and_aliases(self):
         self.assertTrue(gap_pricing.is_available())
         sc = gap_pricing.schema_stats()
-        self.assertEqual(sc["total_rows"], 5500)
-        self.assertEqual(sc["unique_rows"], 5497)
+        self.assertEqual(sc["total_rows"], 6274)
+        self.assertEqual(sc["unique_rows"], 6271)
         self.assertEqual(sc["duplicates_dropped"], 3)
         self.assertEqual(gap_pricing.norm_state("Maharashtrian"), gap_pricing.norm_state("Maharashtra"))
         self.assertEqual(gap_pricing.norm_state("Gujarati"), gap_pricing.norm_state("Gujarat"))
