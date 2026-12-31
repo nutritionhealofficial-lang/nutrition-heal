@@ -494,27 +494,24 @@ html.dark .prof-logout:hover{background:rgba(248,113,113,.14)}
   .dish-thumb { width: 42px; height: 42px; }
   .pref-chips-desktop.chips-always { display: flex !important; }
   .mob-sticky-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 35;
-    background: rgba(255, 255, 255, .96);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    padding: .65rem .75rem calc(.7rem + env(safe-area-inset-bottom));
-    margin: .85rem -.75rem 0;
-    border-top: 1px solid #d7ead7;
-    box-shadow: 0 -6px 20px rgba(15, 61, 27, .08);
+    position: static;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: .25rem 0 calc(.5rem + env(safe-area-inset-bottom));
+    margin: .85rem 0 0;
+    border: none !important;
+    box-shadow: none !important;
   }
   .mob-sticky-bar .btn { width: 100%; }
   .mob-hide { display: none !important; }
   .log-cont-wrap {
-    position: sticky;
-    top: 0;
-    z-index: 35;
-    background: #ffffff;
-    padding: .5rem 0;
-    margin: .45rem 0 .6rem;
-    border-bottom: 1px solid #e6f2e5;
+    position: static;
+    background: transparent !important;
+    padding: .15rem 0;
+    margin: .55rem 0 .75rem;
+    border: none !important;
+    box-shadow: none !important;
   }
   .log-cont-wrap #cont { width: 100%; max-width: 100% !important; }
 }
@@ -1836,16 +1833,40 @@ html.dark select.lang{
 .side{padding:1.5rem 1rem;gap:.18rem}
 .side a,.side-btn{padding:.82rem 1rem;font-size:.95rem;border-radius:14px}
 
-/* Dark Mode: Remove white backgrounds behind sticky bars, Continue/Next/Add/Scan Again buttons, and Landing Hero */
-html.dark .mob-sticky-bar{
-  background:rgba(13,29,20,.96) !important;
-  border-top:1px solid #264833 !important;
-  box-shadow:0 -8px 24px rgba(0,0,0,.42) !important;
-}
+/* Dark Mode & Light Mode: Keep button action containers transparent with no rectangular box */
+html.dark .mob-sticky-bar,
 html.dark .log-cont-wrap{
-  background:#0c1b12 !important;
-  border-color:#264833 !important;
+  background:transparent !important;
+  border:none !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
 }
+/* Compact single-line nutrition source badges & disclaimer */
+.nh-src-badge{
+  display:inline-flex;
+  align-items:center;
+  white-space:nowrap;
+  font-size:.72rem;
+  font-weight:700;
+  line-height:1.2;
+  padding:.18rem .56rem;
+  border-radius:999px;
+  letter-spacing:.01em;
+}
+.nh-src-badge.is-ai{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.nh-src-badge.is-db{background:#e8f7e6;color:#0b7a1c;border:1px solid #bbf7d0}
+.nh-src-badge.is-label{background:#e0f2fe;color:#075985;border:1px solid #bae6fd}
+html.dark .nh-src-badge.is-ai{background:rgba(217,119,6,.22);color:#fcd34d;border-color:rgba(251,191,36,.35)}
+html.dark .nh-src-badge.is-db{background:rgba(22,163,74,.22);color:#86efac;border-color:rgba(74,222,128,.35)}
+html.dark .nh-src-badge.is-label{background:rgba(14,165,233,.22);color:#7dd3fc;border-color:rgba(56,189,248,.35)}
+.det-ai-disclaimer{
+  margin-top:.55rem;
+  font-size:.76rem;
+  line-height:1.4;
+  color:var(--mut,#5a6f5f);
+}
+html.dark .det-ai-disclaimer{color:#9fb9a6}
 html.dark .hero h1 b{color:#f1f9f3}
 html.dark .hero h1 span{color:#4ade80}
 html.dark .hero-sub,

@@ -109,8 +109,7 @@ class TestMultiFoodTypesAndAssets(unittest.TestCase):
         mob_blocks = [css[i:] for i in range(len(css)) if css.startswith("@media (max-width: 768px)", i)]
         match = next((b for b in mob_blocks if ".log-cont-wrap {" in b), "")
         self.assertIn(".log-cont-wrap {", match)
-        self.assertIn("position: sticky;", match)
-        self.assertIn("background: #ffffff;", match)
+        self.assertIn("background: transparent !important;", match)
 
 
 if __name__ == "__main__":
