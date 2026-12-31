@@ -222,6 +222,7 @@ def test_openrouter_payload_enforces_zero_price_ceiling_and_no_fallback_models(i
     assert body["model"].endswith(":free")
     assert body["provider"] == {"max_price": {"prompt": 0, "completion": 0}}
     assert "models" not in body
+    assert "response_format" not in body
 
 
 def test_postgres_reserve_slot_acquires_advisory_xact_lock():
@@ -244,7 +245,7 @@ def test_postgres_reserve_slot_acquires_advisory_xact_lock():
         def execute(self, sql, params=()):
             executed_sql.append((sql, params))
             if "COUNT(*)" in sql:
-                return FakeCursor({"cnt": 0, "tok": 0, "neu": 0})
+                return FakeCursor({"rpm": 0, "rpd": 0, "tpm": 0, "neurons_day": 0})
             return FakeCursor(None)
 
         def commit(self):
@@ -261,7 +262,7 @@ def test_postgres_reserve_slot_acquires_advisory_xact_lock():
         ok, reason, req_id = tracker.reserve_slot("gemini", "gemini-3.6-flash", now=time.time())
 
     assert ok is True and req_id is not None and reason.startswith("reserved(")
-    assert any("pg_advisory_xact_lock(hashtext(?))" in sql and params == ("vision_quota:gemini",) for sql, params in executed_sql)
+    assert any("pg_advisory_xact_lock(hashtext(CAST(? AS TEXT)))" in sql and params == ("vision_quota:gemini",) for sql, params in executed_sql)
 
 
 def test_cloudflare_neuron_accounting_uses_official_rates_and_floor():
@@ -299,3 +300,89 @@ def test_http_402_triggers_provider_cooldown_and_all_exhausted_returns_friendly_
     assert exc_info.value.http_status == 429
     snap = ai_providers.quota_tracker.status_snapshot()
     assert snap["openrouter"]["provider_cooldown_s"] > 0
+
+
+def test_groq_retries_without_response_format_on_http_400(isolated_env, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "")
+    seen_payloads = []
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        seen_payloads.append(dict(json or {}))
+        if "response_format" in (json or {}):
+            return _resp(400, text="response_format is not supported with vision")
+        return _openai_ok(_sample_thali(), model="qwen/qwen3.8-27b")
+
+    with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+        res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "groq"
+    assert len(seen_payloads) == 2
+    assert "response_format" in seen_payloads[0]
+    assert "response_format" not in seen_payloads[1]
+
+
+def test_cloudflare_license_403_falls_back_to_second_model_and_parses_dict_content(isolated_env, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    seen_models = []
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        model = (json or {}).get("model", "")
+        seen_models.append(model)
+        if model == "@cf/meta/llama-4-scout-17b-16e-instruct":
+            return _resp(403, text='{"errors":[{"code":5016,"message":"Please agree to Meta Llama license"}]}')
+        # Return parsed dict in message.content (Cloudflare quirk)
+        return _resp(
+            200,
+            json_obj={
+                "model": model,
+                "usage": {"prompt_tokens": 1200, "completion_tokens": 400, "total_tokens": 1600},
+                "choices": [{"message": {"content": _sample_thali()}}],
+            },
+        )
+
+    with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+        res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "cloudflare"
+    assert res["model_used"] == "@cf/meta/llama-3.2-11b-vision-instruct"
+    assert seen_models == [
+        "@cf/meta/llama-4-scout-17b-16e-instruct",
+        "@cf/meta/llama-3.2-11b-vision-instruct",
+    ]
+
+
+def test_postgres_error_fails_closed_without_bypassing_quota():
+    tracker = ai_providers.QuotaTracker(db_target="postgresql://user:pass@ep-demo.us-west-2.aws.neon.tech/neondb")
+    tracker._use_db = True
+    with mock.patch.object(nh_db, "connect", side_effect=RuntimeError("pg connection dropped")):
+        ok, reason, req_id = tracker.reserve_slot("gemini", "gemini-3.6-flash", now=time.time())
+        elig, elig_reason = tracker.is_eligible("gemini", "gemini-3.6-flash", now=time.time())
+    assert ok is False and req_id is None and reason == "quota_db_error:gemini"
+    assert elig is False and elig_reason == "quota_db_error:gemini"
+
+
+def test_api_retry_accounts_for_both_calls_in_quota(isolated_env, monkeypatch):
+    _qdb, tracker = isolated_env
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "")
+    calls = {"n": 0}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _resp(400, text="response_format unsupported")
+        return _openai_ok(_sample_thali(), model="qwen/qwen3.8-27b")
+
+    with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+        res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "groq"
+    assert calls["n"] == 2
+    snap = tracker.status_snapshot()
+    # 2 requests out of 20 RPM on qwen/qwen3.8-27b = 10.0%
+    assert snap["groq"]["models"]["qwen/qwen3.8-27b"]["quota_used_pct"] == 10.0

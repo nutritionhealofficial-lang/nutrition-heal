@@ -505,8 +505,11 @@ class QuotaTracker:
                     if ratio >= threshold:
                         return False, f"quota_threshold({round(ratio * 100, 1)}%:{source})"
                     return True, f"ok({round(ratio * 100, 1)}%)"
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Vision quota DB is_eligible error (%s/%s): %s", pid, model, _scrub(str(exc)))
+                    if nh_db.is_postgres_url(self._db_target):
+                        # Fail closed on PostgreSQL errors so quota safeguards are never bypassed
+                        return False, f"quota_db_error:{pid}"
                 finally:
                     if con is not None:
                         con.close()
@@ -542,7 +545,7 @@ class QuotaTracker:
                     with con:
                         if nh_db.is_postgres_url(self._db_target):
                             # Cross-process atomic lock across multiple Gunicorn workers on PostgreSQL
-                            con.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (f"vision_quota:{pid}",))
+                            con.execute("SELECT pg_advisory_xact_lock(hashtext(CAST(? AS TEXT)))", (f"vision_quota:{pid}",))
                         p_row = con.execute(
                             "SELECT until_ts FROM vision_quota_cooldowns WHERE scope='provider' AND key=?", (pid,)
                         ).fetchone()
@@ -576,8 +579,11 @@ class QuotaTracker:
                     self._provider_reqs.setdefault(pid, deque()).append((ts, est_tok, est_neu, req_id))
                     self._model_reqs.setdefault(model, deque()).append((ts, est_tok, est_neu, req_id))
                     return True, f"reserved({round(proj_ratio * 100, 1)}%)", req_id
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Vision quota DB reserve_slot error (%s/%s): %s", pid, model, _scrub(str(exc)))
+                    if nh_db.is_postgres_url(self._db_target):
+                        # Fail closed on PostgreSQL errors so quota safeguards are never bypassed
+                        return False, f"quota_db_error:{pid}", None
                 finally:
                     if con is not None:
                         con.close()
@@ -636,8 +642,8 @@ class QuotaTracker:
                                 "ON CONFLICT(key) DO UPDATE SET ratio=excluded.ratio, expires_ts=excluded.expires_ts",
                                 (hk, parsed_ratio, ts + 60.0),
                             )
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Vision quota DB write error (%s/%s): %s", pid, model, _scrub(str(exc)))
                 finally:
                     if con is not None:
                         con.close()
@@ -661,8 +667,8 @@ class QuotaTracker:
                     con = self._connect()
                     with con:
                         con.execute("DELETE FROM vision_quota_events WHERE request_id=?", (req_id,))
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Vision quota DB release_reservation error (%s/%s): %s", pid, model, _scrub(str(exc)))
                 finally:
                     if con is not None:
                         con.close()
@@ -713,8 +719,8 @@ class QuotaTracker:
                                 "ON CONFLICT(key) DO UPDATE SET ratio=excluded.ratio, expires_ts=excluded.expires_ts",
                                 (hk, parsed_ratio, ts + 60.0),
                             )
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Vision quota DB write error (%s/%s): %s", pid, model, _scrub(str(exc)))
                 finally:
                     if con is not None:
                         con.close()
@@ -769,8 +775,8 @@ class QuotaTracker:
                                 "ON CONFLICT(scope, key) DO UPDATE SET until_ts=CASE WHEN excluded.until_ts > vision_quota_cooldowns.until_ts THEN excluded.until_ts ELSE vision_quota_cooldowns.until_ts END, reason=excluded.reason",
                                 (pid, until, reason[:120]),
                             )
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Vision quota DB mark_cooldown error (%s/%s): %s", pid, model, _scrub(str(exc)))
                 finally:
                     if con is not None:
                         con.close()
@@ -1361,6 +1367,7 @@ def _invoke_single_call(
     image_data_url: str | None = None,
     mime_type: str = "image/jpeg",
     timeout_seconds: float | None = None,
+    use_json_response_format: bool = True,
 ) -> requests.Response:
     pid = cfg["id"]
     acct_id = ""
@@ -1405,7 +1412,9 @@ def _invoke_single_call(
         "max_tokens": GEMINI_MAX_OUTPUT_TOKENS,
         "messages": [{"role": "user", "content": content}],
     }
-    if pid in ("groq", "openrouter", "nvidia"):
+    # Omit response_format on OpenRouter & Cloudflare: many free vision upstreams return HTTP 400/404
+    # when response_format=json_object is sent with image inputs; prompt + _extract_json_object enforce JSON.
+    if use_json_response_format and pid in ("groq", "nvidia"):
         payload["response_format"] = {"type": "json_object"}
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -1427,8 +1436,16 @@ def _extract_response_text(pid: str, data: dict) -> str:
     choices = data.get("choices") or []
     msg = (choices[0].get("message") or {}) if choices else {}
     content = msg.get("content", "")
+    if isinstance(content, dict):
+        return json.dumps(content)
     if isinstance(content, list):
         return "".join(str(c.get("text") or "") for c in content if isinstance(c, dict)).strip()
+    if not content and isinstance(data.get("result"), dict):
+        res_val = data["result"].get("response")
+        if isinstance(res_val, dict):
+            return json.dumps(res_val)
+        if res_val:
+            return str(res_val).strip()
     return str(content or "").strip()
 
 
@@ -1441,21 +1458,24 @@ def _run_provider_chain(
     quota_threshold: float = QUOTA_SWITCH_THRESHOLD,
     deadline: float | None = None,
 ) -> tuple[dict, str, str]:
-    invalid_json_retries = 0
     max_invalid_json_retries = 1
     skip_set = exclude_models or set()
     configured_providers = 0
     failure_reasons: list[str] = []
+    attempts_trace: list[str] = []
 
     for cfg in PROVIDER_CONFIG:
         pid = cfg["id"]
         if not _is_provider_enabled(cfg):
+            attempts_trace.append(f"{pid}:disabled")
             logger.info("Skipping vision provider=%s (disabled by policy/config)", pid)
             continue
         api_key = _get_provider_key(cfg)
         models = _get_provider_models(cfg)
         if not api_key or not models:
-            logger.warning("Skipping vision provider=%s (missing/invalid %s or models)", pid, cfg["env_key"])
+            missing_desc = cfg["env_key"] if not api_key else "models"
+            attempts_trace.append(f"{pid}:unconfigured({missing_desc})")
+            logger.warning("Skipping vision provider=%s (missing/invalid %s)", pid, missing_desc)
             continue
         configured_providers += 1
 
@@ -1466,11 +1486,13 @@ def _run_provider_chain(
             if deadline is not None:
                 rem = deadline - time.monotonic()
                 if rem < MIN_CALL_REMAINING_SECONDS:
-                    logger.warning("Vision overall timeout budget exhausted before provider=%s model=%s", pid, model_id)
+                    attempts_trace.append(f"{pid}/{model_id}:overall_timeout")
+                    logger.warning("Vision overall timeout budget exhausted before provider=%s model=%s | %s", pid, model_id, " | ".join(attempts_trace))
                     raise VisionScanError("scan_timeout", "AI vision scanning timed out", http_status=504)
 
             eligible, reason, req_id = quota_tracker.reserve_slot(pid, model_id, threshold=quota_threshold)
             if not eligible:
+                attempts_trace.append(f"{pid}/{model_id}:skip({reason})")
                 logger.info("Proactive fallback skipping provider=%s model=%s reason=%s", pid, model_id, reason)
                 failure_reasons.append("quota")
                 if reason.startswith("provider_cooldown:") or f":provider:{pid}:" in reason:
@@ -1479,13 +1501,20 @@ def _run_provider_chain(
                 continue
 
             t_start = time.monotonic()
+            model_invalid_retries = 0
+            retried_without_json_fmt = False
+            use_json_fmt = True
+            reservation_finalized = False
+
             while True:
                 call_timeout = float(REQUEST_TIMEOUT_SECONDS)
                 if deadline is not None:
                     rem = deadline - time.monotonic()
                     if rem < MIN_CALL_REMAINING_SECONDS:
-                        quota_tracker.release_reservation(req_id, pid, model_id)
-                        logger.warning("Vision overall timeout budget exhausted during provider=%s model=%s", pid, model_id)
+                        if not reservation_finalized:
+                            quota_tracker.release_reservation(req_id, pid, model_id)
+                        attempts_trace.append(f"{pid}/{model_id}:overall_timeout")
+                        logger.warning("Vision overall timeout budget exhausted during provider=%s model=%s | %s", pid, model_id, " | ".join(attempts_trace))
                         raise VisionScanError("scan_timeout", "AI vision scanning timed out", http_status=504)
                     call_timeout = max(MIN_CALL_REMAINING_SECONDS, min(call_timeout, rem))
 
@@ -1498,16 +1527,21 @@ def _run_provider_chain(
                         image_data_url=image_data_url,
                         mime_type=mime_type,
                         timeout_seconds=call_timeout,
+                        use_json_response_format=use_json_fmt,
                     )
                 except requests.Timeout:
-                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    if not reservation_finalized:
+                        quota_tracker.release_reservation(req_id, pid, model_id)
                     quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False, reason="timeout")
+                    attempts_trace.append(f"{pid}/{model_id}:timeout({call_timeout:.0f}s)")
                     logger.warning("Vision timeout (%.1fs) -> fallback: provider=%s model=%s", call_timeout, pid, model_id)
                     failure_reasons.append("timeout")
                     break
                 except Exception as exc:
-                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    if not reservation_finalized:
+                        quota_tracker.release_reservation(req_id, pid, model_id)
                     quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False, reason="network_error")
+                    attempts_trace.append(f"{pid}/{model_id}:network_err")
                     logger.warning("Vision network error -> fallback: provider=%s model=%s err=%s", pid, model_id, _scrub(str(exc), api_key))
                     failure_reasons.append("unavailable")
                     break
@@ -1517,30 +1551,61 @@ def _run_provider_chain(
                 resp_headers = getattr(resp, "headers", None) or {}
 
                 if status == 429:
-                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    if not reservation_finalized:
+                        quota_tracker.release_reservation(req_id, pid, model_id)
                     cd = _parse_retry_after(resp_headers, RATE_LIMIT_COOLDOWN_SECONDS)
                     low_body = body_text.lower()
                     prov_wide = any(tok in low_body for tok in ("project", "account", "daily limit", "quota exceeded", "neurons"))
                     quota_tracker.mark_cooldown(pid, model_id, cd, provider_wide=prov_wide, reason="http_429")
+                    attempts_trace.append(f"{pid}/{model_id}:http_429(pw={prov_wide},cd={int(cd)}s)")
                     logger.warning("Vision 429 rate-limit -> cooldown=%ss provider_wide=%s provider=%s model=%s", cd, prov_wide, pid, model_id)
                     failure_reasons.append("quota")
                     break
 
                 if isinstance(status, int) and status >= 500:
-                    quota_tracker.release_reservation(req_id, pid, model_id)
+                    if not reservation_finalized:
+                        quota_tracker.release_reservation(req_id, pid, model_id)
                     quota_tracker.mark_cooldown(pid, model_id, SERVER_ERROR_COOLDOWN_SECONDS, provider_wide=False, reason=f"http_{status}")
+                    attempts_trace.append(f"{pid}/{model_id}:http_{status}")
                     logger.warning("Vision HTTP %s -> fallback: provider=%s model=%s", status, pid, model_id)
                     failure_reasons.append("unavailable")
                     break
 
                 if isinstance(status, int) and status >= 400:
-                    quota_tracker.release_reservation(req_id, pid, model_id)
-                    if status in (401, 402, 403):
+                    # If an OpenAI-compatible provider rejects response_format=json_object on vision input, retry once without it
+                    if status in (400, 404, 422) and use_json_fmt and not retried_without_json_fmt and pid in ("groq", "nvidia"):
+                        retried_without_json_fmt = True
+                        use_json_fmt = False
+                        # Keep the first HTTP call accounted for and reserve a fresh quota slot for the retry
+                        retry_ok, retry_reason, retry_req_id = quota_tracker.reserve_slot(pid, model_id, threshold=quota_threshold)
+                        if not retry_ok:
+                            attempts_trace.append(f"{pid}/{model_id}:retry_skip({retry_reason})")
+                            logger.warning("Vision retry skipped by quota safeguard: provider=%s model=%s reason=%s", pid, model_id, retry_reason)
+                            failure_reasons.append("quota")
+                            break
+                        req_id = retry_req_id
+                        reservation_finalized = False
+                        logger.warning(
+                            "Vision HTTP %s with response_format -> retrying without response_format: provider=%s model=%s detail=%s",
+                            status, pid, model_id, _scrub(body_text, api_key),
+                        )
+                        continue
+                    if not reservation_finalized:
+                        quota_tracker.release_reservation(req_id, pid, model_id)
+                    low_body = body_text.lower()
+                    is_cf_model_license = (
+                        pid == "cloudflare"
+                        and status == 403
+                        and any(tok in low_body for tok in ("agree", "5016", "license"))
+                    )
+                    if status in (401, 402, 403) and not is_cf_model_license:
                         quota_tracker.mark_cooldown(pid, model_id, MODEL_UNAVAILABLE_COOLDOWN_SECONDS, provider_wide=True, reason=f"http_{status}")
-                        logger.warning("Vision auth/billing error HTTP %s -> provider cooldown: provider=%s", status, pid)
+                        attempts_trace.append(f"{pid}/{model_id}:http_{status}(provider_cd)")
+                        logger.warning("Vision auth/billing error HTTP %s -> provider cooldown: provider=%s detail=%s", status, pid, _scrub(body_text, api_key))
                         failure_reasons.append("auth")
                     else:
                         quota_tracker.mark_cooldown(pid, model_id, MODEL_UNAVAILABLE_COOLDOWN_SECONDS, provider_wide=False, reason=f"http_{status}")
+                        attempts_trace.append(f"{pid}/{model_id}:http_{status}(model_cd)")
                         logger.warning("Vision HTTP %s -> model fallback: provider=%s model=%s detail=%s", status, pid, model_id, _scrub(body_text, api_key))
                         failure_reasons.append("unavailable")
                     break
@@ -1549,41 +1614,58 @@ def _run_provider_chain(
                     data = resp.json()
                     tok_used = _extract_tokens_used(pid, data)
                     neu_used = _estimate_neurons_used(pid, model_id, tok_used, data=data)
-                    quota_tracker.finalize_reservation(
-                        req_id, pid, model_id, tokens=tok_used, neurons=neu_used, headers=resp_headers,
-                    )
+                    if not reservation_finalized:
+                        quota_tracker.finalize_reservation(
+                            req_id, pid, model_id, tokens=tok_used, neurons=neu_used, headers=resp_headers,
+                        )
+                        reservation_finalized = True
                     actual_model = str(data.get("model") or model_id)
                     text = _extract_response_text(pid, data)
                     parsed = _extract_json_object(text)
                     normalized = parser_fn(parsed)
                     elapsed_ms = int((time.monotonic() - t_start) * 1000)
-                    logger.info(
-                        "Vision response ok: provider=%s model=%s tokens=%s neurons=%s latency_ms=%d",
-                        pid, actual_model, tok_used, neu_used, elapsed_ms,
-                    )
+                    attempts_trace.append(f"{pid}/{actual_model}:ok({elapsed_ms}ms)")
+                    if len(attempts_trace) > 1:
+                        logger.warning("Vision scan succeeded after fallback: %s", " | ".join(attempts_trace))
+                    else:
+                        logger.info(
+                            "Vision response ok: provider=%s model=%s tokens=%s neurons=%s latency_ms=%d",
+                            pid, actual_model, tok_used, neu_used, elapsed_ms,
+                        )
                     return normalized, pid, actual_model
                 except Exception as exc:
                     logger.warning("Vision invalid/malformed JSON: provider=%s model=%s err=%s", pid, model_id, _scrub(str(exc), api_key))
-                    if invalid_json_retries < max_invalid_json_retries:
-                        invalid_json_retries += 1
+                    if model_invalid_retries < max_invalid_json_retries:
+                        model_invalid_retries += 1
+                        retry_ok, retry_reason, retry_req_id = quota_tracker.reserve_slot(pid, model_id, threshold=quota_threshold)
+                        if not retry_ok:
+                            attempts_trace.append(f"{pid}/{model_id}:json_retry_skip({retry_reason})")
+                            failure_reasons.append("quota")
+                            break
+                        req_id = retry_req_id
+                        reservation_finalized = False
                         continue
+                    attempts_trace.append(f"{pid}/{model_id}:invalid_json")
                     failure_reasons.append("unavailable")
                     break
 
+    trace_str = " | ".join(attempts_trace) if attempts_trace else "none"
+    logger.warning("Vision scan chain exhausted: configured=%d trace=[%s]", configured_providers, trace_str)
+
     if configured_providers == 0:
         logger.error("Food photo scan failed: no eligible free vision API keys configured")
-        raise VisionScanError("api_config_missing", "No vision API keys configured", http_status=503)
+        raise VisionScanError("api_config_missing", f"No vision API keys configured ({trace_str})", http_status=503)
     if failure_reasons and all(r == "auth" for r in failure_reasons):
-        raise VisionScanError("api_config_missing", "Vision API authentication failed across configured providers", http_status=503)
+        raise VisionScanError("api_config_missing", f"Vision API authentication failed ({trace_str})", http_status=503)
     if failure_reasons and all(r == "timeout" for r in failure_reasons):
-        raise VisionScanError("scan_timeout", "All vision providers timed out", http_status=504)
+        raise VisionScanError("scan_timeout", f"All vision providers timed out ({trace_str})", http_status=504)
     if "quota" in failure_reasons and "unavailable" not in failure_reasons and "timeout" not in failure_reasons:
-        raise VisionScanError("quota_exhausted", "All eligible vision models hit quota or rate limits", http_status=429)
+        raise VisionScanError("quota_exhausted", f"All eligible vision models hit quota or rate limits ({trace_str})", http_status=429)
     if "timeout" in failure_reasons and "unavailable" not in failure_reasons:
-        raise VisionScanError("scan_timeout", "Vision scanning timed out", http_status=504)
+        raise VisionScanError("scan_timeout", f"Vision scanning timed out ({trace_str})", http_status=504)
     if "quota" in failure_reasons and "unavailable" not in failure_reasons:
-        raise VisionScanError("quota_exhausted", "Vision quota exhausted across active providers", http_status=429)
-    raise VisionScanError("service_unavailable", "All eligible AI vision models failed or are unavailable", http_status=503)
+        raise VisionScanError("quota_exhausted", f"Vision quota exhausted across active providers ({trace_str})", http_status=429)
+    raise VisionScanError("service_unavailable", f"All eligible AI vision models failed ({trace_str})", http_status=503)
 
 
 def analyze_food_image(image_base64: str, verify_uncertain: bool = True) -> dict:
