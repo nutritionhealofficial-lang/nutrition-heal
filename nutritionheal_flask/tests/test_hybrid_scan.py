@@ -246,7 +246,7 @@ class TestHybridScanEndToEnd(unittest.TestCase):
         gc = req_json["generationConfig"]
         self.assertEqual(gc["responseMimeType"], "application/json")
         self.assertEqual(gc["temperature"], 0.1)
-        self.assertEqual(gc["maxOutputTokens"], 4096)
+        self.assertEqual(gc["maxOutputTokens"], 8192)
 
         items = r.get_json()["items"]
         self.assertEqual(len(items), 4)

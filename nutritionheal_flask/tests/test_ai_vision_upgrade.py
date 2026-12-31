@@ -303,7 +303,7 @@ class TestAIVisionUpgrade(unittest.TestCase):
 
         def slow_fail(url, headers=None, json=None, timeout=None):
             calls.append((url, timeout))
-            clock[0] += 39.0  # Consumes almost entire 40s overall budget
+            clock[0] += ai_providers.OVERALL_SCAN_TIMEOUT_SECONDS - 1.0  # Consumes almost entire overall budget
             raise requests.Timeout("slow upstream")
 
         with patch.dict(os.environ, env, clear=False), \
@@ -323,7 +323,7 @@ class TestAIVisionUpgrade(unittest.TestCase):
 
         def slow_uncertain_ok(url, headers=None, json=None, timeout=None):
             calls.append(url)
-            clock[0] += 35.0  # Only 5s remaining (< MIN_VERIFY_REMAINING_SECONDS=10s)
+            clock[0] += ai_providers.OVERALL_SCAN_TIMEOUT_SECONDS - 5.0  # Only 5s remaining (< MIN_VERIFY_REMAINING_SECONDS=10s)
             return _gemini_ok({
                 "is_food": True,
                 "items": [{

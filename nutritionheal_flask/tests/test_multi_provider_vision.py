@@ -386,3 +386,214 @@ def test_api_retry_accounts_for_both_calls_in_quota(isolated_env, monkeypatch):
     snap = tracker.status_snapshot()
     # 2 requests out of 20 RPM on qwen/qwen3.8-27b = 10.0%
     assert snap["groq"]["models"]["qwen/qwen3.8-27b"]["quota_used_pct"] == 10.0
+
+
+def test_consecutive_gemini_timeouts_do_not_starve_groq_openrouter_cloudflare(isolated_env, monkeypatch):
+    """Simulate exact PR #19 production failure: Gemini 3.8 + 3.6 timeout, 3.5-lite truncated MAX_TOKENS.
+    Verify per-provider budget cap prevents starvation so Groq, OpenRouter, and Cloudflare are reached."""
+    monkeypatch.setenv("GEMINI_MODELS", "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite")
+    fake_clock = [1000.0]
+    called = []
+
+    def fake_monotonic():
+        return fake_clock[0]
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        model = (json or {}).get("model", "")
+        called.append((url, model, timeout))
+        if "gemini-3.8-flash" in url:
+            fake_clock[0] += float(timeout or 10.0)
+            raise ai_providers.requests.Timeout("gemini-3.8 timed out")
+        if "gemini-3.6-flash" in url:
+            fake_clock[0] += float(timeout or 10.0)
+            raise ai_providers.requests.Timeout("gemini-3.6 timed out")
+        if "gemini-3.5-flash-lite" in url:
+            fake_clock[0] += 3.0
+            return _resp(
+                200,
+                json_obj={
+                    "candidates": [
+                        {
+                            "finishReason": "MAX_TOKENS",
+                            "content": {"parts": [{"text": '{"is_food":true,"items":[{"name":"Chapati"'}]},
+                        }
+                    ]
+                },
+            )
+        if "api.groq.com" in url:
+            fake_clock[0] += 2.0
+            return _resp(503, text="groq temporarily busy")
+        if "openrouter.ai" in url:
+            fake_clock[0] += 2.0
+            return _resp(429, text="daily limit reached")
+        if "api.cloudflare.com" in url:
+            fake_clock[0] += 2.0
+            return _openai_ok(_sample_thali(), model=model)
+        return _resp(503, text="unexpected")
+
+    with mock.patch("ai_providers.time.monotonic", side_effect=fake_monotonic):
+        with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+            res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "cloudflare"
+    urls = [u for u, _m, _t in called]
+    assert any("gemini-3.8-flash" in u for u in urls)
+    assert any("gemini-3.6-flash" in u for u in urls)
+    assert any("api.groq.com" in u for u in urls)
+    assert any("openrouter.ai" in u for u in urls)
+    assert any("api.cloudflare.com" in u for u in urls)
+    # Gemini 3.5-lite was NOT retried on MAX_TOKENS (at most 1 call, or skipped by 22s provider budget cap)
+    assert sum(1 for u in urls if "gemini-3.5-flash-lite" in u) <= 1
+
+
+def test_gemini_structured_schema_and_400_fallback_retry_quota(isolated_env, monkeypatch):
+    _qdb, tracker = isolated_env
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "")
+    payloads = []
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        payloads.append(json)
+        if len(payloads) == 1:
+            return _resp(400, text="Invalid argument: thinkingConfig is not supported for this model")
+        return _resp(
+            200,
+            json_obj={
+                "usageMetadata": {"totalTokenCount": 1400},
+                "candidates": [
+                    {
+                        "finishReason": "STOP",
+                        "content": {"parts": [{"text": json_lib.dumps(_sample_thali())}]},
+                    }
+                ],
+            },
+        )
+
+    import json as json_lib
+
+    with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+        res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "gemini"
+    assert len(payloads) == 2
+    gcfg1 = payloads[0]["generationConfig"]
+    assert gcfg1["maxOutputTokens"] == 8192
+    assert "responseSchema" in gcfg1
+    assert gcfg1["thinkingConfig"] == {"thinkingLevel": "LOW"}
+    gcfg2 = payloads[1]["generationConfig"]
+    assert "responseSchema" not in gcfg2
+    assert "thinkingConfig" not in gcfg2
+    # Both calls accounted for in quota (2 / 10 RPM = 20.0%)
+    snap = tracker.status_snapshot()
+    assert snap["gemini"]["models"]["gemini-3.6-flash"]["quota_used_pct"] == 20.0
+
+
+def test_complex_indian_thali_preserves_all_dishes_without_capping(isolated_env):
+    dishes = [
+        "Chapati", "Varan", "Steamed Rice", "Vangi Bhaji", "Methi Sabji",
+        "Koshimbir Salad", "Mint Chutney", "Mango Pickle", "Roasted Papad",
+        "Curd", "Gulab Jamun", "Buttermilk",
+    ]
+    thali_payload = {
+        "is_food": True,
+        "rejection_reason": None,
+        "items": [
+            {
+                "name": d, "alternatives": [], "uncertain": False,
+                "is_packaged": False, "brand": None, "variant": None, "preparation": None,
+                "serving_label": "1 serving", "portion_size": "medium", "scale_basis": "reference_cue",
+                "estimate_basis": "category_based", "packet_net_weight_g": None,
+                "count": 1, "grams": 80, "unit_type": "g", "density_g_per_ml": None,
+                "confidence": 0.9, "typical_serving_g": 80,
+                "per_100g": {
+                    "calories": 150, "protein_g": 5.0, "carbs_g": 20.0, "fat_g": 5.0,
+                    "fiber_g": 3.0, "sugar_g": 2.0, "added_sugar_g": 0.0,
+                    "calcium_mg": 40, "iron_mg": 1.5, "vitamin_c_mg": 5.0,
+                },
+            }
+            for d in dishes
+        ],
+    }
+
+    serialized_thali = json.dumps(thali_payload)
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        return _resp(
+            200,
+            json_obj={
+                "usageMetadata": {"totalTokenCount": 3200},
+                "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": serialized_thali}]}}],
+            },
+        )
+
+    with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+        res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "gemini"
+    assert len(res["items"]) == 12
+    assert [it["name"] for it in res["items"]] == dishes
+
+
+def test_pillow_image_optimization_resizes_transposes_exif_and_preserves_compact():
+    import io
+    from PIL import Image
+
+    # Large 3200x2400 image with EXIF Orientation=6 (90 CW) -> should transpose & resize to 960x1280
+    img = Image.new("RGB", (3200, 2400), (200, 150, 90))
+    exif = img.getexif()
+    exif[274] = 6
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=95, exif=exif.tobytes())
+    raw = buf.getvalue()
+
+    opt_url, opt_mime, meta = ai_providers.optimize_image_for_vision(raw, "image/jpeg")
+    assert opt_mime == "image/jpeg"
+    assert meta["resized"] is True and meta["reencoded"] is True
+    opt_raw = base64.b64decode(opt_url.split(",", 1)[1])
+    with Image.open(io.BytesIO(opt_raw)) as out_im:
+        assert out_im.size == (960, 1280)
+
+    # Compact 800x600 image (< 450 KB) -> passed through untouched
+    small = Image.new("RGB", (800, 600), (100, 140, 80))
+    sbuf = io.BytesIO()
+    small.save(sbuf, format="JPEG", quality=82)
+    sraw = sbuf.getvalue()
+    _u, _m, smeta = ai_providers.optimize_image_for_vision(sraw, "image/jpeg")
+    assert smeta["resized"] is False and smeta["reencoded"] is False
+
+
+def test_worst_case_upstream_budgets_still_reserve_time_for_cloudflare(isolated_env, monkeypatch):
+    """Even when Gemini (20s), Groq (11s), and OpenRouter (11s) exhaust 100% of their budgets
+    (42s total), Cloudflare still receives >= 9.5s within the 52s overall deadline and succeeds."""
+    monkeypatch.setenv("GEMINI_MODELS", "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite")
+    fake_clock = [5000.0]
+    cf_timeout_seen = []
+
+    def fake_monotonic():
+        return fake_clock[0]
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        model = (json or {}).get("model", "")
+        if "generativelanguage.googleapis.com" in url:
+            fake_clock[0] += float(timeout or 10.0)
+            raise ai_providers.requests.Timeout("gemini slow")
+        if "api.groq.com" in url:
+            fake_clock[0] += float(timeout or 10.0)
+            raise ai_providers.requests.Timeout("groq slow")
+        if "openrouter.ai" in url:
+            fake_clock[0] += float(timeout or 10.0)
+            raise ai_providers.requests.Timeout("openrouter slow")
+        if "api.cloudflare.com" in url:
+            cf_timeout_seen.append(float(timeout or 0.0))
+            fake_clock[0] += 3.0
+            return _openai_ok(_sample_thali(), model=model)
+        return _resp(503, text="unexpected")
+
+    with mock.patch("ai_providers.time.monotonic", side_effect=fake_monotonic):
+        with mock.patch("ai_providers.requests.post", side_effect=fake_post):
+            res = ai_providers.analyze_food_image(SAMPLE_IMG, verify_uncertain=False)
+
+    assert res["provider_used"] == "cloudflare"
+    assert len(cf_timeout_seen) == 1
+    assert cf_timeout_seen[0] >= 9.5
