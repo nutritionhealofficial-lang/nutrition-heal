@@ -216,11 +216,11 @@ window.NutriStreakRenderer = (function () {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Pass 1: Subtle neon glow under-pass (matching finalized neon reference texture)
+    // Pass 1: Soft blended glow under-pass (avoids harsh neon glare)
     ctx.save();
-    ctx.globalAlpha = 0.34;
-    ctx.lineWidth = strokeW * 1.42;
-    ctx.shadowBlur = strokeW * 1.15;
+    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = strokeW * 1.38;
+    ctx.shadowBlur = strokeW * 0.95;
     for (let i = 0; i < samples.length - 1; i++) {
       const a = samples[i];
       const b = samples[i + 1];
