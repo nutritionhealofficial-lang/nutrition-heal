@@ -40,7 +40,7 @@ TEXT = {
         "get_recipe_btn": "Get Recipe",
         "get_meal_recipes": "Get Meal Recipes",
         "get_step_recipes": "Get Step-by-Step Recipes",
-        "recipe_coming_soon": "Recipe coming soon.",
+        "recipe_coming_soon": "Recipe not available yet",
         "remedy": "Remedy to Junk Food",
         "settings": "Settings",
         "select_cuisine": "Select Your Cuisine Type",

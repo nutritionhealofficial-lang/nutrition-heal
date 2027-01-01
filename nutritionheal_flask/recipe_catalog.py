@@ -18,7 +18,9 @@ import os
 import re
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-RECIPE_CATALOG_PATH = os.path.join(DATA_DIR, "NutritionHeal_Recipe_Catalog_V2_Review.json")
+RECIPE_CATALOG_V3_PATH = os.path.join(DATA_DIR, "NutritionHeal_Recipe_Catalog_V3_Partial.json")
+RECIPE_CATALOG_V2_PATH = os.path.join(DATA_DIR, "NutritionHeal_Recipe_Catalog_V2_Review.json")
+RECIPE_CATALOG_PATH = RECIPE_CATALOG_V3_PATH if os.path.isfile(RECIPE_CATALOG_V3_PATH) else RECIPE_CATALOG_V2_PATH
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
@@ -103,7 +105,7 @@ def load_catalog(path=None):
     # 1. publish_ready approved recipe
     # 2. reference_checked_recipe
     # 3. draft_recipe_review_required
-    # 4. excluded_packaged_or_ready_to_eat
+    # 4. excluded_packaged_or_ready_to_eat / excluded_no_cooking_required
     # 5. pending_source_verification
     def _rank(entry):
         rec = entry.get("recipe")
@@ -114,9 +116,29 @@ def load_catalog(path=None):
             return 4
         if st == "draft_recipe_review_required" and isinstance(rec, dict) and rec.get("ingredients") and rec.get("steps"):
             return 3
-        if st == "excluded_packaged_or_ready_to_eat":
+        if st in ("excluded_packaged_or_ready_to_eat", "excluded_no_cooking_required"):
             return 2
         return 1
+
+    # Preserve any valid non-excluded cooking recipes from V2 if a dish_key is pending in V3
+    if p == RECIPE_CATALOG_V3_PATH and os.path.isfile(RECIPE_CATALOG_V2_PATH):
+        try:
+            with open(RECIPE_CATALOG_V2_PATH, encoding="utf-8") as fh2:
+                v2_raw = json.load(fh2)
+            v2_by_dk = {
+                (e.get("dish_key") or "").strip().lower(): e
+                for e in (v2_raw.get("entries") or [])
+                if e.get("dish_key")
+            }
+            for e in entries:
+                dk = (e.get("dish_key") or "").strip().lower()
+                if e.get("status") == "pending_source_verification" and not e.get("recipe"):
+                    prev = v2_by_dk.get(dk)
+                    if prev and isinstance(prev.get("recipe"), dict) and prev["recipe"].get("ingredients") and prev["recipe"].get("steps"):
+                        e["recipe"] = prev["recipe"]
+                        e["status"] = prev.get("status") or e["status"]
+        except Exception:
+            pass
 
     for e in entries:
         dk = (e.get("dish_key") or "").strip().lower()
@@ -189,8 +211,35 @@ def is_packaged_product(dish_name="", state_section="", unit="", entry=None):
     return False
 
 
+def is_no_cooking_item(entry=None):
+    """Return True when catalog explicitly marks an item as requiring no cooking (raw/salads/drinks/chutneys)."""
+    return bool(isinstance(entry, dict) and entry.get("status") == "excluded_no_cooking_required")
+
+
+def is_ineligible_for_recipe(dish_name="", state_section="", unit="", entry=None):
+    """True for either commercial packaged items or explicit no-cooking-required items."""
+    return is_packaged_product(dish_name=dish_name, state_section=state_section, unit=unit, entry=entry) or is_no_cooking_item(entry=entry)
+
+
+def _regional_match_ok(entry, st_norm):
+    """Prevent cross-matching genuinely different regional preparations when state_section is specified."""
+    if not st_norm or not isinstance(entry, dict):
+        return True
+    e_state = _norm_state((entry.get("dish_key") or "").split("|")[0] or entry.get("home_state"))
+    if not e_state or e_state == st_norm:
+        return True
+    rec = entry.get("recipe")
+    if isinstance(rec, dict):
+        # If the recipe is explicitly tagged to a specific regional cuisine (e.g. Gujarat, Kashmir, West Bengal),
+        # do not attach it to a dish from a different state unless the dish name itself names that region.
+        rec_cui = _norm_state(rec.get("cuisine") or "")
+        if rec_cui and rec_cui != st_norm and rec_cui not in ("pan_india", "indian", "all_india"):
+            return False
+    return True
+
+
 def match_catalog_entry(dish_name="", state_section="", unit="", dish_key=""):
-    """Match a dish to the Recipe Catalog using exact dish_key or exact normalized middle segment."""
+    """Match a dish to the Recipe Catalog using exact dish_key, state+dish, or safe exact middle segment."""
     cat = load_catalog()
     if not cat["loaded"]:
         return None
@@ -216,7 +265,7 @@ def match_catalog_entry(dish_name="", state_section="", unit="", dish_key=""):
 
     if mid:
         hit = cat["by_mid"].get(mid)
-        if hit:
+        if hit and _regional_match_ok(hit, st_norm):
             return hit
 
     # Try stripping parenthetical aliases e.g. "Plain rice (bhat)" -> "plain_rice"
@@ -228,7 +277,7 @@ def match_catalog_entry(dish_name="", state_section="", unit="", dish_key=""):
             if hit:
                 return hit
         hit = cat["by_mid"].get(base_mid)
-        if hit:
+        if hit and _regional_match_ok(hit, st_norm):
             return hit
 
     return None
@@ -285,6 +334,19 @@ def scale_ingredients(ingredients, base_servings, requested_servings):
     return out
 
 
+def _step_heading(step_text, idx):
+    """Derive a concise 2-4 word bold heading from the step's existing opening action without altering the instruction."""
+    txt = str(step_text or "").strip()
+    if not txt:
+        return f"Step {idx}"
+    # Take up to first punctuation (period, semicolon, comma, colon)
+    head = re.split(r"[.;:,]", txt, maxsplit=1)[0].strip()
+    words = head.split()
+    if len(words) > 4:
+        head = " ".join(words[:4])
+    return head.rstrip(" ,.;:-") or f"Step {idx}"
+
+
 def resolve_dish_recipe(dish_name, requested_servings=1, state_section="", unit="", dish_key="", food_id="", review_mode=False):
     """Resolve a dish into a structured recipe result card obeying all catalog & availability rules."""
     entry = match_catalog_entry(dish_name=dish_name, state_section=state_section, unit=unit, dish_key=dish_key)
@@ -315,6 +377,16 @@ def resolve_dish_recipe(dish_name, requested_servings=1, state_section="", unit=
             "recipe": None,
         }
 
+    # 1b. No-cooking-required / raw item exclusion
+    if is_no_cooking_item(entry=entry):
+        return {
+            **base_card,
+            "available": False,
+            "availability": "excluded_no_cooking",
+            "message": "No cooking required — excluded from cooking recipes.",
+            "recipe": None,
+        }
+
     rec = entry.get("recipe") if isinstance(entry, dict) else None
     has_valid_content = (
         isinstance(rec, dict)
@@ -327,7 +399,7 @@ def resolve_dish_recipe(dish_name, requested_servings=1, state_section="", unit=
             **base_card,
             "available": False,
             "availability": "coming_soon",
-            "message": "Recipe coming soon.",
+            "message": "Recipe not available yet.",
             "recipe": None,
         }
 
@@ -340,7 +412,7 @@ def resolve_dish_recipe(dish_name, requested_servings=1, state_section="", unit=
             **base_card,
             "available": False,
             "availability": "coming_soon",
-            "message": "Recipe coming soon.",
+            "message": "Recipe not available yet.",
             "recipe": None,
         }
 
@@ -365,6 +437,13 @@ def resolve_dish_recipe(dish_name, requested_servings=1, state_section="", unit=
     if notes_txt and notes_txt not in tips:
         tips.append(notes_txt)
 
+    prep_m = rec.get("prep_time_minutes")
+    cook_m = rec.get("cook_time_minutes")
+    rest_m = rec.get("rest_time_minutes")
+    total_m = rec.get("total_time_minutes")
+    if total_m is None and (prep_m is not None or cook_m is not None or rest_m is not None):
+        total_m = (prep_m or 0) + (cook_m or 0) + (rest_m or 0)
+
     return {
         **base_card,
         "available": True,
@@ -375,13 +454,23 @@ def resolve_dish_recipe(dish_name, requested_servings=1, state_section="", unit=
         "recipe": {
             "recipe_id": rec.get("recipe_id") or "",
             "title": rec.get("title") or base_card["dish_name"],
+            "cuisine": rec.get("cuisine") or base_card["state_section"] or "Indian",
+            "course": rec.get("course") or "",
             "base_servings": base_servings,
             "requested_servings": servings_disp,
             "yield_description": rec.get("yield_description") or f"{base_servings} recipe portions",
-            "prep_time_minutes": rec.get("prep_time_minutes"),
-            "cook_time_minutes": rec.get("cook_time_minutes"),
+            "portion_note": rec.get("portion_note") or "",
+            "prep_time_minutes": prep_m,
+            "cook_time_minutes": cook_m,
+            "rest_time_minutes": rest_m,
+            "total_time_minutes": total_m,
             "ingredients": scaled_ings,
             "steps": list(rec.get("steps") or []),
+            "step_items": [
+                {"num": i + 1, "heading": _step_heading(st, i + 1), "text": str(st).strip()}
+                for i, st in enumerate(rec.get("steps") or [])
+                if str(st).strip()
+            ],
             "tips": tips,
             "dietary_tags": list(rec.get("dietary_tags") or []),
             "allergens": list(rec.get("allergens") or []),

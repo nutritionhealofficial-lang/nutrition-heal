@@ -4,23 +4,7 @@
 {% block body_class %}nh-rt-body{% endblock %}
 {% block back_bar %}{{ back_bar(back_href or '/recipes') }}{% endblock %}
 {% block content %}
-<section class="nh-rt-page">
-  <div class="nh-rt-hero nh-rt-hero-compact">
-    <span class="nh-rt-hero-ico" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
-    </span>
-    <div>
-      <h1 class="nh-rt-title">{{ source_title }}</h1>
-      {% if source_sub %}<p class="mut nh-rt-sub">{{ source_sub }}</p>{% endif %}
-    </div>
-  </div>
-
-  {% if review_mode and avail_count > 0 %}
-  <div class="nh-rt-review-banner" role="status">
-    <strong>Localhost Review Mode:</strong> Draft and reference-checked home-style recipes are visible for review only. Only approved <code>publish_ready</code> recipes are shown in production.
-  </div>
-  {% endif %}
-
+<section class="nh-rt-page nh-rt-results-page">
   {% if not cards %}
   <div class="card nh-rt-empty">
     <h2>No Dishes Selected</h2>
@@ -31,98 +15,200 @@
     </div>
   </div>
   {% else %}
+  {% if cards|length > 1 %}
+  <div class="nh-rt-multi-head">
+    <h1 class="nh-rt-multi-title">{{ source_title }}</h1>
+    {% if source_sub %}<p class="mut nh-rt-multi-sub">{{ source_sub }}</p>{% endif %}
+  </div>
+  {% endif %}
+
   <div class="nh-rt-results-list" id="rtResultsList">
     {% for c in cards %}
     {% if c.available and c.recipe %}
     {% set rec = c.recipe %}
-    <details class="card nh-rt-rec-card" data-card-idx="{{ loop.index0 }}" data-base-servings="{{ rec.base_servings }}" data-req-servings="{{ c.requested_servings }}" data-dish-name="{{ c.dish_name }}"{% if loop.index0 == first_avail_idx %} open{% endif %}>
-      <summary class="nh-rt-rec-head">
-        <div class="nh-rt-rec-head-left">
-          <div class="row wrapf" style="gap:.4rem;align-items:center">
-            <h2 class="nh-rt-rec-title">{{ c.dish_name }}</h2>
-            <span class="nh-rt-badge {{ 'nh-rt-badge-ok' if not c.requires_review else 'nh-rt-badge-rev' }}">{{ c.review_badge }}</span>
-          </div>
-          <div class="nh-rt-rec-meta mut">
-            <span>Servings: <b class="rt-serv-disp">{{ c.requested_servings }}</b></span>
-            {% if rec.prep_time_minutes is not none %}<span>&bull; Prep: <b>{{ rec.prep_time_minutes }} min</b></span>{% endif %}
-            {% if rec.cook_time_minutes is not none %}<span>&bull; Cook: <b>{{ rec.cook_time_minutes }} min</b></span>{% endif %}
+    {% set public_tips = [] %}
+    {% for tip in rec.tips or [] %}
+      {% set tl = tip|lower %}
+      {% if 'review before publication' not in tl and 'regional and household variations exist' not in tl %}
+        {% set _ = public_tips.append(tip) %}
+      {% endif %}
+    {% endfor %}
+    <details class="nh-rt-rec-card" data-card-idx="{{ loop.index0 }}" data-base-servings="{{ rec.base_servings }}" data-req-servings="{{ c.requested_servings }}" data-dish-name="{{ c.dish_name }}"{% if loop.index0 == first_avail_idx %} open{% endif %}>
+      <!-- Compact Cookbook Header -->
+      <summary class="card nh-rt-rec-head">
+        <div class="nh-rt-head-main">
+          <span class="nh-rt-chef-ico" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+          </span>
+          <div class="nh-rt-head-info">
+            <div class="nh-rt-rec-title-row">
+              <h2 class="nh-rt-rec-title">{{ c.dish_name }}</h2>
+              {% if rec.cuisine %}<span class="nh-rt-cuisine-pill">{{ rec.cuisine }}</span>{% endif %}
+            </div>
+            <div class="nh-rt-meta-strip">
+              <span class="nh-rt-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Servings: <b class="rt-serv-disp">{{ c.requested_servings }}</b></span>
+              </span>
+              {% if rec.prep_time_minutes is not none %}
+              <span class="nh-rt-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Prep: <b>{{ rec.prep_time_minutes }} min</b></span>
+              </span>
+              {% endif %}
+              {% if rec.cook_time_minutes is not none %}
+              <span class="nh-rt-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12h20"/><path d="M4 12v5a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-5"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Cook: <b>{{ rec.cook_time_minutes }} min</b></span>
+              </span>
+              {% endif %}
+              {% if rec.rest_time_minutes %}
+              <span class="nh-rt-meta-item">
+                <span>Rest: <b>{{ rec.rest_time_minutes }} min</b></span>
+              </span>
+              {% endif %}
+              {% if rec.total_time_minutes is not none %}
+              <span class="nh-rt-total-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Total: <b>{{ rec.total_time_minutes }} min</b></span>
+              </span>
+              {% endif %}
+            </div>
           </div>
         </div>
         <span class="nh-rt-chev" aria-hidden="true">⌄</span>
       </summary>
 
       <div class="nh-rt-rec-body">
-        <div class="nh-rt-scale-bar">
-          <div>
-            <strong>Adjust Servings</strong>
-            <small class="mut" style="display:block">Base recipe yield: {{ rec.yield_description }}</small>
+        <!-- Compact Serving Controls Bar -->
+        <div class="card nh-rt-scale-strip">
+          <div class="nh-rt-scale-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>
+            <strong>Servings</strong>
+            <div class="nh-rt-sel-ctrl">
+              <button type="button" class="nh-rt-qty-btn rt-scale-dec" aria-label="Decrease servings">&minus;</button>
+              <span class="nh-rt-qty-val rt-scale-val">{{ c.requested_servings }}</span>
+              <button type="button" class="nh-rt-qty-btn rt-scale-inc" aria-label="Increase servings">+</button>
+            </div>
           </div>
-          <div class="nh-rt-sel-ctrl">
-            <button type="button" class="nh-rt-qty-btn rt-scale-dec" aria-label="Decrease servings">&minus;</button>
-            <span class="nh-rt-qty-val rt-scale-val">{{ c.requested_servings }}</span>
-            <button type="button" class="nh-rt-qty-btn rt-scale-inc" aria-label="Increase servings">+</button>
-          </div>
+          <small class="mut nh-rt-scale-note">Ingredient quantities adjust automatically.</small>
         </div>
 
-        <div class="nh-rt-two-col">
-          <div class="nh-rt-subsec">
-            <h3>Ingredients <small class="mut">(check items you already have)</small></h3>
-            <ul class="nh-rt-ing-list">
-              {% for ing in rec.ingredients %}
-              <li class="nh-rt-ing-row">
-                <label class="nh-rt-ing-lbl">
-                  <input type="checkbox" class="rt-ing-chk"
-                    data-dish="{{ c.dish_name }}"
-                    data-name="{{ ing.name }}"
-                    data-unit="{{ ing.unit }}"
-                    data-base-qty="{{ ing.base_quantity if ing.base_quantity is not none else '' }}"
-                    data-scalable="{{ '1' if ing.scalable else '0' }}">
-                  <span class="rt-ing-name">{{ ing.name }}</span>
-                </label>
-                <span class="rt-ing-qty">{% if ing.quantity is not none %}{{ ing.quantity }}{% if ing.unit %} {{ ing.unit }}{% endif %}{% elif ing.unit %}{{ ing.unit }}{% endif %}</span>
-              </li>
+        <!-- Desktop 35% Ingredients / 65% Step-by-Step Instructions; Mobile independently collapsible -->
+        <div class="nh-rt-split-35-65">
+          <details class="card nh-rt-sec-card nh-rt-mob-collapse" data-mob-default="closed" open>
+            <summary class="nh-rt-sec-sum">
+              <span class="nh-rt-sec-heading">
+                <span class="nh-rt-vbar" aria-hidden="true"></span>
+                <span>Ingredients</span>
+                <small class="nh-rt-sec-cnt">({{ rec.ingredients|length }} items)</small>
+              </span>
+              <span class="nh-rt-sec-chev" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="nh-rt-sec-inner">
+              <p class="mut nh-rt-sec-sub">Check ingredients you already have.</p>
+              <ul class="nh-rt-ing-list">
+                {% for ing in rec.ingredients %}
+                <li class="nh-rt-ing-row">
+                  <label class="nh-rt-ing-lbl">
+                    <input type="checkbox" class="rt-ing-chk"
+                      data-dish="{{ c.dish_name }}"
+                      data-name="{{ ing.name }}"
+                      data-unit="{{ ing.unit }}"
+                      data-base-qty="{{ ing.base_quantity if ing.base_quantity is not none else '' }}"
+                      data-scalable="{{ '1' if ing.scalable else '0' }}">
+                    <span class="rt-ing-name">{{ ing.name|title }}</span>
+                  </label>
+                  <span class="rt-ing-qty">{% if ing.quantity is not none %}{{ ing.quantity }}{% if ing.unit %} {{ ing.unit }}{% endif %}{% elif ing.unit %}{{ ing.unit }}{% endif %}</span>
+                </li>
+                {% endfor %}
+              </ul>
+            </div>
+          </details>
+
+          <details class="card nh-rt-sec-card" open>
+            <summary class="nh-rt-sec-sum">
+              <span class="nh-rt-sec-heading">
+                <span class="nh-rt-vbar" aria-hidden="true"></span>
+                <span>Step-by-Step Instructions</span>
+              </span>
+              <span class="nh-rt-sec-chev" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="nh-rt-sec-inner">
+              <ol class="nh-rt-step-cards">
+                {% for st in rec.step_items or [] %}
+                <li class="nh-rt-step-card">
+                  <span class="nh-rt-step-badge" aria-hidden="true">STEP {{ st.num }}</span>
+                  <div class="nh-rt-step-content">
+                    <strong class="nh-rt-step-head">{{ st.heading }}</strong>
+                    <div class="nh-rt-step-text">{{ st.text }}</div>
+                  </div>
+                </li>
+                {% endfor %}
+              </ol>
+            </div>
+          </details>
+        </div>
+
+        <!-- Bottom Compact Info Row: Allergens (always visible) + Cooking Tips (collapsible on mobile) -->
+        <div class="nh-rt-bottom-cards">
+          {% if rec.allergens or rec.allergen_note %}
+          <section class="card nh-rt-info-card nh-rt-allergen-card" aria-label="Allergens">
+            <div class="nh-rt-sec-heading" style="margin-bottom:.55rem">
+              <span class="nh-rt-vbar" aria-hidden="true"></span>
+              <span>Allergens</span>
+            </div>
+            {% if rec.allergens %}
+            <div class="nh-rt-allergen-pills">
+              {% for al in rec.allergens %}
+              <span class="nh-rt-allergen-pill">{{ al|title }}</span>
               {% endfor %}
-            </ul>
-          </div>
+            </div>
+            {% endif %}
+            {% if rec.allergen_note %}
+            <p class="mut nh-rt-allergen-note">{{ rec.allergen_note }}</p>
+            {% endif %}
+          </section>
+          {% endif %}
 
-          <div class="nh-rt-subsec">
-            <h3>Step-by-Step Instructions</h3>
-            <ol class="nh-rt-steps">
-              {% for st in rec.steps %}
-              <li>{{ st }}</li>
-              {% endfor %}
-            </ol>
-          </div>
+          {% if public_tips %}
+          <details class="card nh-rt-info-card nh-rt-mob-collapse" data-mob-default="closed" open>
+            <summary class="nh-rt-sec-sum">
+              <span class="nh-rt-sec-heading">
+                <span class="nh-rt-vbar" aria-hidden="true"></span>
+                <span>Cooking Tips</span>
+              </span>
+              <span class="nh-rt-sec-chev" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="nh-rt-sec-inner">
+              <ul class="nh-rt-tips-list">
+                {% for tip in public_tips %}<li>{{ tip }}</li>{% endfor %}
+              </ul>
+            </div>
+          </details>
+          {% endif %}
         </div>
 
-        {% if rec.tips %}
-        <div class="nh-rt-tips">
-          <strong>Cooking Tips &amp; Notes</strong>
-          <ul>
-            {% for tip in rec.tips %}<li>{{ tip }}</li>{% endfor %}
-          </ul>
-        </div>
-        {% endif %}
-
-        {% if rec.allergens or rec.allergen_note or rec.source_references %}
-        <div class="nh-rt-source-box">
-          {% if rec.allergens %}
-          <div><strong>Allergens:</strong> {{ rec.allergens|join(', ') }}</div>
-          {% endif %}
-          {% if rec.allergen_note %}
-          <div class="mut" style="font-size:.82rem">{{ rec.allergen_note }}</div>
-          {% endif %}
-          <div class="mut" style="font-size:.82rem;margin-top:.25rem">
-            <strong>Status:</strong> {{ rec.verification_status or 'unverified' }}
-            {% if rec.recipe_id %} &bull; <code>{{ rec.recipe_id }}</code>{% endif %}
-          </div>
+        <!-- Clickable Source References & Localhost-Only Review Disclosure -->
+        {% if rec.source_references or review_mode %}
+        <div class="nh-rt-foot-meta">
           {% if rec.source_references %}
-          <div style="font-size:.82rem;margin-top:.25rem">
-            <strong>References:</strong>
+          <div class="nh-rt-ref-row">
+            <strong>Source:</strong>
             {% for ref in rec.source_references %}
-              <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">{{ ref.url }}</a>{% if ref.relationship %} <span class="mut">({{ ref.relationship }})</span>{% endif %}{% if not loop.last %}; {% endif %}
+              <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">{{ ref.url|replace('https://www.', '')|replace('https://', '')|replace('http://', '') }}</a>{% if not loop.last %}, {% endif %}
             {% endfor %}
           </div>
+          {% endif %}
+          {% if review_mode %}
+          <details class="nh-rt-review-meta">
+            <summary class="mut">Internal Review Info</summary>
+            <div class="mut nh-rt-review-meta-body">
+              <span>Status: {{ c.review_badge }}</span>
+              {% if rec.recipe_id %} &bull; <code>{{ rec.recipe_id }}</code>{% endif %}
+              {% if rec.yield_description %} &bull; Yield: {{ rec.yield_description }}{% endif %}
+            </div>
+          </details>
           {% endif %}
         </div>
         {% endif %}
@@ -130,32 +216,37 @@
     </details>
     {% else %}
     <article class="card nh-rt-unavail-card">
-      <div class="row between wrapf" style="gap:.5rem;align-items:center">
-        <div>
-          <h2 class="nh-rt-rec-title" style="margin:0">{{ c.dish_name }}</h2>
-          <small class="mut">Requested servings: {{ c.requested_servings }}{% if c.state_section %} &bull; {{ c.state_section }}{% endif %}</small>
-        </div>
-        <span class="nh-rt-badge {{ 'nh-rt-badge-pkg' if c.availability == 'excluded_packaged' else 'nh-rt-badge-soon' }}">
-          {{ 'Packaged Item Excluded' if c.availability == 'excluded_packaged' else t('recipe_coming_soon') }}
-        </span>
-      </div>
-      <p class="mut" style="margin:.45rem 0 0;font-size:.88rem">{{ c.message or t('recipe_coming_soon') }}</p>
+      <h2 class="nh-rt-rec-title">{{ c.dish_name }}</h2>
+      <p class="mut nh-rt-unavail-msg">
+        {% if c.availability == 'excluded_packaged' %}
+          Commercially packaged item — excluded from cooking recipes.
+        {% elif c.availability == 'excluded_no_cooking' %}
+          No cooking required.
+        {% else %}
+          Recipe not available yet.
+        {% endif %}
+      </p>
     </article>
     {% endif %}
     {% endfor %}
   </div>
 
+  <!-- Shopping List (Independently Collapsible on Mobile, Always Open on Desktop) -->
   {% if avail_count > 0 %}
-  <section class="card nh-rt-missing-card mt" id="rtMissingCard" aria-live="polite">
-    <div class="row between wrapf" style="gap:.5rem;align-items:center;margin-bottom:.6rem">
-      <div>
-        <h2 style="margin:0;font-size:1.1rem">Combined Missing Ingredients</h2>
-        <small class="mut">Unchecked ingredients across all available recipes. Quantities are combined only when ingredient name and unit match.</small>
-      </div>
-      <span class="pill" id="rtMissingCount">0 items</span>
+  <details class="card nh-rt-shop-card nh-rt-mob-collapse mt" id="rtMissingCard" data-mob-default="closed" open aria-live="polite">
+    <summary class="nh-rt-sec-sum">
+      <span class="nh-rt-sec-heading">
+        <span class="nh-rt-vbar" aria-hidden="true"></span>
+        <span>Shopping List</span>
+        <span class="nh-rt-shop-count" id="rtMissingCount">(0 items)</span>
+      </span>
+      <span class="nh-rt-sec-chev" aria-hidden="true">⌄</span>
+    </summary>
+    <div class="nh-rt-sec-inner">
+      <p class="mut nh-rt-shop-sub">Ingredients you still need.</p>
+      <ul id="rtMissingList" class="nh-rt-shop-list"></ul>
     </div>
-    <ul id="rtMissingList" class="nh-rt-missing-list"></ul>
-  </section>
+  </details>
   {% endif %}
   {% endif %}
 </section>
@@ -170,6 +261,20 @@
     if (Math.abs(r * 10 - Math.round(r * 10)) < 1e-6) return r.toFixed(1);
     return String(r);
   }
+
+  function titleCase(str){
+    return String(str || '').replace(/\b([a-z])/g, m => m.toUpperCase());
+  }
+
+  // On mobile (<=768px), keep Step-by-Step Instructions open while collapsing secondary sections by default
+  function initResponsiveDisclosures(){
+    if (window.innerWidth <= 768) {
+      $$('details.nh-rt-mob-collapse[data-mob-default="closed"]').forEach(d => {
+        d.removeAttribute('open');
+      });
+    }
+  }
+  initResponsiveDisclosures();
 
   function rescaleCard(card){
     const base = Math.max(0.5, parseFloat(card.dataset.baseServings) || 1);
@@ -200,7 +305,7 @@
     });
   }
 
-  function recomputeMissing(){
+  function recomputeShoppingList(){
     const listEl = $('#rtMissingList');
     const countEl = $('#rtMissingCount');
     if (!listEl || !countEl) return;
@@ -215,7 +320,7 @@
       const unit = (chk.dataset.unit || '').trim();
       const key = `${name.toLowerCase()}||${unit.toLowerCase()}`;
       if (!map.has(key)) {
-        map.set(key, { name, unit, qty: null, dishes: new Set() });
+        map.set(key, { name: titleCase(name), unit, qty: null, dishes: new Set() });
         order.push(key);
       }
       const entry = map.get(key);
@@ -227,22 +332,19 @@
       }
     });
 
-    countEl.textContent = `${order.length} ${order.length === 1 ? 'item' : 'items'}`;
+    countEl.textContent = `(${order.length} ${order.length === 1 ? 'item' : 'items'})`;
     if (!order.length) {
-      listEl.innerHTML = '<li class="mut" style="padding:.35rem 0">You have all ingredients checked off!</li>';
+      listEl.innerHTML = '<li class="nh-rt-shop-done">You have all the listed ingredients!</li>';
       return;
     }
     listEl.innerHTML = order.map(k => {
       const e = map.get(k);
       const qtyTxt = e.qty !== null ? `${fmtNum(e.qty)}${e.unit ? ' ' + e.unit : ''}` : (e.unit || '');
-      const dishTxt = [...e.dishes].join(', ');
+      const sharedHint = e.dishes.size > 1 ? `<small class="mut nh-rt-shop-shared">(${e.dishes.size} dishes)</small>` : '';
       return `
-        <li class="nh-rt-missing-row">
-          <div>
-            <strong>${esc(e.name)}</strong>
-            ${dishTxt ? `<small class="mut" style="display:block">${esc(dishTxt)}</small>` : ''}
-          </div>
-          <span class="nh-rt-missing-qty">${esc(qtyTxt)}</span>
+        <li class="nh-rt-shop-row">
+          <span class="nh-rt-shop-name">${esc(e.name)} ${sharedHint}</span>
+          <span class="nh-rt-shop-qty">${esc(qtyTxt)}</span>
         </li>
       `;
     }).join('');
@@ -256,20 +358,20 @@
       const cur = parseFloat(card.dataset.reqServings) || 1;
       card.dataset.reqServings = String(Math.max(0.5, Math.round((cur - 0.5) * 2) / 2));
       rescaleCard(card);
-      recomputeMissing();
+      recomputeShoppingList();
     };
     if (inc) inc.onclick = () => {
       const cur = parseFloat(card.dataset.reqServings) || 1;
       card.dataset.reqServings = String(Math.min(20, Math.round((cur + 0.5) * 2) / 2));
       rescaleCard(card);
-      recomputeMissing();
+      recomputeShoppingList();
     };
     $$('.rt-ing-chk', card).forEach(chk => {
-      chk.onchange = recomputeMissing;
+      chk.onchange = recomputeShoppingList;
     });
   });
 
-  recomputeMissing();
+  recomputeShoppingList();
 })();
 </script>
 {% endblock %}

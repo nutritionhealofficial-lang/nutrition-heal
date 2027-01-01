@@ -150,30 +150,43 @@ class TestDietaryConflictsAndRecipeTool(unittest.TestCase):
         self.assertEqual(r_recs.status_code, 200)
         self.assertIn("rvGetRecipeBtn", r_recs.get_data(as_text=True))
 
-    # 3. Dataset availability rules (localhost review vs production publish_ready gate)
+    # 3. Dataset availability rules (V3 catalog: review vs production gate, scaling, exclusions, regional accuracy)
     def test_catalog_availability_scaling_and_packaged_exclusions(self):
         cat = rc.load_catalog()
         self.assertTrue(cat["loaded"])
         self.assertEqual(cat["coverage"]["catalog_entries"], 6271)
+        self.assertEqual(cat["coverage"]["distinct_recipe_formulations"], 81)
+        self.assertEqual(cat["coverage"]["recipe_rows"], 388)
 
-        # Populated recipe visible in localhost review mode (marked review required), hidden in production
-        rev = rc.resolve_dish_recipe("Poha batata (Gujarati)", requested_servings=4, state_section="Gujarat", review_mode=True)
+        # Populated V3 recipe (Methi thepla, Gujarat) with rest_time_minutes & total_time_minutes
+        rev = rc.resolve_dish_recipe("Methi thepla", requested_servings=2, state_section="Gujarat", review_mode=True)
         self.assertTrue(rev["available"])
         self.assertTrue(rev["requires_review"])
         self.assertEqual(rev["availability"], "review_preview")
-        # Base servings = 2, requested = 4 -> factor 2x (thick poha 120g -> 240g)
-        poha_ing = next(i for i in rev["recipe"]["ingredients"] if i["name"] == "thick poha")
-        self.assertEqual(poha_ing["quantity"], 240)
+        self.assertEqual(rev["recipe"]["cuisine"], "Gujarat")
+        self.assertEqual(rev["recipe"]["rest_time_minutes"], 10)
+        self.assertEqual(rev["recipe"]["total_time_minutes"], 37)
+        # Base servings = 1, requested = 2 -> factor 2x (whole wheat flour 60g -> 120g)
+        flour_ing = next(i for i in rev["recipe"]["ingredients"] if i["name"] == "whole wheat flour")
+        self.assertEqual(flour_ing["quantity"], 120)
+        # Cooking time must NOT scale linearly with servings
+        self.assertEqual(rev["recipe"]["cook_time_minutes"], 12)
 
-        prod = rc.resolve_dish_recipe("Poha batata (Gujarati)", requested_servings=4, state_section="Gujarat", review_mode=False)
+        # Production mode strictly hides unapproved (publish_ready=False) recipes
+        prod = rc.resolve_dish_recipe("Methi thepla", requested_servings=2, state_section="Gujarat", review_mode=False)
         self.assertFalse(prod["available"])
         self.assertEqual(prod["availability"], "coming_soon")
-        self.assertEqual(prod["message"], "Recipe coming soon.")
+        self.assertEqual(prod["message"], "Recipe not available yet.")
 
-        # Commercial packaged product excluded from recipes
+        # Commercial packaged product excluded
         pkg = rc.resolve_dish_recipe("Potato Chips - Classic Salted", requested_servings=1, state_section="Pan-India (Snacks)", unit="30 g pack", review_mode=True)
         self.assertFalse(pkg["available"])
         self.assertEqual(pkg["availability"], "excluded_packaged")
+
+        # No-cooking-required item explicitly excluded in V3 (e.g. Boondi raita)
+        nocook = rc.resolve_dish_recipe("Boondi raita", requested_servings=1, state_section="Gujarat", review_mode=True)
+        self.assertFalse(nocook["available"])
+        self.assertEqual(nocook["availability"], "excluded_no_cooking")
 
         # Combined missing ingredients only combines compatible name + unit
         comb = rc.combine_missing_ingredients([
@@ -185,25 +198,57 @@ class TestDietaryConflictsAndRecipeTool(unittest.TestCase):
         ml_row = next(x for x in comb if x["unit"] == "ml")
         self.assertEqual(ml_row["quantity"], 25)
 
-    # 4. Multi-dish results do not auto-log meals & combined logged + gap-filled meals work
+    # 4. Multi-dish results (4 dishes across regional cuisines + unavailable + packaged) without auto-logging
     def test_results_do_not_auto_log_and_combined_meal_recipes(self):
         with nh_app.app.app_context():
             before_cnt = len(nh_app.q("SELECT id FROM meals"))
         items = [
-            {"name": "Chapati (poli), plain", "qty": 2, "state_section": "Maharashtra"},
-            {"name": "Plain rice (bhat)", "qty": 1, "state_section": "Maharashtra"},
+            {"name": "Chapati (poli), plain", "qty": 1, "state_section": "Maharashtra"},
+            {"name": "Methi thepla", "qty": 1, "state_section": "Gujarat"},
+            {"name": "Jeera rice", "qty": 1, "state_section": "Maharashtra"},
             {"name": "Unknown Custom Dish XYZ", "qty": 1},
+            {"name": "Potato Chips - Classic Salted", "qty": 1, "state_section": "Pan-India (Snacks)", "unit": "30 g pack"},
         ]
         r = self.client.post("/recipes/results", data={
             "items": json.dumps(items),
-            "title": "My Dinner",
+            "title": "Four-Dish Regional Meal",
             "save_selection": "1",
         }, headers=self.headers)
         self.assertEqual(r.status_code, 200)
         html = r.get_data(as_text=True)
         self.assertIn("Chapati (poli), plain", html)
-        self.assertIn("Recipe coming soon.", html)
-        self.assertIn("Combined Missing Ingredients", html)
+        self.assertIn("Methi thepla", html)
+        self.assertIn("Jeera rice", html)
+        self.assertIn("Rest:", html)
+        self.assertIn("Total:", html)
+        self.assertIn("STEP 1", html)
+        self.assertIn("Recipe not available yet.", html)
+        self.assertIn("Commercially packaged item", html)
+        self.assertIn("Shopping List", html)
+        self.assertIn("Ingredients you still need.", html)
+        self.assertIn("nh-rt-step-card", html)
+        # Verify browser-style form POST with csrf_token in form body (NO X-CSRF-Token header) succeeds
+        with self.client.session_transaction() as sess:
+            tok = sess["csrf"]
+        r_form = self.client.post("/recipes/results", data={
+            "csrf_token": tok,
+            "items": json.dumps(items),
+            "title": "Browser Form Meal",
+            "back": "/recipes/build",
+        })
+        self.assertEqual(r_form.status_code, 200)
+        self.assertIn("Methi thepla", r_form.get_data(as_text=True))
+
+        # Verify invalid/expired CSRF on HTML form POST returns graceful HTML (never raw JSON)
+        r_bad = self.client.post("/recipes/results", data={
+            "csrf_token": "expired-invalid-token",
+            "items": json.dumps(items),
+            "back": "/recipes/build",
+        })
+        self.assertEqual(r_bad.status_code, 400)
+        self.assertIn("text/html", r_bad.content_type)
+        self.assertIn("Session Expired", r_bad.get_data(as_text=True))
+
         # Must NOT have auto-logged any meal
         with nh_app.app.app_context():
             after_cnt = len(nh_app.q("SELECT id FROM meals"))

@@ -323,8 +323,27 @@ def login_required(onboarded=True):
 def csrf_guard():
     session.setdefault("csrf", secrets.token_hex(16))
     if request.method in ("POST", "PUT", "DELETE"):
-        if request.headers.get("X-CSRF-Token") != session["csrf"]:
-            return jsonify(error="Session expired, please refresh the page"), 400
+        expected = str(session.get("csrf") or "")
+        provided = request.headers.get("X-CSRF-Token")
+        if not provided and not request.path.startswith("/api/"):
+            provided = request.form.get("csrf_token")
+        if not expected or not provided or not secrets.compare_digest(str(provided), expected):
+            if request.path.startswith("/api/") or request.is_json or "application/json" in (request.headers.get("Accept") or ""):
+                return jsonify(error="Session expired, please refresh the page"), 400
+            # Graceful HTML handling for browser form POST when session/CSRF expired (never raw JSON)
+            back = _safe_return_path(request.form.get("back") or "/recipes", default="/recipes")
+            return (
+                f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                f'<title>Session Expired - NutritionHeal</title>'
+                f'<style>body{{font-family:Poppins,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f4fbf6;color:#0f2417;padding:1rem}}'
+                f'.box{{max-width:420px;background:#fff;border:1px solid #d1fae5;border-radius:18px;padding:1.6rem;text-align:center;box-shadow:0 10px 28px rgba(15,35,23,.08)}}'
+                f'a{{display:inline-block;margin-top:1rem;padding:.7rem 1.4rem;border-radius:999px;background:#188a1c;color:#fff;text-decoration:none;font-weight:700}}</style>'
+                f'</head><body><div class="box"><h2>Session Expired</h2>'
+                f'<p>Your session refreshed for security. Please return and try again.</p>'
+                f'<a href="{back}">Go Back &amp; Refresh &rarr;</a></div></body></html>',
+                400,
+                {"Content-Type": "text/html; charset=utf-8"},
+            )
 
 
 _STATIC_IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
@@ -2921,7 +2940,7 @@ def api_foods():
     if request.args.get("exclude_packaged") == "1":
         pool = [
             f for f in pool
-            if not rc.is_packaged_product(
+            if not f.get("raw") and not rc.is_ineligible_for_recipe(
                 dish_name=f["name"],
                 state_section=f["state_section"],
                 unit=f["unit"],
