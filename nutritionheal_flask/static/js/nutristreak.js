@@ -89,10 +89,49 @@ window.NutriStreakRenderer = (function () {
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
+  // Exclusive 5-colour NutriStreak spectrum ramp:
+  // Cyan (#00D9EF) -> Green (#39DF78) -> Yellow (#F4CF45) -> Orange (#F49B38) -> Red (#F34B50)
+  // Interpolating strictly along this ordered ramp guarantees ZERO dark blue, purple, pink, or muddy shades.
+  const PALETTE_RAMP = [
+    [0, 217, 239],   // 0: #00D9EF Cyan
+    [57, 223, 120],  // 1: #39DF78 Green
+    [244, 207, 69],  // 2: #F4CF45 Yellow
+    [244, 155, 56],  // 3: #F49B38 Orange
+    [243, 75, 80],   // 4: #F34B50 Red
+  ];
+  const PALETTE_IDX = {
+    '#00D9EF': 0,
+    '#39DF78': 1,
+    '#F4CF45': 2,
+    '#F49B38': 3,
+    '#F34B50': 4,
+  };
+
+  function sampleRamp(pos) {
+    const clamped = Math.max(0, Math.min(PALETTE_RAMP.length - 1, pos));
+    const lo = Math.floor(clamped);
+    const hi = Math.min(PALETTE_RAMP.length - 1, lo + 1);
+    const f = clamped - lo;
+    const a = PALETTE_RAMP[lo];
+    const b = PALETTE_RAMP[hi];
+    const r = Math.round(a[0] + (b[0] - a[0]) * f);
+    const g = Math.round(a[1] + (b[1] - a[1]) * f);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * f);
+    return `rgb(${r},${g},${bl})`;
+  }
+
   function lerpColor(hexA, hexB, t) {
+    const u = Math.max(0, Math.min(1, t));
+    const kA = String(hexA || '').trim().toUpperCase();
+    const kB = String(hexB || '').trim().toUpperCase();
+    if (kA in PALETTE_IDX && kB in PALETTE_IDX) {
+      // Smooth ease-in-out curve for broad, natural colour transitions along the exact 5-colour ramp
+      const smoothU = u * u * (3 - 2 * u);
+      const pos = PALETTE_IDX[kA] + (PALETTE_IDX[kB] - PALETTE_IDX[kA]) * smoothU;
+      return sampleRamp(pos);
+    }
     const a = hexToRgb(hexA);
     const b = hexToRgb(hexB);
-    const u = Math.max(0, Math.min(1, t));
     const r = Math.round(a[0] + (b[0] - a[0]) * u);
     const g = Math.round(a[1] + (b[1] - a[1]) * u);
     const bl = Math.round(a[2] + (b[2] - a[2]) * u);
@@ -211,16 +250,16 @@ window.NutriStreakRenderer = (function () {
   }
 
   function drawMulticolorCurve(ctx, points, colorStops, x0, x1, yBottom, yTop, strokeW, markerR, markerBorder) {
-    const { samples, startPt, endPt } = buildSmoothSamples(points, colorStops, x0, x1, yBottom, yTop, 180);
+    const { samples, startPt, endPt } = buildSmoothSamples(points, colorStops, x0, x1, yBottom, yTop, 220);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Pass 1: Soft blended glow under-pass (avoids harsh neon glare)
+    // Pass 1: Minimal, restrained halo (~80% glow reduction vs original neon pass)
     ctx.save();
-    ctx.globalAlpha = 0.24;
-    ctx.lineWidth = strokeW * 1.38;
-    ctx.shadowBlur = strokeW * 0.95;
+    ctx.globalAlpha = 0.08;
+    ctx.lineWidth = strokeW * 1.12;
+    ctx.shadowBlur = strokeW * 0.25;
     for (let i = 0; i < samples.length - 1; i++) {
       const a = samples[i];
       const b = samples[i + 1];
@@ -233,7 +272,7 @@ window.NutriStreakRenderer = (function () {
     }
     ctx.restore();
 
-    // Pass 2: Crisp vibrant core stroke with smooth colour fading
+    // Pass 2: Crisp, clean core stroke with smooth colour transitions
     ctx.shadowBlur = 0;
     ctx.lineWidth = strokeW;
     for (let i = 0; i < samples.length - 1; i++) {
@@ -246,13 +285,13 @@ window.NutriStreakRenderer = (function () {
       ctx.stroke();
     }
 
-    // Original circular endpoint markers (actual endpoint colour fill + crisp white ring)
+    // Crisp circular endpoint markers (actual endpoint colour fill + clean white ring, restrained glow)
     [startPt, endPt].forEach(pt => {
       ctx.save();
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, markerR, 0, Math.PI * 2);
       ctx.shadowColor = pt.color;
-      ctx.shadowBlur = strokeW * 0.7;
+      ctx.shadowBlur = strokeW * 0.16;
       ctx.fillStyle = pt.color;
       ctx.fill();
       ctx.shadowBlur = 0;

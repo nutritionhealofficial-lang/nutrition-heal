@@ -184,7 +184,7 @@
 
 {% block scripts %}
 {{ super() }}
-<script src="{{ url_for('static', filename='js/nutristreak.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/nutristreak.js', v='6') }}"></script>
 <script>
 const NS_DATA = {{ ns|tojson }};
 const LBL_DOWNLOAD = {{ t('ns_download_btn')|tojson }};
