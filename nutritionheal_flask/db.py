@@ -74,6 +74,16 @@ CREATE TABLE IF NOT EXISTS vision_quota_headers(
     key TEXT PRIMARY KEY,
     ratio REAL NOT NULL,
     expires_ts REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS recipe_selections(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    source_type TEXT NOT NULL DEFAULT 'custom',
+    title TEXT NOT NULL,
+    meal_time TEXT DEFAULT '',
+    day TEXT DEFAULT '',
+    items_json TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_recipe_sel_user ON recipe_selections(user_id, created_at);
 """
 
 SCHEMA = SCHEMA_SQLITE
@@ -139,6 +149,13 @@ SCHEMA_PG = [
     """CREATE TABLE IF NOT EXISTS vision_quota_headers(
         key TEXT PRIMARY KEY, ratio DOUBLE PRECISION NOT NULL,
         expires_ts DOUBLE PRECISION NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS recipe_selections(
+        id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL,
+        source_type TEXT NOT NULL DEFAULT 'custom',
+        title TEXT NOT NULL, meal_time TEXT DEFAULT '', day TEXT DEFAULT '',
+        items_json TEXT NOT NULL,
+        created_at TEXT DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))""",
+    "CREATE INDEX IF NOT EXISTS idx_recipe_sel_user ON recipe_selections(user_id, created_at)",
 ]
 
 _PROFILE_MIGRATIONS = (

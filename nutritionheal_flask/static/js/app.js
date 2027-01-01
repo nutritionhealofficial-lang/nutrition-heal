@@ -752,3 +752,90 @@ window.NHGuest = (function () {
     };
   };
 })();
+
+/* ============================================================================
+   Centralized Global Food Type Conflict Validation (NHDietConflict)
+   Rule: Confirmation is required whenever:
+     - (Vegan or Jain) is selected with (Non-Vegetarian or Eggetarian), OR
+     - Jain and Vegan are both selected
+   Applies regardless of selection order or whether Vegetarian is also selected.
+   ============================================================================ */
+window.NHDietConflict = (function () {
+  const PAIRS = [
+    ['Jain', 'Vegan'],
+    ['Vegan', 'Non-Vegetarian'],
+    ['Vegan', 'Eggetarian'],
+    ['Jain', 'Non-Vegetarian'],
+    ['Jain', 'Eggetarian']
+  ];
+  const ORDER = ['Jain', 'Vegan', 'Non-Vegetarian', 'Eggetarian'];
+
+  function evaluate(selected) {
+    const s = selected instanceof Set ? selected : new Set(selected || []);
+    const pairs = PAIRS.filter(([a, b]) => s.has(a) && s.has(b));
+    if (!pairs.length) {
+      return { hasConflict: false, pairs: [], involved: [], key: '', message: '' };
+    }
+    const invSet = new Set();
+    pairs.forEach(([a, b]) => { invSet.add(a); invSet.add(b); });
+    const involved = ORDER.filter(d => invSet.has(d));
+    const key = involved.join('|');
+    let message = '';
+    if (involved.length === 2) {
+      message = `${involved[0]} and ${involved[1]} are both selected. Please confirm if you want to keep both.`;
+    } else {
+      const lead = involved.slice(0, -1).join(', ');
+      message = `${lead} and ${involved[involved.length - 1]} are selected. Please confirm if you want to keep these selected.`;
+    }
+    return { hasConflict: true, pairs, involved, key, message };
+  }
+
+  function bind(opts) {
+    const boxEl = opts.boxEl;
+    const msgEl = opts.msgEl;
+    const ackEl = opts.ackEl;
+    const submitBtn = opts.submitBtn;
+    const getSelected = opts.getSelected;
+    const isStepActive = opts.isStepActive || (() => true);
+    let lastKey = '';
+
+    function updateButton(state) {
+      if (!submitBtn) return;
+      const blocked = Boolean(isStepActive() && state.hasConflict && !(ackEl && ackEl.checked));
+      submitBtn.disabled = blocked;
+    }
+
+    function sync() {
+      const state = evaluate(getSelected());
+      if (boxEl) boxEl.classList.toggle('hidden', !state.hasConflict);
+      if (state.hasConflict && msgEl) msgEl.textContent = state.message;
+      if (state.key !== lastKey) {
+        if (ackEl) ackEl.checked = false;
+        lastKey = state.key;
+      }
+      updateButton(state);
+      return state;
+    }
+
+    if (ackEl) {
+      ackEl.addEventListener('change', () => {
+        updateButton(evaluate(getSelected()));
+      });
+    }
+
+    return {
+      sync,
+      evaluate: () => evaluate(getSelected()),
+      isConfirmed: () => {
+        const st = evaluate(getSelected());
+        return Boolean(st.hasConflict && ackEl && ackEl.checked);
+      },
+      isBlocked: () => {
+        const st = evaluate(getSelected());
+        return Boolean(st.hasConflict && !(ackEl && ackEl.checked));
+      }
+    };
+  }
+
+  return { PAIRS, evaluate, bind };
+})();

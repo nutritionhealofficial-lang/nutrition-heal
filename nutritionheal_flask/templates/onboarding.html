@@ -199,20 +199,14 @@ if ($('#routineGrid')) {
 const selectedDiets = new Set({{ (p.diet or [])|tojson }});
 if (!selectedDiets.size) selectedDiets.add('Vegetarian');
 
-const _dietConflictMsgs = {
-  vegan: {{ t('diet_conflict')|tojson }},
-  jain: {{ t('diet_conflict_jain')|tojson }},
-  both: {{ t('diet_conflict_both')|tojson }}
-};
-let _lastDietConflictKey = '';
-function getDietConflictKey(set){
-  if (!set.has('Non-Vegetarian')) return '';
-  const hasV = set.has('Vegan'), hasJ = set.has('Jain');
-  if (hasV && hasJ) return 'both';
-  if (hasV) return 'vegan';
-  if (hasJ) return 'jain';
-  return '';
-}
+const dietConflictCtrl = window.NHDietConflict ? window.NHDietConflict.bind({
+  boxEl: $('#dietConflictBox'),
+  msgEl: $('#dietConflictMsg'),
+  ackEl: $('#dietConflictAck'),
+  submitBtn: $('#next'),
+  getSelected: () => selectedDiets,
+  isStepActive: () => step === 3
+}) : null;
 function syncDietChips(){
   if (selectedDiets.has('Vegan')) selectedDiets.add('Vegetarian');
   $$('#dietChips .chip').forEach(ch=>{
@@ -221,15 +215,7 @@ function syncDietChips(){
     ch.setAttribute('aria-checked', on ? 'true' : 'false');
   });
   $('#veganNote').classList.toggle('hidden', !selectedDiets.has('Vegan'));
-  const conflictKey = getDietConflictKey(selectedDiets);
-  $('#dietConflictBox').classList.toggle('hidden', !conflictKey);
-  if (conflictKey && $('#dietConflictMsg')) {
-    $('#dietConflictMsg').textContent = _dietConflictMsgs[conflictKey] || _dietConflictMsgs.vegan;
-  }
-  if (conflictKey !== _lastDietConflictKey) {
-    $('#dietConflictAck').checked = false;
-    _lastDietConflictKey = conflictKey;
-  }
+  if (dietConflictCtrl) dietConflictCtrl.sync();
 }
 $('#dietChips').onclick = e=>{
   const ch = e.target.closest('.chip'); if (!ch) return;
@@ -254,6 +240,7 @@ function render(){
   $('#stepLbl').textContent = 'STEP '+step+' OF '+total;
   $('#back').classList.toggle('hidden', step===1);
   $('#next').innerHTML = step===total ? 'Finish &amp; Go to Dashboard &rarr;' : {{ t('next')|tojson }}+' &rarr;';
+  if (dietConflictCtrl) dietConflictCtrl.sync();
 }
 $('#notes').oninput = e => $('#cnt').textContent = e.target.value.length;
 $('#cnt').textContent = $('#notes').value.length;
@@ -277,9 +264,9 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
   }
   if (step === 3) {
     if (!selectedDiets.size) { $('#err').textContent='Please choose at least one food type.'; return; }
-    const conflictKey = getDietConflictKey(selectedDiets);
-    if (conflictKey && !$('#dietConflictAck').checked) {
-      $('#err').textContent = _dietConflictMsgs[conflictKey] || _dietConflictMsgs.vegan;
+    const cst = dietConflictCtrl ? dietConflictCtrl.evaluate() : { hasConflict: false, message: '' };
+    if (cst.hasConflict && !$('#dietConflictAck').checked) {
+      $('#err').textContent = cst.message;
       return;
     }
   }
@@ -292,6 +279,7 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
     const el = $('#'+k); d[k] = el ? el.value.trim() : '';
   });
   d.diet = [...selectedDiets];
+  d.diet_conflict_confirmed = Boolean(dietConflictCtrl && dietConflictCtrl.isConfirmed());
   d.meal_routine = [...selectedRoutine];
   d.tz = getBrowserTz();
   const r = await api('/api/profile', d); location = r.next;

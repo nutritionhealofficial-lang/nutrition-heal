@@ -1,0 +1,234 @@
+{% extends "app_shell.html" %}
+{% from "_macros.html" import back_bar with context %}
+{% block title %}{{ t('build_own_recipe') }} - NutritionHeal{% endblock %}
+{% block body_class %}nh-rt-body{% endblock %}
+{% block back_bar %}{{ back_bar('/recipes') }}{% endblock %}
+{% block content %}
+<section class="nh-rt-page">
+  <div class="nh-rt-hero nh-rt-hero-compact">
+    <span class="nh-rt-hero-ico" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+    </span>
+    <div>
+      <h1 class="nh-rt-title">{{ t('build_own_recipe') }}</h1>
+      <p class="mut nh-rt-sub">Search dishes from any cuisine, adjust servings and get step-by-step recipes. Dishes here are not logged to your nutrition history.</p>
+    </div>
+  </div>
+
+  <div class="nh-rt-build-layout">
+    <!-- Left / Top: Dish Search -->
+    <div class="card nh-rt-panel">
+      <div class="nh-rt-search-bar">
+        <div class="field grow" style="margin:0">
+          <label class="sr-only" for="rbQuery">Search dishes</label>
+          <input id="rbQuery" type="search" placeholder="Search dishes (e.g. Chapati, Vangi Bhaji, Poha, Omelette, Rice)..." autocomplete="off">
+        </div>
+        <div class="field" style="margin:0;min-width:170px">
+          <label class="sr-only" for="rbSection">Cuisine or State</label>
+          <select id="rbSection">
+            <option value="__all__">All Cuisines &amp; States</option>
+            {% for s in sections %}
+            <option value="{{ s.name }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="mut nh-rt-search-hint">Commercially packaged snacks and ready-to-eat items are excluded from home recipe building.</div>
+      <div id="rbResults" class="nh-rt-dish-list" aria-live="polite">
+        <p class="mut" style="margin:.4rem 0">Type a dish name above to search across all cuisines.</p>
+      </div>
+    </div>
+
+    <!-- Right / Bottom: Compact Selected Dishes Summary -->
+    <aside class="card nh-rt-summary-card" aria-label="Selected Dishes">
+      <div class="row between" style="align-items:center;margin-bottom:.65rem">
+        <h2 style="margin:0;font-size:1.05rem">Selected Dishes</h2>
+        <span class="pill" id="rbCountPill">0 dishes</span>
+      </div>
+      <div id="rbSelectedList" class="nh-rt-sel-list">
+        <p class="mut" style="font-size:.86rem;margin:.3rem 0">Add one or more dishes from the search list to build your meal recipe set.</p>
+      </div>
+      <form id="rbSubmitForm" method="POST" action="/recipes/results" style="margin-top:1rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="items" id="rbItemsInput" value="[]">
+        <input type="hidden" name="title" value="Custom Recipe Meal">
+        <input type="hidden" name="subtitle" id="rbSubInput" value="">
+        <input type="hidden" name="back" value="/recipes/build">
+        <input type="hidden" name="source_type" value="custom">
+        <input type="hidden" name="save_selection" value="1">
+        <button type="submit" class="btn btn-p nh-rt-btn-full" id="rbGetBtn" disabled>
+          <span>{{ t('get_step_recipes') }}</span>
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </form>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+(function(){
+  const qEl = $('#rbQuery');
+  const secEl = $('#rbSection');
+  const resEl = $('#rbResults');
+  const selEl = $('#rbSelectedList');
+  const countPill = $('#rbCountPill');
+  const getBtn = $('#rbGetBtn');
+  const itemsInput = $('#rbItemsInput');
+  const subInput = $('#rbSubInput');
+  const form = $('#rbSubmitForm');
+
+  const selected = new Map();
+  let timer = null;
+
+  function fmtQty(q){
+    return Number.isInteger(q) ? String(q) : q.toFixed(1);
+  }
+
+  function renderSelected(){
+    const list = [...selected.values()];
+    countPill.textContent = `${list.length} ${list.length === 1 ? 'dish' : 'dishes'}`;
+    getBtn.disabled = list.length === 0;
+    if (!list.length) {
+      selEl.innerHTML = '<p class="mut" style="font-size:.86rem;margin:.3rem 0">Add one or more dishes from the search list to build your meal recipe set.</p>';
+      return;
+    }
+    selEl.innerHTML = list.map(it => `
+      <div class="nh-rt-sel-row" data-key="${esc(it.key)}">
+        <div class="nh-rt-sel-info">
+          <strong>${esc(it.name)}</strong>
+          <small class="mut">${esc(it.state_section || 'Indian')} &bull; ${fmtQty(it.qty)} ${it.qty === 1 ? 'serving' : 'servings'}</small>
+        </div>
+        <div class="nh-rt-sel-ctrl">
+          <button type="button" class="nh-rt-qty-btn" data-act="dec" data-key="${esc(it.key)}" aria-label="Decrease servings">&minus;</button>
+          <span class="nh-rt-qty-val">${fmtQty(it.qty)}</span>
+          <button type="button" class="nh-rt-qty-btn" data-act="inc" data-key="${esc(it.key)}" aria-label="Increase servings">+</button>
+          <button type="button" class="nh-rt-rm-btn" data-act="rm" data-key="${esc(it.key)}" aria-label="Remove ${esc(it.name)}">&times;</button>
+        </div>
+      </div>
+    `).join('');
+
+    $$('.nh-rt-qty-btn, .nh-rt-rm-btn', selEl).forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.key;
+        const item = selected.get(k);
+        if (!item) return;
+        if (btn.dataset.act === 'rm') {
+          selected.delete(k);
+        } else if (btn.dataset.act === 'dec') {
+          item.qty = Math.max(0.5, Math.round((item.qty - 0.5) * 2) / 2);
+        } else if (btn.dataset.act === 'inc') {
+          item.qty = Math.min(20, Math.round((item.qty + 0.5) * 2) / 2);
+        }
+        renderSelected();
+        syncResultButtons();
+      };
+    });
+  }
+
+  function syncResultButtons(){
+    $$('[data-add-id]', resEl).forEach(btn => {
+      const k = btn.dataset.addId;
+      const inSel = selected.has(k);
+      btn.textContent = inSel ? '✓ Added' : '+ Add';
+      btn.classList.toggle('is-added', inSel);
+    });
+  }
+
+  async function runSearch(){
+    const q = qEl.value.trim();
+    const sec = secEl.value;
+    if (!q && sec === '__all__') {
+      resEl.innerHTML = '<p class="mut" style="margin:.4rem 0">Type a dish name above to search across all cuisines.</p>';
+      return;
+    }
+    resEl.innerHTML = '<p class="mut" style="margin:.4rem 0">Searching dishes...</p>';
+    try {
+      const qs = new URLSearchParams({ limit: '30', meta: '1', exclude_packaged: '1', cuisine: '__none__' });
+      if (q) qs.set('q', q);
+      if (sec && sec !== '__all__') qs.set('section', sec);
+      const data = await api('/api/foods?' + qs.toString());
+      const items = (data && data.items) || [];
+      if (!items.length) {
+        const sugg = (data && data.suggestions) || [];
+        if (sugg.length) {
+          resEl.innerHTML = '<p class="mut" style="margin:.3rem 0 .5rem">No exact match found. Closest dishes:</p>' + renderItems(sugg);
+        } else {
+          resEl.innerHTML = '<p class="mut" style="margin:.4rem 0">No matching homemade dishes found. Try a different spelling or cuisine.</p>';
+        }
+      } else {
+        resEl.innerHTML = renderItems(items);
+      }
+      bindAddButtons(items.length ? items : ((data && data.suggestions) || []));
+    } catch (err) {
+      resEl.innerHTML = `<p class="mut" style="color:#b91c1c">${esc(err.message || 'Search failed')}</p>`;
+    }
+  }
+
+  function renderItems(items){
+    return items.map(f => {
+      const key = f.id || f.name_en;
+      const inSel = selected.has(key);
+      return `
+        <div class="nh-rt-dish-row">
+          <div class="nh-rt-dish-meta">
+            <strong>${esc(f.name)}</strong>
+            <small class="mut">${esc(f.state_section || '')}${f.sub_region ? ' · ' + esc(f.sub_region) : ''} &bull; ${esc(f.unit || '1 serving')}</small>
+          </div>
+          <button type="button" class="nh-rt-add-btn${inSel ? ' is-added' : ''}" data-add-id="${esc(key)}">${inSel ? '✓ Added' : '+ Add'}</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function bindAddButtons(items){
+    const byKey = new Map(items.map(f => [f.id || f.name_en, f]));
+    $$('[data-add-id]', resEl).forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.addId;
+        const f = byKey.get(key);
+        if (!f) return;
+        if (selected.has(key)) {
+          toast('Already added — adjust servings in Selected Dishes.');
+          return;
+        }
+        selected.set(key, {
+          key,
+          id: f.id || '',
+          name: f.name_en || f.name,
+          state_section: f.state_section || '',
+          unit: f.unit || '1 serving',
+          qty: 1
+        });
+        renderSelected();
+        syncResultButtons();
+      };
+    });
+  }
+
+  qEl.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(runSearch, 200);
+  };
+  secEl.onchange = runSearch;
+
+  form.onsubmit = (e) => {
+    const list = [...selected.values()].map(x => ({
+      id: x.id,
+      name: x.name,
+      qty: x.qty,
+      state_section: x.state_section,
+      unit: x.unit
+    }));
+    if (!list.length) {
+      e.preventDefault();
+      toast('Please select at least one dish.');
+      return;
+    }
+    itemsInput.value = JSON.stringify(list);
+    subInput.value = `${list.length} selected ${list.length === 1 ? 'dish' : 'dishes'} · Custom Recipe Build`;
+  };
+})();
+</script>
+{% endblock %}

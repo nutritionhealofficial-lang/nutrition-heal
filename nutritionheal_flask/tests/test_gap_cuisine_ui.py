@@ -82,10 +82,9 @@ class TestGapCuisineSelectionUI(unittest.TestCase):
         res = self.client.get("/analysis/preferences")
         self.assertEqual(res.status_code, 200)
         html = res.get_data(as_text=True)
-        self.assertIn("getDietConflictKey", html)
-        self.assertIn("Jain and Non-Vegetarian", html)
-        self.assertIn("_lastPrefConflictKey", html)
+        self.assertIn("NHDietConflict.bind", html)
         self.assertIn("prefDietConflictMsg", html)
+        self.assertIn("prefConflictCancelBtn", html)
 
     def test_manual_food_search_prioritizes_exact_and_plain_food_matches(self):
         # Searching "Rice" with Maharashtrian preference must rank Plain rice ahead of Rice kheer / Rice bhakri

@@ -1,0 +1,275 @@
+{% extends "app_shell.html" %}
+{% from "_macros.html" import back_bar with context %}
+{% block title %}{{ source_title }} - NutritionHeal{% endblock %}
+{% block body_class %}nh-rt-body{% endblock %}
+{% block back_bar %}{{ back_bar(back_href or '/recipes') }}{% endblock %}
+{% block content %}
+<section class="nh-rt-page">
+  <div class="nh-rt-hero nh-rt-hero-compact">
+    <span class="nh-rt-hero-ico" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+    </span>
+    <div>
+      <h1 class="nh-rt-title">{{ source_title }}</h1>
+      {% if source_sub %}<p class="mut nh-rt-sub">{{ source_sub }}</p>{% endif %}
+    </div>
+  </div>
+
+  {% if review_mode and avail_count > 0 %}
+  <div class="nh-rt-review-banner" role="status">
+    <strong>Localhost Review Mode:</strong> Draft and reference-checked home-style recipes are visible for review only. Only approved <code>publish_ready</code> recipes are shown in production.
+  </div>
+  {% endif %}
+
+  {% if not cards %}
+  <div class="card nh-rt-empty">
+    <h2>No Dishes Selected</h2>
+    <p class="mut">Select dishes using Build Your Own Recipe or choose a previously logged meal to view recipes.</p>
+    <div class="row wrapf" style="justify-content:center;gap:.75rem;margin-top:1rem">
+      <a class="btn btn-p" href="/recipes/build">{{ t('build_recipe_btn') }} &rarr;</a>
+      <a class="btn btn-soft" href="/recipes/selections">{{ t('get_recipe_from_sel') }}</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="nh-rt-results-list" id="rtResultsList">
+    {% for c in cards %}
+    {% if c.available and c.recipe %}
+    {% set rec = c.recipe %}
+    <details class="card nh-rt-rec-card" data-card-idx="{{ loop.index0 }}" data-base-servings="{{ rec.base_servings }}" data-req-servings="{{ c.requested_servings }}" data-dish-name="{{ c.dish_name }}"{% if loop.index0 == first_avail_idx %} open{% endif %}>
+      <summary class="nh-rt-rec-head">
+        <div class="nh-rt-rec-head-left">
+          <div class="row wrapf" style="gap:.4rem;align-items:center">
+            <h2 class="nh-rt-rec-title">{{ c.dish_name }}</h2>
+            <span class="nh-rt-badge {{ 'nh-rt-badge-ok' if not c.requires_review else 'nh-rt-badge-rev' }}">{{ c.review_badge }}</span>
+          </div>
+          <div class="nh-rt-rec-meta mut">
+            <span>Servings: <b class="rt-serv-disp">{{ c.requested_servings }}</b></span>
+            {% if rec.prep_time_minutes is not none %}<span>&bull; Prep: <b>{{ rec.prep_time_minutes }} min</b></span>{% endif %}
+            {% if rec.cook_time_minutes is not none %}<span>&bull; Cook: <b>{{ rec.cook_time_minutes }} min</b></span>{% endif %}
+          </div>
+        </div>
+        <span class="nh-rt-chev" aria-hidden="true">⌄</span>
+      </summary>
+
+      <div class="nh-rt-rec-body">
+        <div class="nh-rt-scale-bar">
+          <div>
+            <strong>Adjust Servings</strong>
+            <small class="mut" style="display:block">Base recipe yield: {{ rec.yield_description }}</small>
+          </div>
+          <div class="nh-rt-sel-ctrl">
+            <button type="button" class="nh-rt-qty-btn rt-scale-dec" aria-label="Decrease servings">&minus;</button>
+            <span class="nh-rt-qty-val rt-scale-val">{{ c.requested_servings }}</span>
+            <button type="button" class="nh-rt-qty-btn rt-scale-inc" aria-label="Increase servings">+</button>
+          </div>
+        </div>
+
+        <div class="nh-rt-two-col">
+          <div class="nh-rt-subsec">
+            <h3>Ingredients <small class="mut">(check items you already have)</small></h3>
+            <ul class="nh-rt-ing-list">
+              {% for ing in rec.ingredients %}
+              <li class="nh-rt-ing-row">
+                <label class="nh-rt-ing-lbl">
+                  <input type="checkbox" class="rt-ing-chk"
+                    data-dish="{{ c.dish_name }}"
+                    data-name="{{ ing.name }}"
+                    data-unit="{{ ing.unit }}"
+                    data-base-qty="{{ ing.base_quantity if ing.base_quantity is not none else '' }}"
+                    data-scalable="{{ '1' if ing.scalable else '0' }}">
+                  <span class="rt-ing-name">{{ ing.name }}</span>
+                </label>
+                <span class="rt-ing-qty">{% if ing.quantity is not none %}{{ ing.quantity }}{% if ing.unit %} {{ ing.unit }}{% endif %}{% elif ing.unit %}{{ ing.unit }}{% endif %}</span>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div class="nh-rt-subsec">
+            <h3>Step-by-Step Instructions</h3>
+            <ol class="nh-rt-steps">
+              {% for st in rec.steps %}
+              <li>{{ st }}</li>
+              {% endfor %}
+            </ol>
+          </div>
+        </div>
+
+        {% if rec.tips %}
+        <div class="nh-rt-tips">
+          <strong>Cooking Tips &amp; Notes</strong>
+          <ul>
+            {% for tip in rec.tips %}<li>{{ tip }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if rec.allergens or rec.allergen_note or rec.source_references %}
+        <div class="nh-rt-source-box">
+          {% if rec.allergens %}
+          <div><strong>Allergens:</strong> {{ rec.allergens|join(', ') }}</div>
+          {% endif %}
+          {% if rec.allergen_note %}
+          <div class="mut" style="font-size:.82rem">{{ rec.allergen_note }}</div>
+          {% endif %}
+          <div class="mut" style="font-size:.82rem;margin-top:.25rem">
+            <strong>Status:</strong> {{ rec.verification_status or 'unverified' }}
+            {% if rec.recipe_id %} &bull; <code>{{ rec.recipe_id }}</code>{% endif %}
+          </div>
+          {% if rec.source_references %}
+          <div style="font-size:.82rem;margin-top:.25rem">
+            <strong>References:</strong>
+            {% for ref in rec.source_references %}
+              <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer">{{ ref.url }}</a>{% if ref.relationship %} <span class="mut">({{ ref.relationship }})</span>{% endif %}{% if not loop.last %}; {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </details>
+    {% else %}
+    <article class="card nh-rt-unavail-card">
+      <div class="row between wrapf" style="gap:.5rem;align-items:center">
+        <div>
+          <h2 class="nh-rt-rec-title" style="margin:0">{{ c.dish_name }}</h2>
+          <small class="mut">Requested servings: {{ c.requested_servings }}{% if c.state_section %} &bull; {{ c.state_section }}{% endif %}</small>
+        </div>
+        <span class="nh-rt-badge {{ 'nh-rt-badge-pkg' if c.availability == 'excluded_packaged' else 'nh-rt-badge-soon' }}">
+          {{ 'Packaged Item Excluded' if c.availability == 'excluded_packaged' else t('recipe_coming_soon') }}
+        </span>
+      </div>
+      <p class="mut" style="margin:.45rem 0 0;font-size:.88rem">{{ c.message or t('recipe_coming_soon') }}</p>
+    </article>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  {% if avail_count > 0 %}
+  <section class="card nh-rt-missing-card mt" id="rtMissingCard" aria-live="polite">
+    <div class="row between wrapf" style="gap:.5rem;align-items:center;margin-bottom:.6rem">
+      <div>
+        <h2 style="margin:0;font-size:1.1rem">Combined Missing Ingredients</h2>
+        <small class="mut">Unchecked ingredients across all available recipes. Quantities are combined only when ingredient name and unit match.</small>
+      </div>
+      <span class="pill" id="rtMissingCount">0 items</span>
+    </div>
+    <ul id="rtMissingList" class="nh-rt-missing-list"></ul>
+  </section>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+(function(){
+  function fmtNum(v){
+    const r = Math.round(v * 100) / 100;
+    if (Math.abs(r - Math.round(r)) < 1e-6) return String(Math.round(r));
+    if (Math.abs(r * 10 - Math.round(r * 10)) < 1e-6) return r.toFixed(1);
+    return String(r);
+  }
+
+  function rescaleCard(card){
+    const base = Math.max(0.5, parseFloat(card.dataset.baseServings) || 1);
+    const req = Math.max(0.5, parseFloat(card.dataset.reqServings) || 1);
+    const factor = req / base;
+    const servDisp = $('.rt-serv-disp', card);
+    const scaleVal = $('.rt-scale-val', card);
+    if (servDisp) servDisp.textContent = fmtNum(req);
+    if (scaleVal) scaleVal.textContent = fmtNum(req);
+
+    $$('.nh-rt-ing-row', card).forEach(row => {
+      const chk = $('.rt-ing-chk', row);
+      const qtyEl = $('.rt-ing-qty', row);
+      if (!chk || !qtyEl) return;
+      const bq = chk.dataset.baseQty;
+      const unit = chk.dataset.unit || '';
+      const scalable = chk.dataset.scalable === '1';
+      if (bq !== '') {
+        const num = parseFloat(bq);
+        if (!Number.isNaN(num)) {
+          const val = scalable ? num * factor : num;
+          chk.dataset.curQty = String(val);
+          qtyEl.textContent = `${fmtNum(val)}${unit ? ' ' + unit : ''}`;
+          return;
+        }
+      }
+      chk.dataset.curQty = '';
+    });
+  }
+
+  function recomputeMissing(){
+    const listEl = $('#rtMissingList');
+    const countEl = $('#rtMissingCount');
+    if (!listEl || !countEl) return;
+    const map = new Map();
+    const order = [];
+    $$('.rt-ing-chk').forEach(chk => {
+      const row = chk.closest('.nh-rt-ing-row');
+      if (row) row.classList.toggle('is-have', chk.checked);
+      if (chk.checked) return;
+      const name = (chk.dataset.name || '').trim();
+      if (!name) return;
+      const unit = (chk.dataset.unit || '').trim();
+      const key = `${name.toLowerCase()}||${unit.toLowerCase()}`;
+      if (!map.has(key)) {
+        map.set(key, { name, unit, qty: null, dishes: new Set() });
+        order.push(key);
+      }
+      const entry = map.get(key);
+      if (chk.dataset.dish) entry.dishes.add(chk.dataset.dish);
+      const cur = chk.dataset.curQty;
+      if (cur !== undefined && cur !== '') {
+        const n = parseFloat(cur);
+        if (!Number.isNaN(n)) entry.qty = (entry.qty || 0) + n;
+      }
+    });
+
+    countEl.textContent = `${order.length} ${order.length === 1 ? 'item' : 'items'}`;
+    if (!order.length) {
+      listEl.innerHTML = '<li class="mut" style="padding:.35rem 0">You have all ingredients checked off!</li>';
+      return;
+    }
+    listEl.innerHTML = order.map(k => {
+      const e = map.get(k);
+      const qtyTxt = e.qty !== null ? `${fmtNum(e.qty)}${e.unit ? ' ' + e.unit : ''}` : (e.unit || '');
+      const dishTxt = [...e.dishes].join(', ');
+      return `
+        <li class="nh-rt-missing-row">
+          <div>
+            <strong>${esc(e.name)}</strong>
+            ${dishTxt ? `<small class="mut" style="display:block">${esc(dishTxt)}</small>` : ''}
+          </div>
+          <span class="nh-rt-missing-qty">${esc(qtyTxt)}</span>
+        </li>
+      `;
+    }).join('');
+  }
+
+  $$('.nh-rt-rec-card').forEach(card => {
+    rescaleCard(card);
+    const dec = $('.rt-scale-dec', card);
+    const inc = $('.rt-scale-inc', card);
+    if (dec) dec.onclick = () => {
+      const cur = parseFloat(card.dataset.reqServings) || 1;
+      card.dataset.reqServings = String(Math.max(0.5, Math.round((cur - 0.5) * 2) / 2));
+      rescaleCard(card);
+      recomputeMissing();
+    };
+    if (inc) inc.onclick = () => {
+      const cur = parseFloat(card.dataset.reqServings) || 1;
+      card.dataset.reqServings = String(Math.min(20, Math.round((cur + 0.5) * 2) / 2));
+      rescaleCard(card);
+      recomputeMissing();
+    };
+    $$('.rt-ing-chk', card).forEach(chk => {
+      chk.onchange = recomputeMissing;
+    });
+  });
+
+  recomputeMissing();
+})();
+</script>
+{% endblock %}
