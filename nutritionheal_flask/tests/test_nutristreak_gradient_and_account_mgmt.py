@@ -102,10 +102,10 @@ def test_nutristreak_cyan_to_green_gradient_without_scoring_changes():
     assert ab["score"] >= 62.0 and ns.is_healthy_score(ab["score"])
     assert au["score"] < 34.0 and au["color"] == ns.COLOR_RED
 
-    # Completely healthy meal -> entire graph uses soft cyan -> teal -> green gradient
+    # Completely healthy meal -> entire graph uses exclusive cyan -> green gradient
     stops_all_healthy = ns.build_color_stops([aa, ab])
     assert [s["color"] for s in stops_all_healthy] == [
-        ns.COLOR_HEALTHY_CYAN, ns.COLOR_HEALTHY_TEAL, ns.COLOR_HEALTHY_GREEN,
+        ns.COLOR_HEALTHY_CYAN, ns.COLOR_HEALTHY_GREEN,
     ]
     assert stops_all_healthy[0]["t"] == 0.0 and stops_all_healthy[-1]["t"] == 1.0
 
@@ -116,6 +116,56 @@ def test_nutristreak_cyan_to_green_gradient_without_scoring_changes():
     assert ns.COLOR_HEALTHY_GREEN in mixed_colors
     assert ns.COLOR_RED in mixed_colors
     assert stops_mixed[-1]["color"] == ns.COLOR_RED
+
+
+def test_nutristreak_exact_palette_and_six_nutrition_scenarios():
+    # Exact approved palette hex codes
+    assert ns.COLOR_HEALTHY_CYAN == "#00D9EF"
+    assert ns.COLOR_HEALTHY_GREEN == "#39DF78"
+    assert ns.COLOR_YELLOW == "#F4CF45"
+    assert ns.COLOR_ORANGE == "#F49B38"
+    assert ns.COLOR_RED == "#F34B50"
+
+    healthy = {"name": "Moong Dal", "weight": 260.0, "score": 84.0, "color": ns.COLOR_HEALTHY_GREEN}
+    moderate = {"name": "White Rice", "weight": 220.0, "score": 55.0, "color": ns.COLOR_YELLOW}
+    heavy = {"name": "Cheese Pav Bhaji", "weight": 450.0, "score": 40.0, "color": ns.COLOR_ORANGE}
+    junk = {"name": "Fried Sweet", "weight": 500.0, "score": 20.0, "color": ns.COLOR_RED}
+
+    # 1. Healthy-only (exclusive 2-stop cyan -> green gradient)
+    s1 = ns.build_color_stops([healthy, healthy])
+    assert [s["color"] for s in s1] == ["#00D9EF", "#39DF78"]
+
+    # 2. Mostly healthy (healthy + minor moderate yellow + healthy)
+    s2 = ns.build_color_stops([healthy, moderate, healthy])
+    c2 = [s["color"] for s in s2]
+    assert "#00D9EF" in c2 and "#39DF78" in c2 and "#F4CF45" in c2
+    assert "#F34B50" not in c2
+
+    # 3. Mixed nutrition (healthy + heavy orange + healthy)
+    s3 = ns.build_color_stops([healthy, heavy, healthy])
+    c3 = [s["color"] for s in s3]
+    assert "#00D9EF" in c3 and "#39DF78" in c3 and "#F49B38" in c3
+
+    # 4. Heavy-food (orange + yellow)
+    s4 = ns.build_color_stops([heavy, moderate])
+    c4 = [s["color"] for s in s4]
+    assert "#F49B38" in c4 and "#F4CF45" in c4
+    assert "#00D9EF" not in c4 and "#39DF78" not in c4
+
+    # 5. Junk-heavy (healthy + two consecutive junk items coalesced without scattered duplicates)
+    s5 = ns.build_color_stops([healthy, junk, junk])
+    assert s5[0]["color"] == "#00D9EF"
+    assert s5[-1]["color"] == "#F34B50"
+
+    # 6. Junk-only (pure red, never forced green)
+    s6 = ns.build_color_stops([junk, junk])
+    assert all(s["color"] == "#F34B50" for s in s6)
+
+    # Dynamic shapes vary naturally across seeds (rising, falling, varied endpoints)
+    curves = [ns.build_artistic_curve(f"u_seed_{k}|2027-01-01", s3) for k in range(12)]
+    rising = sum(1 for c in curves if c[-1]["y"] > c[0]["y"])
+    falling = sum(1 for c in curves if c[-1]["y"] < c[0]["y"])
+    assert rising > 0 and falling > 0
 
 
 def test_reset_nutrition_data_clears_nutrition_preserves_profile_and_isolates_users(isolated_app):

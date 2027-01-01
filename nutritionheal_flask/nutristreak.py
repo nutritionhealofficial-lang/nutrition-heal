@@ -15,17 +15,16 @@ from datetime import datetime
 import meal_config as mc
 import nutrition_data as nd
 
-# NutriStreak palette — softly blended cyan-to-green gradient for healthy foods;
-# preserved yellow, orange, red, and neutral tones for non-healthy / unknown classifications.
-COLOR_HEALTHY_CYAN = "#2ec4d6"   # Healthy-food gradient start (soft cyan)
-COLOR_HEALTHY_TEAL = "#22c79a"   # Healthy-food gradient mid-blend (soft seafoam/teal)
-COLOR_HEALTHY_GREEN = "#2ebd59"  # Healthy-food gradient end (soft balanced green)
+# Exclusive 5-colour NutriStreak palette (plus neutral for insufficient data)
+COLOR_HEALTHY_CYAN = "#00D9EF"   # Healthy-food gradient cyan
+COLOR_HEALTHY_GREEN = "#39DF78"  # Healthy-food gradient green
+COLOR_HEALTHY_TEAL = COLOR_HEALTHY_GREEN  # Legacy alias (only 5 exclusive colours emitted)
 COLOR_BRIGHT_GREEN = COLOR_HEALTHY_GREEN  # >= 76 : Nutritionally balanced (single healthy class)
 COLOR_LIME = COLOR_HEALTHY_GREEN          # 62..75: Generally nutritious (single healthy class)
-COLOR_YELLOW = "#facc15"         # 48..61: Moderate nutritional imbalance
-COLOR_ORANGE = "#ff7a18"         # 34..47: Greater nutritional imbalance
-COLOR_RED = "#ff3b30"            # < 34  : Substantial nutritional imbalance
-COLOR_NEUTRAL = "#94a3b8"        # Insufficient nutritional data
+COLOR_YELLOW = "#F4CF45"         # 48..61: Moderate nutritional imbalance
+COLOR_ORANGE = "#F49B38"         # 34..47: Greater nutritional imbalance
+COLOR_RED = "#F34B50"            # < 34  : Substantial nutritional imbalance
+COLOR_NEUTRAL = "#94A3B8"        # Insufficient nutritional data
 
 _GRAMS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:g|gm|gms|grams|ml)\b", re.I)
 
@@ -223,14 +222,15 @@ def _extract_meal_food_assessments(meal_rows: list[dict]) -> list[dict]:
 
 
 def build_color_stops(assessments: list[dict]) -> list[dict]:
-    """Convert individual food assessments into proportional smooth gradient color stops (t in [0, 1]).
+    """Convert individual food assessments into broad, smooth, proportional gradient stops (t in [0, 1]).
 
-    - Preserves relative quantity/caloric weight of every food item.
-    - Healthy-food contributions (score >= 62) render as a smooth, softly blended cyan-to-green
-      gradient across their exact proportional span (or across the entire graph when all items
-      are healthy).
-    - Preserves yellow, orange, red, and neutral colours, intensity levels, and proportions.
-    - Does NOT force healthy endpoints or alter scoring/classification thresholds.
+    - Uses exclusively the 5 approved NutriStreak colours (#00D9EF, #39DF78, #F4CF45, #F49B38, #F34B50)
+      plus #94A3B8 for insufficient data.
+    - Healthy-food contributions (score >= 62) render as a broad, continuous cyan-to-green gradient
+      (#00D9EF <-> #39DF78), oriented so Green meets adjacent warm colours (yellow/orange/red)
+      for seamless transitions without dark blue, purple, pink, or muddy shades.
+    - Merges adjacent equivalent colour segments and avoids rapid fragmented micro-oscillations
+      while preserving genuine nutritional classifications and exact proportions.
     """
     if not assessments:
         return [{"t": 0.0, "color": COLOR_NEUTRAL, "score": None}, {"t": 1.0, "color": COLOR_NEUTRAL, "score": None}]
@@ -239,7 +239,6 @@ def build_color_stops(assessments: list[dict]) -> list[dict]:
         avg_s = round(sum(float(a["score"]) for a in assessments) / len(assessments), 1)
         return [
             {"t": 0.0, "color": COLOR_HEALTHY_CYAN, "score": avg_s},
-            {"t": 0.5, "color": COLOR_HEALTHY_TEAL, "score": avg_s},
             {"t": 1.0, "color": COLOR_HEALTHY_GREEN, "score": avg_s},
         ]
 
@@ -248,41 +247,107 @@ def build_color_stops(assessments: list[dict]) -> list[dict]:
         s0 = assessments[0]["score"]
         return [{"t": 0.0, "color": c0, "score": s0}, {"t": 1.0, "color": c0, "score": s0}]
 
-    total_w = sum(max(1.0, float(a.get("weight") or 20.0)) for a in assessments)
-    # Group contiguous healthy items so each healthy span gets a smooth cyan -> teal -> green blend
-    # while non-healthy items keep their exact proportional position and colour.
+    # Step 1: Coalesce contiguous segments sharing the same classification
+    segments: list[dict] = []
+    for a in assessments:
+        w = max(1.0, float(a.get("weight") or 20.0))
+        is_h = is_healthy_score(a.get("score"))
+        kind = "healthy" if is_h else a["color"]
+        if segments and segments[-1]["kind"] == kind:
+            segments[-1]["weight"] += w
+            if a.get("score") is not None:
+                segments[-1]["scores"].append(float(a["score"]))
+        else:
+            segments.append({
+                "kind": kind,
+                "color": COLOR_HEALTHY_GREEN if is_h else a["color"],
+                "weight": w,
+                "scores": [float(a["score"])] if a.get("score") is not None else [],
+            })
+
+    total_w = sum(seg["weight"] for seg in segments)
+
+    # Step 2: Prevent fragmented rainbow clutter on long multi-meal/multi-day sequences (> 4 segments)
+    # by absorbing only tiny (< 10% weight) sandwiched micro-fragments into their larger neighbor,
+    # never erasing a classification if it is the only occurrence of that severity.
+    while len(segments) > 4:
+        kind_counts: dict[str, int] = {}
+        for seg in segments:
+            kind_counts[seg["kind"]] = kind_counts.get(seg["kind"], 0) + 1
+        # Find smallest interior segment whose kind appears elsewhere (so no classification is lost)
+        cand_idx = None
+        cand_w = float("inf")
+        for idx in range(1, len(segments) - 1):
+            seg = segments[idx]
+            if seg["weight"] / total_w < 0.14 and kind_counts.get(seg["kind"], 0) > 1 and seg["weight"] < cand_w:
+                cand_w = seg["weight"]
+                cand_idx = idx
+        if cand_idx is None:
+            break
+        # Merge into the heavier adjacent neighbor
+        left_w = segments[cand_idx - 1]["weight"]
+        right_w = segments[cand_idx + 1]["weight"]
+        target = cand_idx - 1 if left_w >= right_w else cand_idx + 1
+        segments[target]["weight"] += segments[cand_idx]["weight"]
+        segments.pop(cand_idx)
+        # Re-coalesce if two identical neighbors now touch
+        merged: list[dict] = []
+        for seg in segments:
+            if merged and merged[-1]["kind"] == seg["kind"]:
+                merged[-1]["weight"] += seg["weight"]
+                merged[-1]["scores"].extend(seg["scores"])
+            else:
+                merged.append(seg)
+        segments = merged
+
+    # Step 3: Emit clean, broad gradient stops with Green facing warm neighbours (smooth transitions)
     stops: list[dict] = []
     cum_w = 0.0
-    n = len(assessments)
-    i = 0
-    while i < n:
-        a = assessments[i]
-        if is_healthy_score(a.get("score")):
-            start_w = cum_w
-            span_scores = []
-            while i < n and is_healthy_score(assessments[i].get("score")):
-                cum_w += max(1.0, float(assessments[i].get("weight") or 20.0))
-                span_scores.append(float(assessments[i]["score"]))
-                i += 1
-            end_w = cum_w
-            t0 = 0.0 if start_w <= 0.0 else round(start_w / total_w, 4)
-            t1 = 1.0 if i >= n else round(end_w / total_w, 4)
-            tm = round((t0 + t1) * 0.5, 4)
-            avg_s = round(sum(span_scores) / len(span_scores), 1)
-            stops.append({"t": t0, "color": COLOR_HEALTHY_CYAN, "score": avg_s})
-            if t1 - t0 >= 0.12:
-                stops.append({"t": tm, "color": COLOR_HEALTHY_TEAL, "score": avg_s})
-            if t1 > t0:
-                stops.append({"t": t1, "color": COLOR_HEALTHY_GREEN, "score": avg_s})
-        else:
-            w = max(1.0, float(a.get("weight") or 20.0))
-            mid = (cum_w + w * 0.5) / total_w
-            cum_w += w
-            t = 0.0 if i == 0 else (1.0 if i == n - 1 else round(mid, 4))
-            stops.append({"t": t, "color": a["color"], "score": a["score"]})
-            i += 1
+    m = len(segments)
+    for idx, seg in enumerate(segments):
+        start_w = cum_w
+        cum_w += seg["weight"]
+        end_w = cum_w
+        t0 = 0.0 if idx == 0 else round(start_w / total_w, 4)
+        t1 = 1.0 if idx == m - 1 else round(end_w / total_w, 4)
+        t_mid = round((t0 + t1) * 0.5, 4)
+        avg_s = round(sum(seg["scores"]) / len(seg["scores"]), 1) if seg["scores"] else None
 
-    # Ensure endpoints span [0.0, 1.0] cleanly
+        if seg["kind"] == "healthy":
+            if m == 1:
+                stops.append({"t": 0.0, "color": COLOR_HEALTHY_CYAN, "score": avg_s})
+                stops.append({"t": 1.0, "color": COLOR_HEALTHY_GREEN, "score": avg_s})
+            elif idx == 0:
+                # Start healthy -> warm: Cyan at outer start, Green meeting warm section
+                stops.append({"t": 0.0, "color": COLOR_HEALTHY_CYAN, "score": avg_s})
+                stops.append({"t": round(t1 * 0.85, 4), "color": COLOR_HEALTHY_GREEN, "score": avg_s})
+            elif idx == m - 1:
+                # Warm -> end healthy: Green meeting warm section, transitioning cleanly to Green/Cyan
+                if t1 - t0 >= 0.25:
+                    stops.append({"t": round(t0 + (t1 - t0) * 0.20, 4), "color": COLOR_HEALTHY_GREEN, "score": avg_s})
+                    stops.append({"t": 1.0, "color": COLOR_HEALTHY_CYAN, "score": avg_s})
+                else:
+                    stops.append({"t": 1.0, "color": COLOR_HEALTHY_GREEN, "score": avg_s})
+            else:
+                # Interior healthy span between two warm spans: keep Green so both boundaries blend smoothly
+                stops.append({"t": t_mid, "color": COLOR_HEALTHY_GREEN, "score": avg_s})
+        else:
+            col = seg["color"]
+            if m == 1:
+                stops.append({"t": 0.0, "color": col, "score": avg_s})
+                stops.append({"t": 1.0, "color": col, "score": avg_s})
+            elif idx == 0:
+                stops.append({"t": 0.0, "color": col, "score": avg_s})
+                if t1 >= 0.22:
+                    stops.append({"t": round(t1 * 0.72, 4), "color": col, "score": avg_s})
+            elif idx == m - 1:
+                if (t1 - t0) >= 0.22:
+                    stops.append({"t": round(t0 + (t1 - t0) * 0.28, 4), "color": col, "score": avg_s})
+                stops.append({"t": 1.0, "color": col, "score": avg_s})
+            else:
+                stops.append({"t": t_mid, "color": col, "score": avg_s})
+
+    # Ensure endpoints span [0.0, 1.0] cleanly and strictly non-decreasing t
     if stops and stops[0]["t"] > 0.0:
         stops[0]["t"] = 0.0
     if stops and stops[-1]["t"] < 1.0:
