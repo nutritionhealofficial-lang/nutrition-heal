@@ -42,6 +42,18 @@ REC_CUISINES = {  # recommendation groups -> specific food cuisines
 CUISINE_TO_GROUP = {"Punjabi": "North Indian", "Rajasthani": "North Indian", "Kashmiri": "North Indian",
                     "Gujarati": "Others", "Bengali": "Others", "Hyderabadi": "Others", "Goan": "Others",
                     "Other": "Others"}
+_KNOWN_CUISINES = {n for n, _ in CUISINES} | {"North Indian"}
+
+
+def _resolve_cuisine_names(cuisine_group):
+    """Resolve either a REC_CUISINES group name or an individual cuisine name to its filter set."""
+    if not cuisine_group:
+        return set()
+    if cuisine_group in REC_CUISINES:
+        return set(REC_CUISINES[cuisine_group])
+    if cuisine_group in _KNOWN_CUISINES:
+        return {cuisine_group}
+    return set()
 BUDGETS = {
     "budget": ("Budget Friendly", 0, 100),
     "everyday": ("Everyday", 0, 250),
@@ -1183,7 +1195,7 @@ def analyze_gap(profile, consumed, cuisine_group=None, budget=None, prefs=None, 
     if (prefs or {}).get("food_pref") == "Quick & Easy Meals":
         max_cook = min(max_cook, 20)
     lo, hi = BUDGETS.get(budget or "", (None, 101, 250) if budget == "medium" else (None, 0, 10 ** 6))[1:]
-    cui_names = set(REC_CUISINES.get(cuisine_group or "", []))
+    cui_names = _resolve_cuisine_names(cuisine_group)
 
     # Drop unclassifiable dishes (never guess diet) and strictly enforce diet & allergies
     base_pool = []
@@ -1661,7 +1673,7 @@ def build_gap_combos(profile, consumed, cuisine_group=None, budget="budget", pag
         }
 
     diet = (prefs or {}).get("meal_type") or profile.get("diet")
-    cui_names = set(REC_CUISINES.get(cuisine_group or "", []))
+    cui_names = _resolve_cuisine_names(cuisine_group)
     kcal_cap = pending["kcal"] * 1.15 if pending["kcal"] > 0 else 10 ** 6
     fat_cap = max(pending["fats"] * 1.35, 18.0) if pending["fats"] > 0 else 25.0
 

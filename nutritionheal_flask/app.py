@@ -352,6 +352,8 @@ def cuisine_img(name):
     slug = re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_") or "other"
     if slug in ("other", "others"):
         return url_for("static", filename="img/cuisines/other.svg", v="3")
+    if slug == "north_indian":
+        slug = "punjabi"
     for ext in ("webp", "png", "jpg"):
         p = os.path.join(_STATIC_IMG, "cuisines", f"{slug}.{ext}")
         if os.path.isfile(p):
@@ -363,6 +365,8 @@ def cuisine_landmark(name):
     slug = re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_") or "other"
     if slug in ("other", "others"):
         return None
+    if slug == "north_indian":
+        slug = "punjabi"
     p = os.path.join(_STATIC_IMG, "landmarks", f"{slug}.svg")
     if os.path.isfile(p):
         return url_for("static", filename=f"img/landmarks/{slug}.svg", v="2")
@@ -399,7 +403,7 @@ def inject():
                 user=u, contact_email=CONTACT_EMAIL, auth_api_url=AUTH_API_URL, nd=nd, mc=mc,
                 meal_label=lambda mid: meal_label_i18n(mid, lang),
                 user_tz=tz_name, local_today=local_today(tz_name, u),
-                food_img=food_img, cuisine_img=cuisine_img, meal_img=meal_img)
+                food_img=food_img, cuisine_img=cuisine_img, cuisine_landmark=cuisine_landmark, meal_img=meal_img)
 
 
 @app.after_request
@@ -3145,13 +3149,39 @@ def flow_overview():
     return render_template("overview.html", ov=ov, active="analysis")
 
 
+def _gap_cuisine_context(selected_raw):
+    """Build compact 6-card cuisine list and full popup cuisine list using shared finalized assets."""
+    primary_five = ["Maharashtrian", "South Indian", "North Indian", "Indian Street Food", "Chinese"]
+    all_names = [n for n, _ in nd.CUISINES if n != "Other"] + ["North Indian", "Other"]
+    all_cuisines = [
+        dict(
+            id=n,
+            label=n,
+            img=cuisine_img(n),
+            landmark=cuisine_landmark(n),
+            is_other=(n in ("Other", "Others")),
+        )
+        for n in all_names
+    ]
+    raw = (selected_raw or "").strip()
+    valid_all = set(all_names) | set(nd.REC_CUISINES.keys())
+    if raw in primary_five:
+        sel = raw
+    elif raw in valid_all and raw != "Others":
+        sel = raw
+    else:
+        mapped = nd.CUISINE_TO_GROUP.get(raw, raw)
+        sel = mapped if mapped in nd.REC_CUISINES else "Maharashtrian"
+    return all_cuisines, sel
+
+
 @app.get("/analysis/gap")
 @login_required()
 def flow_gap():
     u = me()
     mt = (request.args.get("meal_time") or flow().get("meal_time") or "").strip()
     day_str = parse_iso_date(request.args.get("day")) or flow().get("day") or local_today(u=u)
-    sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
+    all_cuisines, sel = _gap_cuisine_context(request.args.get("cuisine") or flow().get("cuisine"))
     if mt and (mc.is_valid(mt) or mt in mc.LEGACY_LABEL):
         ma = meal_analysis(u, mt, day_str=day_str)
         rows = [
@@ -3163,15 +3193,13 @@ def flow_gap():
         return render_template("gap.html", s=summary(u, day=day_str), ma=ma, rows=rows,
                                primary_gap=ma["primary_gap"], goal_completed=ma["meal_completed"],
                                meal_time=mt, meal_label=ma["meal_label"], day=day_str,
-                               groups=list(nd.REC_CUISINES),
-                               sel=sel if sel in nd.REC_CUISINES else "Maharashtrian",
-                               budgets=nd.BUDGETS)
+                               groups=list(nd.REC_CUISINES), all_cuisines=all_cuisines,
+                               sel=sel, budgets=nd.BUDGETS)
     s = summary(u, day=day_str)
     return render_template("gap.html", s=s, ma=None, rows=s["pending_rows"], primary_gap=s["primary_gap"],
                            goal_completed=s["goal_completed"], meal_time="", meal_label="", day=day_str,
-                           groups=list(nd.REC_CUISINES),
-                           sel=sel if sel in nd.REC_CUISINES else "Maharashtrian",
-                           budgets=nd.BUDGETS)
+                           groups=list(nd.REC_CUISINES), all_cuisines=all_cuisines,
+                           sel=sel, budgets=nd.BUDGETS)
 
 
 @app.get("/analysis/recommendations")
@@ -3183,6 +3211,10 @@ def flow_recs():
     day_str = parse_iso_date(request.args.get("day")) or flow().get("day") or local_today(u=u)
     sel = nd.CUISINE_TO_GROUP.get(flow().get("cuisine"), flow().get("cuisine"))
     default_grp = sel if sel in nd.REC_CUISINES else "Maharashtrian"
+    chosen_group = (request.args.get("cuisine") or default_grp).strip() or default_grp
+    rec_groups = list(nd.REC_CUISINES)
+    if chosen_group not in rec_groups and chosen_group in ({n for n, _ in nd.CUISINES} | {"North Indian"}):
+        rec_groups.append(chosen_group)
     s = summary(u, day=day_str)
     if mt and (mc.is_valid(mt) or mt in mc.LEGACY_LABEL):
         ma = meal_analysis(u, mt, day_str=day_str)
@@ -3193,14 +3225,14 @@ def flow_recs():
         ]
         return render_template("recs.html", s=s, ma=ma, rows=rows, primary_gap=ma["primary_gap"],
                                goal_completed=ma["meal_completed"], meal_time=mt, meal_label=ma["meal_label"], day=day_str,
-                               groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
-                               group=request.args.get("cuisine", default_grp),
+                               groups=rec_groups, budgets=nd.BUDGETS,
+                               group=chosen_group,
                                budget=request.args.get("budget", "budget"),
                                prices_available=gap_pricing.is_available())
     return render_template("recs.html", s=s, ma=None, rows=s["pending_rows"], primary_gap=s["primary_gap"],
                            goal_completed=s["goal_completed"], meal_time="", meal_label="", day=day_str,
-                           groups=list(nd.REC_CUISINES), budgets=nd.BUDGETS,
-                           group=request.args.get("cuisine", default_grp),
+                           groups=rec_groups, budgets=nd.BUDGETS,
+                           group=chosen_group,
                            budget=request.args.get("budget", "budget"),
                            prices_available=gap_pricing.is_available())
 
