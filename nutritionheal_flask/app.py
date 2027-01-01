@@ -27,6 +27,7 @@ import db
 import meal_config as mc
 import nutristreak
 import nutrition_data as nd
+import recipe_catalog as rc
 import vision
 from i18n import LANGS, TEXT as I18N_TEXT, t as translate
 
@@ -322,8 +323,27 @@ def login_required(onboarded=True):
 def csrf_guard():
     session.setdefault("csrf", secrets.token_hex(16))
     if request.method in ("POST", "PUT", "DELETE"):
-        if request.headers.get("X-CSRF-Token") != session["csrf"]:
-            return jsonify(error="Session expired, please refresh the page"), 400
+        expected = str(session.get("csrf") or "")
+        provided = request.headers.get("X-CSRF-Token")
+        if not provided and not request.path.startswith("/api/"):
+            provided = request.form.get("csrf_token")
+        if not expected or not provided or not secrets.compare_digest(str(provided), expected):
+            if request.path.startswith("/api/") or request.is_json or "application/json" in (request.headers.get("Accept") or ""):
+                return jsonify(error="Session expired, please refresh the page"), 400
+            # Graceful HTML handling for browser form POST when session/CSRF expired (never raw JSON)
+            back = _safe_return_path(request.form.get("back") or "/recipes", default="/recipes")
+            return (
+                f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                f'<title>Session Expired - NutritionHeal</title>'
+                f'<style>body{{font-family:Poppins,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f4fbf6;color:#0f2417;padding:1rem}}'
+                f'.box{{max-width:420px;background:#fff;border:1px solid #d1fae5;border-radius:18px;padding:1.6rem;text-align:center;box-shadow:0 10px 28px rgba(15,35,23,.08)}}'
+                f'a{{display:inline-block;margin-top:1rem;padding:.7rem 1.4rem;border-radius:999px;background:#188a1c;color:#fff;text-decoration:none;font-weight:700}}</style>'
+                f'</head><body><div class="box"><h2>Session Expired</h2>'
+                f'<p>Your session refreshed for security. Please return and try again.</p>'
+                f'<a href="{back}">Go Back &amp; Refresh &rarr;</a></div></body></html>',
+                400,
+                {"Content-Type": "text/html; charset=utf-8"},
+            )
 
 
 _STATIC_IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
@@ -861,7 +881,8 @@ def summary(u, day=None, tz_name=None):
     day_sugar_known_items = 0
     day_added_known_items = 0
     day_total_items = 0
-    for r in rows:
+    for raw_r in rows:
+        r = dict(raw_r)
         try:
             raw_items = json.loads(r["items"] or "[]")
         except Exception:
@@ -1718,13 +1739,14 @@ def api_reset_nutrition_data():
             c.execute("DELETE FROM favorites WHERE user_id=?", (uid,))
             c.execute("DELETE FROM day_plans WHERE user_id=?", (uid,))
             c.execute("DELETE FROM guest_transfers WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM recipe_selections WHERE user_id=?", (uid,))
     except Exception:
         app.logger.exception("Failed to reset nutrition data for user_id=%s", uid)
         msg = "Could not reset nutrition data right now. Please try again."
         return jsonify(ok=False, success=False, error=msg, message=msg), 500
 
     # Clear transient nutrition flow state while preserving authenticated session & preferences
-    for fk in ("flow", "flow_items", "last_scan", "gap_state"):
+    for fk in ("flow", "flow_items", "last_scan", "gap_state", "guest_recipe_selections"):
         session.pop(fk, None)
     g.pop("user", None)
     ok_msg = translate("reset_nutrition_success", lang)
@@ -1821,6 +1843,7 @@ def api_delete_account():
             c.execute("DELETE FROM favorites WHERE user_id=?", (uid,))
             c.execute("DELETE FROM day_plans WHERE user_id=?", (uid,))
             c.execute("DELETE FROM guest_transfers WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM recipe_selections WHERE user_id=?", (uid,))
             c.execute("DELETE FROM profiles WHERE user_id=?", (uid,))
             if email:
                 c.execute("DELETE FROM otps WHERE LOWER(TRIM(email))=?", (email,))
@@ -1948,9 +1971,18 @@ def save_profile():
             return jsonify(error="Please choose a valid option for %s" % key), 400
         vals[key] = v
 
-    diet_list = nd.parse_diets(d.get("diet"))
-    if not diet_list:
+    raw_diet = nd._raw_diets(d.get("diet"))
+    if not raw_diet:
         return jsonify(error="Please choose at least one food type"), 400
+    diet_conflicts = nd.detect_diet_conflicts(raw_diet)
+    if diet_conflicts and not bool(d.get("diet_conflict_confirmed") or d.get("conflict_confirmed")):
+        return jsonify(
+            ok=False,
+            conflict=True,
+            conflicts=[[a, b] for a, b in diet_conflicts],
+            error=nd.format_diet_conflict_message(raw_diet),
+        ), 400
+    diet_list = nd.parse_diets(raw_diet)
     vals["diet"] = diet_list
 
     tw = None
@@ -2408,21 +2440,330 @@ def fasting():
     return render_template("fasting.html", active="fasting")
 
 
+def _recipe_review_mode():
+    return rc.is_review_mode(host=request.host)
+
+
+def _normalize_recipe_items(raw_items):
+    """Normalize dish items [{id, name, qty, state_section, unit}] deduplicating by id/name."""
+    out = []
+    seen = {}
+    for it in raw_items or []:
+        if not isinstance(it, dict):
+            continue
+        fid = str(it.get("id") or it.get("food_id") or "").strip()
+        f = nd.FOODS_BY_ID.get(fid) if fid else None
+        name = str(it.get("name") or (f["name"] if f else "")).strip()
+        if not name:
+            continue
+        try:
+            qty = max(0.5, min(20.0, round(float(it.get("qty") or it.get("servings") or 1) * 2) / 2))
+        except (TypeError, ValueError):
+            qty = 1.0
+        state_sec = str(it.get("state_section") or (f["state_section"] if f else "")).strip()
+        unit = str(it.get("unit") or (f["unit"] if f else "1 serving")).strip()
+        dedup_key = fid or name.lower()
+        if dedup_key in seen:
+            prev = seen[dedup_key]
+            prev["qty"] = min(20.0, round((prev["qty"] + qty) * 2) / 2)
+        else:
+            rec = {"id": fid, "name": name, "qty": qty, "state_section": state_sec, "unit": unit}
+            seen[dedup_key] = rec
+            out.append(rec)
+    return out
+
+
+def _user_meal_groups_for_recipes(u, limit=25):
+    """Collect recent logged meals grouped by (day, meal_time) for 'Get Recipe from My Selection'."""
+    if _is_ephemeral_guest(u):
+        blob = _guest_load(u["guest_sid"]) or {}
+        rows = list(reversed(blob.get("meals") or []))
+    else:
+        rows = q(
+            "SELECT id, day, meal_time, name, items, source, created_at FROM meals WHERE user_id=? ORDER BY day DESC, id DESC LIMIT 120",
+            (u["id"],),
+        )
+    grouped = {}
+    order = []
+    for raw_r in rows:
+        r = dict(raw_r)
+        day_s = str(r.get("day") or "").strip()
+        mt = str(r.get("meal_time") or "o").strip()
+        gkey = (day_s, mt)
+        if gkey not in grouped:
+            grouped[gkey] = {
+                "day": day_s,
+                "meal_time": mt,
+                "meal_label": meal_label_i18n(mt, session.get("lang", "en")),
+                "items": [],
+                "has_gap_fill": False,
+                "meal_ids": [],
+            }
+            order.append(gkey)
+        grp = grouped[gkey]
+        grp["meal_ids"].append(r.get("id"))
+        if str(r.get("source") or "").lower() in ("gap", "recommendation", "gap_fill", "combo"):
+            grp["has_gap_fill"] = True
+        try:
+            parsed_items = json.loads(r.get("items") or "[]")
+        except Exception:
+            parsed_items = []
+        for it in parsed_items:
+            if not isinstance(it, dict):
+                continue
+            fid = str(it.get("id") or "").strip()
+            f = nd.FOODS_BY_ID.get(fid) if fid else None
+            nm = str(it.get("name") or (f["name"] if f else "")).strip()
+            if not nm:
+                continue
+            grp["items"].append({
+                "id": fid,
+                "name": nm,
+                "qty": it.get("qty", 1),
+                "state_section": (f["state_section"] if f else ""),
+                "unit": str(it.get("unit") or (f["unit"] if f else "1 serving")),
+            })
+    out = []
+    for k in order[:limit]:
+        g = grouped[k]
+        g["items"] = _normalize_recipe_items(g["items"])
+        if g["items"]:
+            out.append(g)
+    return out
+
+
+def _user_saved_recipe_selections(u, limit=20):
+    """Fetch user-isolated saved custom / gap-filling selections."""
+    if _is_ephemeral_guest(u):
+        raw = list(session.get("guest_recipe_selections") or [])
+        return raw[:limit]
+    rows = q(
+        "SELECT id, source_type, title, meal_time, day, items_json, created_at FROM recipe_selections WHERE user_id=? ORDER BY id DESC LIMIT ?",
+        (u["id"], limit),
+    )
+    out = []
+    for raw_r in rows:
+        r = dict(raw_r)
+        try:
+            items = _normalize_recipe_items(json.loads(r.get("items_json") or "[]"))
+        except Exception:
+            items = []
+        if not items:
+            continue
+        out.append({
+            "id": r["id"],
+            "source_type": r.get("source_type") or "custom",
+            "title": r.get("title") or "Custom Selection",
+            "meal_time": r.get("meal_time") or "",
+            "day": r.get("day") or "",
+            "items": items,
+            "created_at": r.get("created_at") or "",
+        })
+    return out
+
+
+def _save_user_recipe_selection(u, title, items, source_type="custom", meal_time="", day=""):
+    norm_items = _normalize_recipe_items(items)
+    if not norm_items:
+        return None
+    clean_title = (str(title or "").strip() or "Custom Meal Selection")[:120]
+    if _is_ephemeral_guest(u):
+        cur = list(session.get("guest_recipe_selections") or [])
+        new_id = f"g{int(time.time() * 1000)}"
+        cur.insert(0, {
+            "id": new_id,
+            "source_type": source_type,
+            "title": clean_title,
+            "meal_time": meal_time,
+            "day": day,
+            "items": norm_items,
+            "created_at": local_today(u=u),
+        })
+        session["guest_recipe_selections"] = cur[:15]
+        return new_id
+    return run(
+        "INSERT INTO recipe_selections(user_id, source_type, title, meal_time, day, items_json) VALUES(?,?,?,?,?,?)",
+        (u["id"], source_type, clean_title, meal_time, day, json.dumps(norm_items)),
+    )
+
+
 @app.get("/recipes")
 @login_required()
 def recipes():
+    return render_template("recipes.html", active="recipes", review_mode=_recipe_review_mode())
+
+
+@app.get("/recipes/build")
+@login_required()
+def recipes_build():
+    return render_template(
+        "recipes_build.html",
+        active="recipes",
+        sections=nd.STATE_SECTIONS,
+        review_mode=_recipe_review_mode(),
+    )
+
+
+@app.get("/recipes/selections")
+@login_required()
+def recipes_selections():
     u = me()
-    sec = request.args.get("section", "").strip()
-    valid_secs = [s["name"] for s in nd.STATE_SECTIONS]
-    if sec not in valid_secs:
-        c = flow().get("cuisine") or ""
-        mapped = nd.CUISINE_TO_STATES.get(c, [])
-        sec = mapped[0] if mapped and mapped[0] in valid_secs else valid_secs[0]
-    pool = nd.FOODS_BY_SECTION.get(sec, [])
-    lang = session.get("lang", "en")
-    foods = [dict({k: v for k, v in f.items() if k != "_idx"}, display_name=nd.localized_name(f, lang))
-             for f in pool if not f["component"] and nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
-    return render_template("recipes.html", foods=foods, sections=nd.STATE_SECTIONS, active_section=sec, active="recipes")
+    meal_groups = _user_meal_groups_for_recipes(u, limit=25)
+    saved_sels = _user_saved_recipe_selections(u, limit=20)
+    return render_template(
+        "recipes_selections.html",
+        active="recipes",
+        meal_groups=meal_groups,
+        saved_selections=saved_sels,
+        review_mode=_recipe_review_mode(),
+    )
+
+
+@app.route("/recipes/results", methods=["GET", "POST"])
+@login_required()
+def recipes_results():
+    u = me()
+    review_mode = _recipe_review_mode()
+    items = []
+    source_title = "Your Selected Recipes"
+    source_sub = ""
+    back_href = "/recipes"
+
+    if request.method == "POST":
+        raw_json = request.form.get("items") or ""
+        source_title = (request.form.get("title") or source_title).strip()[:120]
+        source_sub = (request.form.get("subtitle") or "").strip()[:160]
+        back_href = _safe_return_path(request.form.get("back") or "/recipes/build", default="/recipes/build")
+        try:
+            items = _normalize_recipe_items(json.loads(raw_json))
+        except Exception:
+            items = []
+        if items and request.form.get("save_selection") == "1":
+            src_type = (request.form.get("source_type") or "custom").strip()[:32]
+            _save_user_recipe_selection(u, source_title, items, source_type=src_type)
+    else:
+        mt = (request.args.get("meal_time") or "").strip()
+        day_s = parse_iso_date(request.args.get("day")) or ""
+        sel_id = (request.args.get("selection_id") or "").strip()
+        items_q = (request.args.get("items") or "").strip()
+        back_href = _safe_return_path(request.args.get("back") or "", default="/recipes")
+
+        if sel_id:
+            if _is_ephemeral_guest(u):
+                hit = next((s for s in (session.get("guest_recipe_selections") or []) if str(s.get("id")) == sel_id), None)
+                if hit:
+                    items = _normalize_recipe_items(hit.get("items") or [])
+                    source_title = hit.get("title") or source_title
+                    source_sub = f"Saved selection · {hit.get('created_at') or ''}".strip(" ·")
+            else:
+                try:
+                    sid_int = int(sel_id)
+                except ValueError:
+                    sid_int = -1
+                row = q1(
+                    "SELECT title, items_json, created_at FROM recipe_selections WHERE id=? AND user_id=?",
+                    (sid_int, u["id"]),
+                )
+                if row:
+                    rd = dict(row)
+                    items = _normalize_recipe_items(json.loads(rd.get("items_json") or "[]"))
+                    source_title = rd.get("title") or source_title
+                    source_sub = "From your saved selection"
+            if back_href == "/recipes":
+                back_href = "/recipes/selections"
+        elif mt and day_s:
+            if _is_ephemeral_guest(u):
+                blob = _guest_load(u["guest_sid"]) or {}
+                mrows = [m for m in (blob.get("meals") or []) if m.get("day") == day_s and m.get("meal_time") == mt]
+            else:
+                mrows = q(
+                    "SELECT items, name, source FROM meals WHERE user_id=? AND day=? AND meal_time=? ORDER BY id ASC",
+                    (u["id"], day_s, mt),
+                )
+            raw_list = []
+            for raw_mr in mrows:
+                mr = dict(raw_mr)
+                try:
+                    parsed = json.loads(mr.get("items") or "[]")
+                except Exception:
+                    parsed = []
+                for it in parsed:
+                    if isinstance(it, dict):
+                        raw_list.append(it)
+            items = _normalize_recipe_items(raw_list)
+            lbl = meal_label_i18n(mt, session.get("lang", "en"))
+            source_title = f"{lbl} Recipes"
+            source_sub = f"{lbl} · {day_s} ({len(items)} {'dish' if len(items) == 1 else 'dishes'})"
+            if back_href == "/recipes":
+                back_href = f"/analysis/overview?meal_time={mt}&day={day_s}"
+        elif items_q:
+            try:
+                items = _normalize_recipe_items(json.loads(items_q))
+            except Exception:
+                items = []
+            source_title = (request.args.get("title") or source_title).strip()[:120]
+            source_sub = (request.args.get("subtitle") or "").strip()[:160]
+
+    cards = [
+        rc.resolve_dish_recipe(
+            dish_name=it["name"],
+            requested_servings=it["qty"],
+            state_section=it.get("state_section", ""),
+            unit=it.get("unit", ""),
+            food_id=it.get("id", ""),
+            review_mode=review_mode,
+        )
+        for it in items
+    ]
+    avail_count = sum(1 for c in cards if c["available"])
+    first_avail_idx = next((i for i, c in enumerate(cards) if c["available"]), -1)
+    return render_template(
+        "recipes_results.html",
+        active="recipes",
+        cards=cards,
+        avail_count=avail_count,
+        first_avail_idx=first_avail_idx,
+        source_title=source_title,
+        source_sub=source_sub,
+        back_href=back_href,
+        review_mode=review_mode,
+    )
+
+
+@app.post("/api/recipes/resolve")
+@login_required()
+def api_recipes_resolve():
+    d = body()
+    items = _normalize_recipe_items(d.get("items") or [])
+    review_mode = _recipe_review_mode()
+    cards = [
+        rc.resolve_dish_recipe(
+            dish_name=it["name"],
+            requested_servings=it["qty"],
+            state_section=it.get("state_section", ""),
+            unit=it.get("unit", ""),
+            food_id=it.get("id", ""),
+            review_mode=review_mode,
+        )
+        for it in items
+    ]
+    return jsonify(ok=True, review_mode=review_mode, cards=cards)
+
+
+@app.post("/api/recipes/selections")
+@login_required()
+def api_recipes_save_selection():
+    u = me()
+    d = body()
+    items = _normalize_recipe_items(d.get("items") or [])
+    if not items:
+        return jsonify(ok=False, error="Please select at least one dish."), 400
+    title = (d.get("title") or "Custom Selection").strip()[:120]
+    source_type = (d.get("source_type") or "custom").strip()[:32]
+    mt = (d.get("meal_time") or "").strip()[:16]
+    day_s = parse_iso_date(d.get("day")) or ""
+    sid = _save_user_recipe_selection(u, title, items, source_type=source_type, meal_time=mt, day=day_s)
+    return jsonify(ok=True, selection_id=sid, url=url_for("recipes_results", selection_id=sid))
 
 
 @app.get("/remedy")
@@ -2505,9 +2846,19 @@ def api_flow():
         fl["day"] = parse_iso_date(d.get("day")) or local_today(u=me())
     if isinstance(d.get("prefs"), dict):
         p = d["prefs"]
-        mt_list = nd.parse_diets(p.get("meal_type"))
-        if mt_list and p.get("food_pref") in nd.FOOD_PREF and p.get("cooking_time") in nd.COOK_TIME:
-            fl["prefs"] = {"meal_type": mt_list, "food_pref": p["food_pref"], "cooking_time": p["cooking_time"]}
+        raw_mt = nd._raw_diets(p.get("meal_type"))
+        if not raw_mt:
+            return jsonify(ok=False, error="Please choose at least one food type."), 400
+        conflicts = nd.detect_diet_conflicts(raw_mt)
+        if conflicts and not bool(p.get("conflict_confirmed") or p.get("diet_conflict_confirmed")):
+            return jsonify(
+                ok=False,
+                conflict=True,
+                conflicts=[[a, b] for a, b in conflicts],
+                error=nd.format_diet_conflict_message(raw_mt),
+            ), 400
+        if p.get("food_pref") in nd.FOOD_PREF and p.get("cooking_time") in nd.COOK_TIME:
+            fl["prefs"] = {"meal_type": raw_mt, "food_pref": p["food_pref"], "cooking_time": p["cooking_time"]}
     save_flow()
     return jsonify(ok=True, meal_time=fl.get("meal_time"), day=fl.get("day"))
 
@@ -2586,6 +2937,16 @@ def api_foods():
         pool = [f for f in pool if f["sub_region"] == sub]
     if diet_only:
         pool = [f for f in pool if nd.diet_ok(f, u["diet"]) and nd.allergy_ok(f, u["allergies"])]
+    if request.args.get("exclude_packaged") == "1":
+        pool = [
+            f for f in pool
+            if not f.get("raw") and not rc.is_ineligible_for_recipe(
+                dish_name=f["name"],
+                state_section=f["state_section"],
+                unit=f["unit"],
+                entry=rc.match_catalog_entry(f["name"], f["state_section"], f["unit"]),
+            )
+        ]
 
     suggestions = []
     if qs:

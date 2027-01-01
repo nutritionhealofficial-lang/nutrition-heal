@@ -4525,3 +4525,594 @@ html.dark .nh-cu-modal-close:hover{background:#1f3f2d}
   .nh-cu-modal-grid .nh-cu-stage .nh-food-img.nh-other-img{width:70%;max-width:96px;height:76%}
   .nh-cu-modal-grid .nh-opt-name{font-size:.82rem}
 }
+
+/* ============================================================================
+   Recipe Tool (Matches Approved Pastel Minimalist Template)
+   ============================================================================ */
+body.nh-rt-body{
+  background:
+    radial-gradient(circle at 12% 10%, rgba(186,230,253,.42) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(209,250,229,.45) 0%, transparent 42%),
+    radial-gradient(circle at 86% 88%, rgba(252,231,243,.45) 0%, transparent 46%),
+    radial-gradient(circle at 14% 90%, rgba(220,252,231,.45) 0%, transparent 44%),
+    #ffffff !important;
+}
+html.dark body.nh-rt-body{
+  background:
+    radial-gradient(circle at 12% 10%, rgba(14,116,144,.16) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(22,163,74,.14) 0%, transparent 42%),
+    radial-gradient(circle at 85% 88%, rgba(190,24,93,.12) 0%, transparent 45%),
+    #0b1610 !important;
+}
+
+.nh-rt-landing,.nh-rt-page{
+  max-width:960px;
+  margin:0 auto;
+  padding:.35rem 0 2.2rem;
+}
+.nh-rt-hero{
+  display:flex;
+  align-items:flex-start;
+  gap:.95rem;
+  margin-bottom:1.5rem;
+}
+.nh-rt-hero-compact{margin-bottom:1.1rem}
+.nh-rt-hero-ico{
+  width:52px;
+  height:52px;
+  border-radius:16px;
+  background:#e7f9ec;
+  color:#15803d;
+  border:1px solid rgba(21,128,61,.16);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.nh-rt-ico-rose-sm{
+  background:#fce7f3;
+  color:#be185d;
+  border-color:rgba(190,24,93,.16);
+}
+html.dark .nh-rt-hero-ico{
+  background:#143120;
+  color:#4ade80;
+  border-color:#245437;
+}
+html.dark .nh-rt-ico-rose-sm{
+  background:#341727;
+  color:#f472b6;
+  border-color:#5b2442;
+}
+.nh-rt-title{
+  margin:0;
+  font-size:1.65rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  color:#0f2417;
+}
+html.dark .nh-rt-title{color:#f0fdf4}
+.nh-rt-sub{margin:.22rem 0 0;font-size:.94rem}
+.nh-rt-accent-bar{
+  display:block;
+  width:42px;
+  height:3.5px;
+  border-radius:999px;
+  background:linear-gradient(90deg,#188a1c,#4ade80);
+  margin-top:.55rem;
+}
+
+/* Landing 2-Card Grid (Desktop side-by-side, Mobile stacked) */
+.nh-rt-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.35rem;
+}
+.nh-rt-card{
+  position:relative;
+  border-radius:22px;
+  padding:2.1rem 1.75rem 1.9rem;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  border:1.5px solid transparent;
+  box-shadow:0 12px 32px rgba(15,35,23,.06);
+  transition:transform 180ms ease, box-shadow 180ms ease;
+}
+.nh-rt-card:hover{
+  transform:translateY(-2px);
+  box-shadow:0 16px 36px rgba(15,35,23,.09);
+}
+.nh-rt-card-mint{
+  background:linear-gradient(155deg,#effdf5 0%,#e5f9ef 58%,#dcfce7 100%);
+  border-color:rgba(22,163,74,.16);
+}
+.nh-rt-card-rose{
+  background:linear-gradient(155deg,#fff5fa 0%,#fdf0f7 58%,#fce7f3 100%);
+  border-color:rgba(219,39,119,.15);
+}
+html.dark .nh-rt-card-mint{
+  background:linear-gradient(155deg,#10261a 0%,#122c1e 65%,#153423 100%);
+  border-color:#244c34;
+  box-shadow:0 12px 30px rgba(0,0,0,.35);
+}
+html.dark .nh-rt-card-rose{
+  background:linear-gradient(155deg,#21131d 0%,#261622 65%,#2c1927 100%);
+  border-color:#4b2740;
+  box-shadow:0 12px 30px rgba(0,0,0,.35);
+}
+.nh-rt-card-ico{
+  width:64px;
+  height:64px;
+  border-radius:18px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:1.1rem;
+}
+.nh-rt-ico-mint{background:rgba(22,163,74,.12);color:#15803d}
+.nh-rt-ico-rose{background:rgba(22,163,74,.12);color:#15803d}
+html.dark .nh-rt-ico-mint{background:rgba(74,222,128,.14);color:#4ade80}
+html.dark .nh-rt-ico-rose{background:rgba(244,114,182,.14);color:#f472b6}
+.nh-rt-card-title{
+  margin:0 0 .55rem;
+  font-size:1.32rem;
+  font-weight:800;
+  color:#0f2417;
+  line-height:1.25;
+}
+html.dark .nh-rt-card-title{color:#f0fdf4}
+.nh-rt-card-desc{
+  margin:0 0 1.45rem;
+  font-size:.93rem;
+  line-height:1.5;
+  max-width:300px;
+}
+.nh-rt-card-act{margin-top:auto}
+.nh-rt-btn{
+  min-width:190px;
+  padding:.78rem 1.45rem;
+  border-radius:999px;
+  font-weight:700;
+  gap:.5rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.nh-rt-btn-full{
+  width:100%;
+  padding:.82rem 1.25rem;
+  border-radius:999px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.45rem;
+}
+
+/* Build Your Own Recipe Layout */
+.nh-rt-build-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);
+  gap:1.1rem;
+  align-items:start;
+}
+.nh-rt-panel,.nh-rt-summary-card{padding:1.1rem}
+.nh-rt-search-bar{
+  display:flex;
+  gap:.6rem;
+  flex-wrap:wrap;
+}
+.nh-rt-search-hint{font-size:.78rem;margin:.45rem 0 .7rem}
+.nh-rt-dish-list{
+  display:flex;
+  flex-direction:column;
+  gap:.48rem;
+  max-height:460px;
+  overflow-y:auto;
+  padding-right:.2rem;
+}
+.nh-rt-dish-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  padding:.62rem .75rem;
+  border-radius:12px;
+  border:1px solid rgba(20,83,45,.1);
+  background:rgba(255,255,255,.82);
+}
+html.dark .nh-rt-dish-row{
+  background:#13251b;
+  border-color:#234330;
+}
+.nh-rt-dish-meta{min-width:0}
+.nh-rt-dish-meta strong{display:block;font-size:.92rem;line-height:1.3}
+.nh-rt-add-btn{
+  padding:.42rem .82rem;
+  border-radius:999px;
+  border:1.5px solid #188a1c;
+  background:#f0fdf4;
+  color:#15803d;
+  font-weight:700;
+  font-size:.82rem;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.nh-rt-add-btn.is-added{
+  background:#188a1c;
+  color:#ffffff;
+}
+html.dark .nh-rt-add-btn{
+  background:#153422;
+  color:#4ade80;
+  border-color:#22c55e;
+}
+html.dark .nh-rt-add-btn.is-added{
+  background:#16a34a;
+  color:#ffffff;
+}
+.nh-rt-sel-list{
+  display:flex;
+  flex-direction:column;
+  gap:.5rem;
+}
+.nh-rt-sel-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.55rem;
+  padding:.58rem .68rem;
+  border-radius:12px;
+  background:#f4fbf6;
+  border:1px solid rgba(20,83,45,.12);
+}
+html.dark .nh-rt-sel-row{
+  background:#13271c;
+  border-color:#244732;
+}
+.nh-rt-sel-info{min-width:0}
+.nh-rt-sel-info strong{display:block;font-size:.88rem;line-height:1.25}
+.nh-rt-sel-ctrl{
+  display:inline-flex;
+  align-items:center;
+  gap:.32rem;
+  flex-shrink:0;
+}
+.nh-rt-qty-btn,.nh-rt-rm-btn{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  border:1px solid rgba(20,83,45,.2);
+  background:#ffffff;
+  color:#111827;
+  font-weight:800;
+  font-size:.95rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.nh-rt-rm-btn{color:#b91c1c;border-color:rgba(185,28,28,.25);margin-left:.15rem}
+.nh-rt-qty-val{min-width:24px;text-align:center;font-weight:800;font-size:.88rem}
+html.dark .nh-rt-qty-btn,html.dark .nh-rt-rm-btn{
+  background:#193425;
+  color:#ecfdf5;
+  border-color:#2d593e;
+}
+html.dark .nh-rt-rm-btn{color:#fca5a5;border-color:#7f1d1d}
+
+/* Selections & Empty State */
+.nh-rt-empty{text-align:center;padding:2rem 1.35rem}
+.nh-rt-empty h2{margin:0 0 .4rem;font-size:1.2rem}
+.nh-rt-sec-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  margin-bottom:.65rem;
+}
+.nh-rt-sec-head h2{margin:0;font-size:1.08rem}
+.nh-rt-sel-cards{display:flex;flex-direction:column;gap:.75rem}
+.nh-rt-meal-card{padding:1rem 1.1rem}
+.nh-rt-mc-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:.75rem;
+  flex-wrap:wrap;
+}
+.nh-rt-mc-title{margin:.3rem 0 .15rem;font-size:1.02rem}
+.nh-rt-mc-dishes{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.65rem}
+.nh-rt-dish-chip{
+  padding:.26rem .62rem;
+  border-radius:999px;
+  font-size:.82rem;
+  font-weight:600;
+  background:#eef9f1;
+  color:#14532d;
+  border:1px solid rgba(20,83,45,.12);
+}
+html.dark .nh-rt-dish-chip{
+  background:#143020;
+  color:#bbf7d0;
+  border-color:#255037;
+}
+.nh-rt-src-pill{background:#fce7f3;color:#9d174d}
+.nh-rt-gap-pill{background:#dbeafe;color:#1e40af}
+html.dark .nh-rt-src-pill{background:#3d192e;color:#f9a8d4}
+html.dark .nh-rt-gap-pill{background:#172b4d;color:#93c5fd}
+
+/* Recipe Results — Approved Desktop 35/65 & Mobile Collapsible Cookbook Layout */
+.nh-rt-results-page{max-width:1040px}
+.nh-rt-multi-head{margin-bottom:.85rem}
+.nh-rt-multi-title{margin:0;font-size:1.35rem;font-weight:800;color:#0f2417}
+html.dark .nh-rt-multi-title{color:#f0fdf4}
+.nh-rt-multi-sub{margin:.15rem 0 0;font-size:.86rem}
+.nh-rt-results-list{display:flex;flex-direction:column;gap:1rem}
+.nh-rt-rec-card{display:block}
+.nh-rt-rec-head{
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  padding:.95rem 1.15rem;
+  cursor:pointer;
+  border-radius:18px;
+}
+.nh-rt-rec-head::-webkit-details-marker{display:none}
+.nh-rt-head-main{display:flex;align-items:center;gap:.85rem;min-width:0;flex:1}
+.nh-rt-chef-ico{
+  width:46px;
+  height:46px;
+  border-radius:14px;
+  background:#e7f9ec;
+  color:#15803d;
+  border:1px solid rgba(21,128,61,.14);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+html.dark .nh-rt-chef-ico{background:#143120;color:#4ade80;border-color:#245437}
+.nh-rt-head-info{min-width:0;flex:1}
+.nh-rt-rec-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.nh-rt-rec-title{margin:0;font-size:1.22rem;font-weight:800;color:#0f2417;line-height:1.2}
+html.dark .nh-rt-rec-title{color:#f0fdf4}
+.nh-rt-cuisine-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:.16rem .62rem;
+  border-radius:999px;
+  font-size:.75rem;
+  font-weight:700;
+  background:#e5f7ea;
+  color:#15803d;
+}
+html.dark .nh-rt-cuisine-pill{background:#143622;color:#86efac}
+.nh-rt-meta-strip{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.45rem .9rem;
+  margin-top:.38rem;
+  font-size:.84rem;
+  color:#334155;
+}
+html.dark .nh-rt-meta-strip{color:#cbd5e1}
+.nh-rt-meta-item{display:inline-flex;align-items:center;gap:.3rem}
+.nh-rt-total-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:.3rem;
+  padding:.16rem .62rem;
+  border-radius:999px;
+  background:#e5f7ea;
+  color:#15803d;
+  font-size:.82rem;
+}
+html.dark .nh-rt-total-pill{background:#143622;color:#86efac}
+.nh-rt-chev{font-size:1.25rem;transition:transform 180ms ease;flex-shrink:0}
+.nh-rt-rec-card[open] > .nh-rt-rec-head .nh-rt-chev{transform:rotate(180deg)}
+
+.nh-rt-rec-body{
+  display:flex;
+  flex-direction:column;
+  gap:.85rem;
+  margin-top:.75rem;
+}
+
+/* Compact Serving Controls Strip */
+.nh-rt-scale-strip{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  flex-wrap:wrap;
+  padding:.68rem 1.05rem;
+  border-radius:14px;
+}
+.nh-rt-scale-left{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.nh-rt-scale-note{font-size:.82rem}
+
+/* Desktop 35% Ingredients / 65% Step-by-Step Instructions */
+.nh-rt-split-35-65{
+  display:grid;
+  grid-template-columns:minmax(0,35%) minmax(0,65%);
+  gap:.95rem;
+  align-items:start;
+}
+.nh-rt-sec-card,.nh-rt-info-card{padding:0;border-radius:16px;overflow:hidden}
+.nh-rt-info-card.nh-rt-allergen-card{padding:.9rem 1.05rem}
+.nh-rt-sec-sum{
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  padding:.85rem 1.05rem;
+  cursor:pointer;
+}
+.nh-rt-sec-sum::-webkit-details-marker{display:none}
+.nh-rt-sec-heading{
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  font-size:1.02rem;
+  font-weight:800;
+  color:#0f2417;
+}
+html.dark .nh-rt-sec-heading{color:#f0fdf4}
+.nh-rt-vbar{
+  width:3.5px;
+  height:18px;
+  border-radius:999px;
+  background:#188a1c;
+  flex-shrink:0;
+}
+.nh-rt-sec-cnt,.nh-rt-shop-count{font-size:.84rem;font-weight:700;color:#15803d}
+html.dark .nh-rt-sec-cnt,html.dark .nh-rt-shop-count{color:#4ade80}
+.nh-rt-sec-chev{font-size:1.15rem;transition:transform 180ms ease;flex-shrink:0;color:#64748b}
+details[open] > .nh-rt-sec-sum .nh-rt-sec-chev{transform:rotate(180deg)}
+@media (min-width: 769px){
+  .nh-rt-sec-chev{display:none}
+  .nh-rt-sec-sum{cursor:default;padding-bottom:.4rem}
+}
+.nh-rt-sec-inner{padding:0 1.05rem 1rem}
+.nh-rt-sec-sub,.nh-rt-shop-sub{margin:0 0 .55rem;font-size:.8rem}
+
+/* Clean Compact Ingredient Rows */
+.nh-rt-ing-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.nh-rt-ing-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  padding:.46rem .05rem;
+  border-bottom:1px solid rgba(20,83,45,.08);
+}
+.nh-rt-ing-row:last-child{border-bottom:none}
+html.dark .nh-rt-ing-row{border-bottom-color:#1e3a2a}
+.nh-rt-ing-row.is-have{opacity:.52;text-decoration:line-through}
+.nh-rt-ing-lbl{display:flex;align-items:center;gap:.55rem;cursor:pointer;font-size:.9rem;line-height:1.35}
+.nh-rt-ing-lbl input{width:17px;height:17px;accent-color:#188a1c;flex-shrink:0}
+.rt-ing-qty{font-weight:700;font-size:.86rem;white-space:nowrap;color:#0f2417}
+html.dark .rt-ing-qty{color:#86efac}
+
+/* Rounded Mint Step-by-Step Blocks with STEP 1 / STEP 2 Pill */
+.nh-rt-step-cards{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:.65rem;
+}
+.nh-rt-step-card{
+  display:flex;
+  align-items:flex-start;
+  gap:.8rem;
+  padding:.78rem .9rem;
+  border-radius:14px;
+  background:#edf9f0;
+  border:1px solid rgba(22,163,74,.14);
+}
+html.dark .nh-rt-step-card{background:#11281b;border-color:#214b33}
+.nh-rt-step-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:.26rem .62rem;
+  border-radius:8px;
+  background:linear-gradient(135deg,#22a829,#15803d);
+  color:#ffffff;
+  font-size:.73rem;
+  font-weight:800;
+  letter-spacing:.03em;
+  white-space:nowrap;
+  flex-shrink:0;
+  margin-top:.1rem;
+}
+.nh-rt-step-content{min-width:0;flex:1}
+.nh-rt-step-head{display:block;font-size:.94rem;font-weight:800;color:#0f2417;margin-bottom:.16rem;line-height:1.3}
+html.dark .nh-rt-step-head{color:#f0fdf4}
+.nh-rt-step-text{font-size:.88rem;line-height:1.48;color:#334155}
+html.dark .nh-rt-step-text{color:#d1fae5}
+
+/* Bottom Compact Info Cards (Allergens + Cooking Tips) */
+.nh-rt-bottom-cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:.9rem;
+  align-items:start;
+}
+.nh-rt-allergen-pills{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.35rem}
+.nh-rt-allergen-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:.22rem .68rem;
+  border-radius:999px;
+  font-size:.8rem;
+  font-weight:700;
+  background:#fef3c7;
+  color:#92400e;
+  border:1px solid rgba(217,119,6,.25);
+}
+html.dark .nh-rt-allergen-pill{background:#3a2709;color:#fde68a;border-color:#78350f}
+.nh-rt-allergen-note{margin:.2rem 0 0;font-size:.78rem;line-height:1.4}
+.nh-rt-tips-list{margin:0;padding-left:1.1rem;font-size:.86rem;line-height:1.5;display:flex;flex-direction:column;gap:.25rem}
+
+.nh-rt-foot-meta{padding:0 .25rem;display:flex;flex-direction:column;gap:.35rem}
+.nh-rt-ref-row{font-size:.82rem;word-break:break-word}
+.nh-rt-ref-row a{color:#15803d;text-decoration:underline}
+html.dark .nh-rt-ref-row a{color:#4ade80}
+.nh-rt-review-meta{font-size:.75rem}
+.nh-rt-review-meta summary{cursor:pointer}
+.nh-rt-review-meta-body{margin-top:.2rem}
+
+/* Compact Unavailable Card */
+.nh-rt-unavail-card{padding:.9rem 1.1rem;border-radius:16px}
+.nh-rt-unavail-msg{margin:.22rem 0 0;font-size:.88rem}
+
+/* Shopping List */
+.nh-rt-shop-card{padding:0;border-radius:16px;overflow:hidden}
+.nh-rt-shop-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.1rem 1.5rem;
+}
+.nh-rt-shop-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  padding:.46rem .05rem;
+  border-bottom:1px solid rgba(20,83,45,.08);
+  font-size:.9rem;
+}
+html.dark .nh-rt-shop-row{border-bottom-color:#1e3a2a}
+.nh-rt-shop-name{font-weight:600}
+.nh-rt-shop-shared{font-weight:500;font-size:.76rem;margin-left:.25rem}
+.nh-rt-shop-qty{font-weight:800;font-size:.86rem;white-space:nowrap;color:#15803d}
+html.dark .nh-rt-shop-qty{color:#4ade80}
+.nh-rt-shop-done{grid-column:1 / -1;padding:.55rem 0;font-weight:700;color:#15803d}
+html.dark .nh-rt-shop-done{color:#4ade80}
+
+@media (max-width: 768px){
+  .nh-rt-grid{grid-template-columns:1fr;gap:1rem}
+  .nh-rt-card{padding:1.5rem 1.2rem 1.45rem;border-radius:18px}
+  .nh-rt-title{font-size:1.38rem}
+  .nh-rt-build-layout{grid-template-columns:1fr}
+  .nh-rt-split-35-65{grid-template-columns:1fr;gap:.75rem}
+  .nh-rt-bottom-cards{grid-template-columns:1fr;gap:.75rem}
+  .nh-rt-shop-list{grid-template-columns:1fr}
+  .nh-rt-rec-head{padding:.82rem .9rem}
+  .nh-rt-rec-title{font-size:1.08rem}
+  .nh-rt-meta-strip{gap:.35rem .65rem;font-size:.79rem}
+  .nh-rt-step-card{padding:.7rem .78rem;gap:.65rem}
+  .nh-rt-scale-strip{padding:.65rem .85rem}
+}

@@ -1,0 +1,84 @@
+{% extends "app_shell.html" %}
+{% from "_macros.html" import back_bar with context %}
+{% block title %}{{ t('get_recipe_from_sel') }} - NutritionHeal{% endblock %}
+{% block body_class %}nh-rt-body{% endblock %}
+{% block back_bar %}{{ back_bar('/recipes') }}{% endblock %}
+{% block content %}
+<section class="nh-rt-page">
+  <div class="nh-rt-hero nh-rt-hero-compact">
+    <span class="nh-rt-hero-ico nh-rt-ico-rose-sm" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </span>
+    <div>
+      <h1 class="nh-rt-title">{{ t('get_recipe_from_sel') }}</h1>
+      <p class="mut nh-rt-sub">Retrieve step-by-step recipes for your logged meals, nutrition gap-filling combos, and saved custom selections.</p>
+    </div>
+  </div>
+
+  {% if not meal_groups and not saved_selections %}
+  <div class="card nh-rt-empty">
+    <h2>No Previous Meal Selections Found</h2>
+    <p class="mut">Once you log a meal, preview a nutrition gap-filling combo, or build a custom recipe meal, your selections will appear here.</p>
+    <div class="row wrapf" style="justify-content:center;gap:.75rem;margin-top:1rem">
+      <a class="btn btn-p" href="/recipes/build">{{ t('build_recipe_btn') }} &rarr;</a>
+      <a class="btn btn-soft" href="/analysis/cuisine">Start Nutrition Analysis &rarr;</a>
+    </div>
+  </div>
+  {% else %}
+    {% if saved_selections %}
+    <div class="nh-rt-sec-head">
+      <h2>Saved Custom &amp; Gap-Filling Selections</h2>
+      <span class="mut">{{ saved_selections|length }} saved</span>
+    </div>
+    <div class="nh-rt-sel-cards">
+      {% for s in saved_selections %}
+      <article class="card nh-rt-meal-card">
+        <div class="nh-rt-mc-top">
+          <div>
+            <span class="pill nh-rt-src-pill">{{ 'Gap-Filling Combo' if s.source_type == 'gap_fill' else 'Custom Selection' }}</span>
+            <h3 class="nh-rt-mc-title">{{ s.title }}</h3>
+            {% if s.created_at %}<small class="mut">{{ s.created_at[:10] }}</small>{% endif %}
+          </div>
+          <a class="btn btn-p btn-sm" href="/recipes/results?selection_id={{ s.id }}&back=/recipes/selections">{{ t('get_recipe_btn') }} &rarr;</a>
+        </div>
+        <div class="nh-rt-mc-dishes">
+          {% for it in s['items'] %}
+          <span class="nh-rt-dish-chip">{{ it.name }} <small>&times; {{ it.qty|round(0)|int if it.qty == it.qty|int else it.qty }}</small></span>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if meal_groups %}
+    <div class="nh-rt-sec-head" style="margin-top:1.25rem">
+      <h2>Previously Logged Meals</h2>
+      <span class="mut">{{ meal_groups|length }} meals</span>
+    </div>
+    <div class="nh-rt-sel-cards">
+      {% for g in meal_groups %}
+      <article class="card nh-rt-meal-card">
+        <div class="nh-rt-mc-top">
+          <div>
+            <div class="row wrapf" style="gap:.4rem;align-items:center">
+              <span class="pill">{{ g.meal_label }}</span>
+              <small class="mut">{{ g.day }}</small>
+              {% if g.has_gap_fill %}<span class="pill nh-rt-gap-pill">Includes Gap-Fill</span>{% endif %}
+            </div>
+            <h3 class="nh-rt-mc-title">{{ g.meal_label }} ({{ g['items']|length }} {{ 'dish' if g['items']|length == 1 else 'dishes' }})</h3>
+          </div>
+          <a class="btn btn-p btn-sm" href="/recipes/results?meal_time={{ g.meal_time }}&day={{ g.day }}&back=/recipes/selections">{{ t('get_recipe_btn') }} &rarr;</a>
+        </div>
+        <div class="nh-rt-mc-dishes">
+          {% for it in g['items'] %}
+          <span class="nh-rt-dish-chip">{{ it.name }} <small>&times; {{ it.qty|round(0)|int if it.qty == it.qty|int else it.qty }}</small></span>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

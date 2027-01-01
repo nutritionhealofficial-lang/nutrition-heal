@@ -135,6 +135,7 @@
     {% else %}
     <a class="btn btn-p nh-act-pri" href="/analysis/gap?meal_time={{ ov.meal_time }}&day={{ ov.day }}">✦ {{ ov.fill_gap_label }} &rarr;</a>
     {% endif %}
+    <a class="btn btn-soft nh-act-sec" id="getMealRecipesBtn" href="/recipes/results?meal_time={{ ov.meal_time }}&day={{ ov.day }}">👨‍🍳 {{ t('get_meal_recipes') }}</a>
     {{ guest_save_btn() }}
   </div>
   <div class="nh-dash-return">

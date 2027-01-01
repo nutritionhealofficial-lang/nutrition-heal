@@ -191,10 +191,22 @@
         <span id="rvTotalTxt"></span>
         <small class="rcf-approx">{{ t('prices_approx') }}</small>
       </div>
-      <button type="button" class="recs-btn-primary rv-continue-bot rv-confirm-btn">{{ t('continue_btn') }} &rarr;</button>
+      <div class="row wrapf" style="gap:.55rem;align-items:center">
+        <button type="button" class="btn btn-soft" id="rvGetRecipeBtn" style="padding:.68rem 1.05rem;font-size:.9rem">👨‍🍳 {{ t('get_recipe_btn') }}</button>
+        <button type="button" class="recs-btn-primary rv-continue-bot rv-confirm-btn">{{ t('continue_btn') }} &rarr;</button>
+      </div>
     </div>
   </div>
 </div>
+<form id="recsRecipeForm" method="POST" action="/recipes/results" class="hidden">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="items" id="rrfItems" value="[]">
+  <input type="hidden" name="title" id="rrfTitle" value="Nutrition Gap-Filling Recipes">
+  <input type="hidden" name="subtitle" id="rrfSub" value="From Nutrition Gap-Filling selection">
+  <input type="hidden" name="back" id="rrfBack" value="/analysis/recommendations">
+  <input type="hidden" name="source_type" value="gap_fill">
+  <input type="hidden" name="save_selection" value="1">
+</form>
 {% endblock %}
 
 {% block scripts %}
@@ -779,7 +791,10 @@ function renderCombos(){
             ${PRICES_AVAIL ? '<span class="combo-budget-badge recs-budget-ok"></span>' : ''}
             ${PRICES_AVAIL ? `<span class="rcf-approx">${esc(TXT.pricesApprox)}</span>` : ''}
           </div>
-          <button type="button" class="recs-btn-primary add-combo-btn" disabled>+ ${esc(TXT.addSelected)}</button>
+          <div class="row wrapf" style="gap:.5rem;align-items:center">
+            <button type="button" class="btn btn-soft combo-recipe-btn" data-cidx="${idx}" style="padding:.56rem .95rem;font-size:.86rem">👨‍🍳 {{ t('get_recipe_btn') }}</button>
+            <button type="button" class="recs-btn-primary add-combo-btn" disabled>+ ${esc(TXT.addSelected)}</button>
+          </div>
         </div>
       </div>
     </article>`;
@@ -833,9 +848,41 @@ function renderCombos(){
     });
     const addBtn = card.querySelector('.add-combo-btn');
     if(addBtn) addBtn.onclick = ()=>handleAddSelectedClick();
+    const recBtn = card.querySelector('.combo-recipe-btn');
+    if(recBtn) recBtn.onclick = (e)=>{
+      e.stopPropagation();
+      openGapRecipes((combo.items || []).map(it => ({
+        id: it.id || '',
+        name: it.name_en || it.name,
+        qty: it.qty || 1,
+        unit: it.unit || '1 serving'
+      })), `Nutrition Combo ${combo.combo_num || (cidx + 1)}`);
+    };
   });
 
   syncGlobalControls();
+}
+
+function openGapRecipes(items, title){
+  if (!items || !items.length) { toast('Select at least one dish to view recipes.'); return; }
+  const f = $('#recsRecipeForm');
+  if (!f) return;
+  $('#rrfItems').value = JSON.stringify(items);
+  $('#rrfTitle').value = title || 'Nutrition Gap-Filling Recipes';
+  $('#rrfSub').value = `${items.length} ${items.length === 1 ? 'dish' : 'dishes'} · Previewed from Nutrition Gap-Filling (not logged)`;
+  $('#rrfBack').value = location.pathname + location.search;
+  f.submit();
+}
+if ($('#rvGetRecipeBtn')) {
+  $('#rvGetRecipeBtn').onclick = ()=>{
+    const items = [...selectedMap.values()].map(it => ({
+      id: it.id || '',
+      name: it.name_en || it.name,
+      qty: it.qty || 1,
+      unit: it.unit || '1 serving'
+    }));
+    openGapRecipes(items, modalComboLabel || 'Selected Gap-Filling Meal');
+  };
 }
 
 async function loadCombos(append){

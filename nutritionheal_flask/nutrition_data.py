@@ -612,6 +612,37 @@ POPULAR = [
 ]
 
 
+DIET_CONFLICT_PAIRS = (
+    ("Jain", "Vegan"),
+    ("Vegan", "Non-Vegetarian"),
+    ("Vegan", "Eggetarian"),
+    ("Jain", "Non-Vegetarian"),
+    ("Jain", "Eggetarian"),
+)
+_CONFLICT_DISPLAY_ORDER = ("Jain", "Vegan", "Non-Vegetarian", "Eggetarian")
+
+
+def detect_diet_conflicts(val):
+    """Return list of conflicting (a, b) food-type pairs from raw selected diets.
+    Conflict exists whenever (Vegan or Jain) is combined with (Non-Vegetarian or Eggetarian),
+    or whenever Jain and Vegan are both selected — regardless of order or Vegetarian."""
+    raw = set(_raw_diets(val))
+    return [(a, b) for (a, b) in DIET_CONFLICT_PAIRS if a in raw and b in raw]
+
+
+def format_diet_conflict_message(val):
+    """Format clear human-readable confirmation message listing all participating conflicting food types."""
+    pairs = detect_diet_conflicts(val)
+    if not pairs:
+        return ""
+    involved_set = {x for pair in pairs for x in pair}
+    ordered = [d for d in _CONFLICT_DISPLAY_ORDER if d in involved_set]
+    if len(ordered) == 2:
+        return f"{ordered[0]} and {ordered[1]} are both selected. Please confirm if you want to keep both."
+    lead = ", ".join(ordered[:-1])
+    return f"{lead} and {ordered[-1]} are selected. Please confirm if you want to keep these selected."
+
+
 def parse_diets(val):
     """Normalize single string, JSON list string, or list into valid DIETS list (Vegan includes Vegetarian)."""
     if isinstance(val, (list, tuple, set)):

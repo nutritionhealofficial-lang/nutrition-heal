@@ -62,12 +62,15 @@
           {% endfor %}
         </div>
         <div class="hint hidden" id="prefVeganNote" style="margin-top:.4rem;color:var(--g1);font-weight:600">{{ t('vegan_includes_veg') }}</div>
-        <div class="diet-conflict hidden" id="prefDietConflict">
+        <div class="diet-conflict hidden" id="prefDietConflict" role="alert">
           <div id="prefDietConflictMsg">{{ t('diet_conflict') }}</div>
-          <label class="row" style="gap:.45rem;margin-top:.35rem;font-weight:700;cursor:pointer">
-            <input type="checkbox" id="prefConflictAck" style="width:20px;height:20px;accent-color:#b45309">
-            <span>{{ t('confirm_both') }}</span>
-          </label>
+          <div class="row between wrapf" style="gap:.5rem;margin-top:.45rem;align-items:center">
+            <label class="row" style="gap:.45rem;font-weight:700;cursor:pointer">
+              <input type="checkbox" id="prefConflictAck" style="width:20px;height:20px;accent-color:#b45309">
+              <span>{{ t('confirm_both') }}</span>
+            </label>
+            <button type="button" class="btn btn-sm" id="prefConflictCancelBtn" style="background:rgba(180,83,9,.12);color:#92400e;border:1px solid rgba(180,83,9,.32);padding:.3rem .75rem;font-size:.82rem">Cancel Selection</button>
+          </div>
         </div>
       </div>
     </div>
@@ -124,47 +127,52 @@ $$('.opt').forEach(o=>{
 });
 
 const prefDiets = new Set({{ ((prefs.meal_type if prefs else []) or ['Vegetarian'])|tojson }});
-const _conflictMsgs = {
-  vegan: {{ t('diet_conflict')|tojson }},
-  jain: {{ t('diet_conflict_jain')|tojson }},
-  both: {{ t('diet_conflict_both')|tojson }}
-};
-let _lastPrefConflictKey = '';
-function getDietConflictKey(set){
-  if (!set.has('Non-Vegetarian')) return '';
-  const hasV = set.has('Vegan'), hasJ = set.has('Jain');
-  if (hasV && hasJ) return 'both';
-  if (hasV) return 'vegan';
-  if (hasJ) return 'jain';
-  return '';
-}
+let _lastAddedDiet = '';
+const prefConflictCtrl = $('#prefDietChips') && window.NHDietConflict ? window.NHDietConflict.bind({
+  boxEl: $('#prefDietConflict'),
+  msgEl: $('#prefDietConflictMsg'),
+  ackEl: $('#prefConflictAck'),
+  submitBtn: $('#next'),
+  getSelected: () => prefDiets
+}) : null;
 function syncPrefDiets(){
   if (!$('#prefDietChips')) return;
-  if (prefDiets.has('Vegan')) prefDiets.add('Vegetarian');
   $$('#prefDietChips .chip').forEach(c=>{
     const on = prefDiets.has(c.dataset.v);
     c.classList.toggle('sel', on);
     c.setAttribute('aria-checked', on ? 'true' : 'false');
   });
-  $('#prefVeganNote').classList.toggle('hidden', !prefDiets.has('Vegan'));
-  const conflictKey = getDietConflictKey(prefDiets);
-  $('#prefDietConflict').classList.toggle('hidden', !conflictKey);
-  if (conflictKey && $('#prefDietConflictMsg')) {
-    $('#prefDietConflictMsg').textContent = _conflictMsgs[conflictKey] || _conflictMsgs.vegan;
-  }
-  if (conflictKey !== _lastPrefConflictKey) {
-    $('#prefConflictAck').checked = false;
-    _lastPrefConflictKey = conflictKey;
-  }
+  if ($('#prefVeganNote')) $('#prefVeganNote').classList.toggle('hidden', !prefDiets.has('Vegan'));
+  if (prefConflictCtrl) prefConflictCtrl.sync();
 }
 if ($('#prefDietChips')) {
   $('#prefDietChips').onclick = e=>{
     const chip = e.target.closest('.chip'); if(!chip) return;
     const v = chip.dataset.v;
-    if (prefDiets.has(v)) prefDiets.delete(v); else prefDiets.add(v);
-    if (v === 'Vegan' && prefDiets.has('Vegan')) prefDiets.add('Vegetarian');
+    if (prefDiets.has(v)) {
+      prefDiets.delete(v);
+    } else {
+      prefDiets.add(v);
+      _lastAddedDiet = v;
+    }
     syncPrefDiets();
   };
+  if ($('#prefConflictCancelBtn')) {
+    $('#prefConflictCancelBtn').onclick = ()=>{
+      const st = prefConflictCtrl ? prefConflictCtrl.evaluate() : { hasConflict: false, pairs: [] };
+      if (!st.hasConflict) return;
+      if (_lastAddedDiet && prefDiets.has(_lastAddedDiet) && st.pairs.some(([a, b]) => a === _lastAddedDiet || b === _lastAddedDiet)) {
+        prefDiets.delete(_lastAddedDiet);
+      } else {
+        st.pairs.forEach(([a, b]) => {
+          if (prefDiets.size > 1 && prefDiets.has(b)) prefDiets.delete(b);
+          else if (prefDiets.size > 1 && prefDiets.has(a)) prefDiets.delete(a);
+        });
+      }
+      if (!prefDiets.size) prefDiets.add('Vegetarian');
+      syncPrefDiets();
+    };
+  }
   syncPrefDiets();
 }
 
@@ -181,12 +189,12 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
   let payload;
   if (key === 'prefs') {
     if (!prefDiets.size) { toast('Please choose at least one food type'); return; }
-    const conflictKey = getDietConflictKey(prefDiets);
-    if (conflictKey && !$('#prefConflictAck').checked) {
-      toast(_conflictMsgs[conflictKey] || _conflictMsgs.vegan);
+    const cst = prefConflictCtrl ? prefConflictCtrl.evaluate() : { hasConflict: false, message: '' };
+    if (cst.hasConflict && !$('#prefConflictAck').checked) {
+      toast(cst.message);
       return;
     }
-    const p={meal_type:[...prefDiets]};
+    const p={meal_type:[...prefDiets], conflict_confirmed: Boolean(cst.hasConflict && $('#prefConflictAck').checked)};
     $$('.chips:not(#prefDietChips)').forEach(g=>{
       const mob = $(`.mob-sel[data-k="${g.dataset.k}"]`);
       const activeChip = $('.chip.sel', g);
