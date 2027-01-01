@@ -98,7 +98,7 @@
           </div>
           <div class="hint hidden" id="veganNote" style="margin-top:.4rem;color:var(--g1);font-weight:600">{{ t('vegan_includes_veg') }}</div>
           <div class="diet-conflict hidden" id="dietConflictBox">
-            <div>{{ t('diet_conflict') }}</div>
+            <div id="dietConflictMsg">{{ t('diet_conflict') }}</div>
             <label class="row" style="gap:.45rem;margin-top:.4rem;font-weight:700;cursor:pointer">
               <input type="checkbox" id="dietConflictAck" style="width:20px;height:20px;accent-color:#b45309">
               <span>{{ t('confirm_both') }}</span>
@@ -199,6 +199,20 @@ if ($('#routineGrid')) {
 const selectedDiets = new Set({{ (p.diet or [])|tojson }});
 if (!selectedDiets.size) selectedDiets.add('Vegetarian');
 
+const _dietConflictMsgs = {
+  vegan: {{ t('diet_conflict')|tojson }},
+  jain: {{ t('diet_conflict_jain')|tojson }},
+  both: {{ t('diet_conflict_both')|tojson }}
+};
+let _lastDietConflictKey = '';
+function getDietConflictKey(set){
+  if (!set.has('Non-Vegetarian')) return '';
+  const hasV = set.has('Vegan'), hasJ = set.has('Jain');
+  if (hasV && hasJ) return 'both';
+  if (hasV) return 'vegan';
+  if (hasJ) return 'jain';
+  return '';
+}
 function syncDietChips(){
   if (selectedDiets.has('Vegan')) selectedDiets.add('Vegetarian');
   $$('#dietChips .chip').forEach(ch=>{
@@ -207,9 +221,15 @@ function syncDietChips(){
     ch.setAttribute('aria-checked', on ? 'true' : 'false');
   });
   $('#veganNote').classList.toggle('hidden', !selectedDiets.has('Vegan'));
-  const conflict = selectedDiets.has('Vegan') && selectedDiets.has('Non-Vegetarian');
-  $('#dietConflictBox').classList.toggle('hidden', !conflict);
-  if (!conflict) $('#dietConflictAck').checked = false;
+  const conflictKey = getDietConflictKey(selectedDiets);
+  $('#dietConflictBox').classList.toggle('hidden', !conflictKey);
+  if (conflictKey && $('#dietConflictMsg')) {
+    $('#dietConflictMsg').textContent = _dietConflictMsgs[conflictKey] || _dietConflictMsgs.vegan;
+  }
+  if (conflictKey !== _lastDietConflictKey) {
+    $('#dietConflictAck').checked = false;
+    _lastDietConflictKey = conflictKey;
+  }
 }
 $('#dietChips').onclick = e=>{
   const ch = e.target.closest('.chip'); if (!ch) return;
@@ -257,8 +277,9 @@ $('#next').onclick = ()=>busy($('#next'), async()=>{
   }
   if (step === 3) {
     if (!selectedDiets.size) { $('#err').textContent='Please choose at least one food type.'; return; }
-    if (selectedDiets.has('Vegan') && selectedDiets.has('Non-Vegetarian') && !$('#dietConflictAck').checked) {
-      $('#err').textContent = {{ t('diet_conflict')|tojson }};
+    const conflictKey = getDietConflictKey(selectedDiets);
+    if (conflictKey && !$('#dietConflictAck').checked) {
+      $('#err').textContent = _dietConflictMsgs[conflictKey] || _dietConflictMsgs.vegan;
       return;
     }
   }

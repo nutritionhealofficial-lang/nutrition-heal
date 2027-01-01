@@ -252,3 +252,21 @@ if (!window._nhGlobalDrawerBound) {
 </button>
 {% endif %}
 {%- endmacro %}
+
+
+{% macro cuisine_card(id, label, img, landmark=None, is_other=False, selected=False, extra_class='', data_v=None, data_others_slot=False) -%}
+<div class="opt nh-cu-card{{ ' sel' if selected else '' }}{{ (' ' ~ extra_class) if extra_class else '' }}" data-id="{{ id }}" data-v="{{ data_v if data_v is not none else id }}"{% if data_others_slot %} data-others-slot="1"{% endif %} tabindex="0" role="button" aria-pressed="{{ 'true' if selected else 'false' }}">
+  <span class="nh-sel-check" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  </span>
+  <div class="nh-cu-stage">
+    {% if landmark %}
+    <img class="nh-landmark" src="{{ landmark }}" alt="" aria-hidden="true" loading="eager">
+    {% elif data_others_slot %}
+    <img class="nh-landmark hidden" src="" alt="" aria-hidden="true" loading="eager">
+    {% endif %}
+    <img class="nh-food-img{{ ' nh-other-img' if is_other else '' }}" src="{{ img }}" alt="{{ label }}" loading="eager" decoding="async">
+  </div>
+  <div class="nh-opt-name">{{ label }}</div>
+</div>
+{%- endmacro %}

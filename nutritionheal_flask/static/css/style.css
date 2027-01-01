@@ -4196,3 +4196,332 @@ html.dark .nh-back-pill:hover{
   .nh-brand-word{font-size:1.02rem}
   .nh-brand-mark{height:26px;max-width:34px}
 }
+
+/* ============================================================================
+   Shared Finalized Cuisine Cards (Nutrition Gap-Filling + Select Your Cuisine Modal)
+   ============================================================================ */
+.nh-gap-cu-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.78rem;
+  width:100%;
+}
+.nh-cu-modal-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:.85rem;
+  width:100%;
+}
+
+.nh-gap-cu-grid .opt.nh-cu-card,
+.nh-cu-modal-grid .opt.nh-cu-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  background:#ffffff;
+  border:1.5px solid rgba(20,83,45,.1);
+  border-radius:16px;
+  padding:.62rem .55rem .68rem;
+  box-shadow:0 6px 18px rgba(15,35,23,.06);
+  cursor:pointer;
+  text-align:center;
+  transition:transform 180ms cubic-bezier(.22,.61,.36,1),
+             box-shadow 180ms ease,
+             border-color 180ms ease,
+             background-color 180ms ease;
+  user-select:none;
+  overflow:visible;
+  min-width:0;
+}
+html.dark .nh-gap-cu-grid .opt.nh-cu-card,
+html.dark .nh-cu-modal-grid .opt.nh-cu-card{
+  background:#13261b;
+  border-color:#244431;
+  box-shadow:0 8px 20px rgba(0,0,0,.3);
+}
+@media (hover: hover){
+  .nh-gap-cu-grid .opt.nh-cu-card:hover,
+  .nh-cu-modal-grid .opt.nh-cu-card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 12px 24px rgba(18,122,34,.12);
+    border-color:rgba(22,163,74,.42);
+  }
+  .nh-gap-cu-grid .opt.nh-cu-card:hover .nh-food-img,
+  .nh-cu-modal-grid .opt.nh-cu-card:hover .nh-food-img{
+    transform:scale(1.05);
+  }
+}
+.nh-gap-cu-grid .opt.nh-cu-card:focus-visible,
+.nh-cu-modal-grid .opt.nh-cu-card:focus-visible{
+  outline:3px solid rgba(22,163,74,.45);
+  outline-offset:2px;
+}
+.nh-gap-cu-grid .opt.nh-cu-card.sel,
+.nh-cu-modal-grid .opt.nh-cu-card.sel{
+  border:2px solid #188a1c;
+  background:linear-gradient(180deg,#f3fdf4 0%,#e2fae5 100%);
+  box-shadow:0 10px 22px rgba(24,138,28,.16);
+}
+html.dark .nh-gap-cu-grid .opt.nh-cu-card.sel,
+html.dark .nh-cu-modal-grid .opt.nh-cu-card.sel{
+  border-color:#22c55e;
+  background:linear-gradient(180deg,#163823 0%,#122d1c 100%);
+  box-shadow:0 10px 22px rgba(34,197,94,.22);
+}
+.nh-gap-cu-grid .opt.nh-cu-card.sel::after,
+.nh-cu-modal-grid .opt.nh-cu-card.sel::after{
+  content:none !important;
+  display:none !important;
+}
+.nh-gap-cu-grid .opt.sel .nh-sel-check,
+.nh-cu-modal-grid .opt.sel .nh-sel-check{
+  opacity:1;
+  transform:scale(1);
+}
+.nh-gap-cu-grid .nh-sel-check,
+.nh-cu-modal-grid .nh-sel-check{
+  width:24px;
+  height:24px;
+  top:-7px;
+  right:-7px;
+}
+
+/* Compact proportional stage inside Gap-Filling & Modal (40-50% landmark overlap behind food) */
+.nh-gap-cu-grid .nh-cu-stage{
+  width:100%;
+  max-width:176px;
+  height:88px;
+  margin:0 auto .22rem;
+  position:relative;
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-end;
+}
+.nh-gap-cu-grid .nh-landmark{
+  position:absolute;
+  left:0;
+  top:0;
+  width:64%;
+  max-width:none;
+  height:84%;
+  object-fit:contain;
+  object-position:left top;
+  z-index:1;
+}
+.nh-gap-cu-grid .nh-cu-stage .nh-food-img{
+  position:relative;
+  z-index:2;
+  width:68%;
+  max-width:none;
+  height:86%;
+  margin-left:auto;
+  margin-right:0;
+  object-fit:contain;
+  object-position:center bottom;
+}
+.nh-gap-cu-grid .nh-cu-stage .nh-food-img.nh-other-img{
+  margin:0 auto;
+  width:72%;
+  max-width:104px;
+  height:76%;
+}
+.nh-gap-cu-grid .nh-opt-name{
+  font-size:.86rem;
+  font-weight:700;
+  color:#111827;
+  line-height:1.25;
+}
+html.dark .nh-gap-cu-grid .nh-opt-name,
+html.dark .nh-cu-modal-grid .nh-opt-name{
+  color:#eef9f1;
+}
+
+.nh-cu-modal-grid .nh-cu-stage{
+  width:100%;
+  max-width:184px;
+  height:92px;
+  margin:0 auto .25rem;
+  position:relative;
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-end;
+}
+.nh-cu-modal-grid .nh-landmark{
+  position:absolute;
+  left:0;
+  top:0;
+  width:64%;
+  max-width:none;
+  height:84%;
+  object-fit:contain;
+  object-position:left top;
+  z-index:1;
+}
+.nh-cu-modal-grid .nh-cu-stage .nh-food-img{
+  position:relative;
+  z-index:2;
+  width:68%;
+  max-width:none;
+  height:86%;
+  margin-left:auto;
+  margin-right:0;
+  object-fit:contain;
+  object-position:center bottom;
+}
+.nh-cu-modal-grid .nh-cu-stage .nh-food-img.nh-other-img{
+  margin:0 auto;
+  width:72%;
+  max-width:110px;
+  height:78%;
+}
+.nh-cu-modal-grid .nh-opt-name{
+  font-size:.88rem;
+  font-weight:700;
+  color:#111827;
+  line-height:1.25;
+}
+
+/* Select Your Cuisine Modal */
+.nh-cu-modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:1200;
+  background:rgba(10,24,15,.55);
+  backdrop-filter:blur(4px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:1rem;
+}
+.nh-cu-modal-backdrop.hidden{display:none}
+.nh-cu-modal{
+  width:100%;
+  max-width:860px;
+  max-height:86vh;
+  background:linear-gradient(180deg,#f7fff8 0%,#eefaf0 100%);
+  border:1.5px solid rgba(20,83,45,.14);
+  border-radius:22px;
+  box-shadow:0 24px 60px rgba(8,25,14,.28);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+html.dark .nh-cu-modal{
+  background:linear-gradient(180deg,#0f2017 0%,#0b1711 100%);
+  border-color:#244431;
+  box-shadow:0 24px 64px rgba(0,0,0,.6);
+}
+.nh-cu-modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  padding:1rem 1.25rem .85rem;
+  border-bottom:1px solid rgba(20,83,45,.1);
+  background:rgba(255,255,255,.78);
+  flex-shrink:0;
+}
+html.dark .nh-cu-modal-head{
+  background:rgba(16,33,24,.92);
+  border-bottom-color:#1f3b2b;
+}
+.nh-cu-modal-title-wrap{
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  min-width:0;
+}
+.nh-cu-modal-ico{
+  width:38px;
+  height:38px;
+  border-radius:12px;
+  background:linear-gradient(135deg,#22a829,#15803d);
+  color:#ffffff;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  box-shadow:0 4px 12px rgba(21,128,61,.25);
+}
+.nh-cu-modal-head h2{
+  margin:0;
+  font-size:1.15rem;
+  font-weight:800;
+  color:#0f2417;
+  line-height:1.2;
+}
+html.dark .nh-cu-modal-head h2{color:#f0fdf4}
+.nh-cu-modal-head p{
+  margin:.15rem 0 0;
+  font-size:.8rem;
+}
+.nh-cu-modal-close{
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  border:1px solid rgba(20,83,45,.15);
+  background:#ffffff;
+  color:#1f2937;
+  font-size:1.35rem;
+  line-height:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:background-color 150ms ease, transform 150ms ease;
+}
+.nh-cu-modal-close:hover{background:#f0fdf4;transform:scale(1.05)}
+html.dark .nh-cu-modal-close{
+  background:#173022;
+  border-color:#2a4f39;
+  color:#e8f5ec;
+}
+html.dark .nh-cu-modal-close:hover{background:#1f3f2d}
+.nh-cu-modal-body{
+  padding:1.1rem 1.25rem 1.25rem;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+@media (max-width: 900px){
+  .nh-cu-modal-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+}
+@media (max-width: 768px){
+  #cu.nh-gap-cu-grid,
+  .nh-gap-cu-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:.68rem;
+  }
+  #cu.nh-gap-cu-grid .opt.nh-cu-card,
+  .nh-gap-cu-grid .opt.nh-cu-card{
+    padding:.58rem .48rem .64rem;
+    border-radius:15px;
+  }
+  .nh-gap-cu-grid .nh-cu-stage{max-width:148px;height:78px}
+  .nh-gap-cu-grid .nh-landmark{width:64%;max-width:none;height:84%}
+  .nh-gap-cu-grid .nh-cu-stage .nh-food-img{width:68%;max-width:none;height:86%}
+  .nh-gap-cu-grid .nh-cu-stage .nh-food-img.nh-other-img{width:70%;max-width:92px;height:76%}
+  .nh-gap-cu-grid .nh-opt-name{font-size:.82rem}
+
+  .nh-cu-modal-backdrop{padding:.6rem}
+  .nh-cu-modal{max-height:88vh;border-radius:18px}
+  .nh-cu-modal-head{padding:.8rem .95rem .72rem}
+  .nh-cu-modal-head h2{font-size:1.02rem}
+  .nh-cu-modal-body{padding:.85rem .85rem 1rem}
+  .nh-cu-modal-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.65rem;
+  }
+  .nh-cu-modal-grid .opt.nh-cu-card{
+    padding:.58rem .46rem .64rem;
+    border-radius:14px;
+  }
+  .nh-cu-modal-grid .nh-cu-stage{max-width:152px;height:80px}
+  .nh-cu-modal-grid .nh-landmark{width:64%;max-width:none;height:84%}
+  .nh-cu-modal-grid .nh-cu-stage .nh-food-img{width:68%;max-width:none;height:86%}
+  .nh-cu-modal-grid .nh-cu-stage .nh-food-img.nh-other-img{width:70%;max-width:96px;height:76%}
+  .nh-cu-modal-grid .nh-opt-name{font-size:.82rem}
+}

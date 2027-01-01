@@ -429,6 +429,23 @@ def _edit_dist_le2(a, b):
     return prev[lb]
 
 
+_PAREN_RE = re.compile(r"\([^)]*\)")
+_PURE_PLAIN_MODS = frozenset({
+    "plain", "steamed", "boiled", "cooked", "white", "simple", "fresh", "raw",
+    "whole", "wheat", "regular", "classic", "basic", "homestyle", "homemade",
+    "home", "style", "dry", "soft", "thin", "small", "medium", "large", "unsweetened",
+})
+_DERIVATIVE_HEADS = frozenset({
+    "kheer", "payasam", "halwa", "ladoo", "laddu", "barfi", "burfi", "burfee",
+    "bhakri", "roti", "paratha", "puri", "poori", "papad", "chivda", "sev",
+    "biscuit", "cake", "cookie", "ice", "cream", "shake", "smoothie", "soup",
+    "gruel", "kanji", "pej", "porridge", "dhokli", "pakora", "bhajji", "vada",
+    "cutlet", "tikki", "sandwich", "burger", "pizza", "roll", "wrap", "noodles",
+    "pasta", "chutney", "pickle", "achar", "jam", "syrup", "candy", "toffee",
+    "mithai", "sweet", "dessert", "flour", "atta", "pav", "bhaji", "pancake",
+})
+
+
 def prepare_food_index(foods):
     """Attach localized names and precomputed search keys to every food dict."""
     for f in foods:
@@ -438,6 +455,7 @@ def prepare_food_index(foods):
             f.setdefault("name_mr", mr)
             f.setdefault("name_gu", gu)
         en = norm_text(f["name"])
+        base_en = norm_text(_PAREN_RE.sub(" ", f["name"])) or en
         comp = en.replace(" ", "")
         phon = phonetic_key(f["name"])
         pcomp = phon.replace(" ", "")
@@ -448,6 +466,8 @@ def prepare_food_index(foods):
                 syn_tokens.extend(CULINARY_SYNONYMS[w].split())
         f["_idx"] = {
             "en": en,
+            "base_en": base_en,
+            "base_words": base_en.split(),
             "comp": comp,
             "words": en.split(),
             "phon": phon,
@@ -461,23 +481,79 @@ def prepare_food_index(foods):
 
 def _match_score(f, q_raw, q_en, q_comp, q_phon, q_pcomp, q_words, q_pwords, q_syn_words, q_tris):
     idx = f["_idx"]
-    en, comp, phon, pcomp = idx["en"], idx["comp"], idx["phon"], idx["pcomp"]
+    en, base_en = idx["en"], idx.get("base_en") or idx["en"]
+    base_words = idx.get("base_words") or idx["words"]
+    comp, phon, pcomp = idx["comp"], idx["phon"], idx["pcomp"]
+    words = idx["words"]
 
-    # 1. Exact or prefix match in English or localized script
-    if q_en and (en == q_en or comp == q_comp):
+    # 1. Exact full-name or exact base-name match (ignoring parenthetical alias like "(cottage cheese)")
+    if q_en and (en == q_en or comp == q_comp or base_en == q_en):
         return 1000
+
+    # 1b. Plain / staple equivalent where query matches base_words and all other words are pure plain modifiers
+    # e.g., "Plain rice (bhat)", "Steamed rice", "Boiled egg (whole, hen)", "Whole wheat roti (chapati/phulka)",
+    #       "Poha (flattened rice), cooked", "Plain dosa"
+    if q_words and base_words:
+        n_q = len(q_words)
+        n_b = len(base_words)
+        # Check if q_words appears as a contiguous slice in base_words
+        pos = -1
+        for i in range(n_b - n_q + 1):
+            if base_words[i:i + n_q] == q_words:
+                pos = i
+                break
+        if pos != -1:
+            other_words = base_words[:pos] + base_words[pos + n_q:]
+            if other_words and all(w in _PURE_PLAIN_MODS for w in other_words):
+                # Slight preference for "plain"/"steamed"/"boiled" before longer multi-modifier plain names
+                return max(970, 990 - (len(other_words) - 1) * 6)
+            # Localized script match check before non-plain preparations
+            if q_raw and q_raw in idx["loc"]:
+                return 960
+            head_word = base_words[-1]
+            # Head-noun match: dish IS a preparation of the queried food (e.g. "Jeera rice", "Lemon rice", "Palak dal", "Kanda poha")
+            if pos + n_q == n_b:
+                return max(905, 945 - len(other_words) * 8)
+            # Prefix word match where head noun is NOT a different derivative dish (e.g. "Dal fry", "Egg bhurji", "Tea with milk")
+            if pos == 0:
+                if head_word in _DERIVATIVE_HEADS and head_word not in q_words:
+                    return max(800, 825 - len(other_words) * 4)
+                return max(870, 905 - len(other_words) * 6)
+            # Mid-phrase word-boundary match
+            if head_word in _DERIVATIVE_HEADS and head_word not in q_words:
+                return max(790, 815 - len(other_words) * 4)
+            return max(835, 860 - len(other_words) * 5)
+
+    # 1c. Localized script match (Hindi / Marathi / Gujarati)
     if q_raw and q_raw in idx["loc"]:
         return 960
+
+    # 1d. Parenthetical / full-name word-boundary match (e.g. "bhat" in "Plain rice (bhat)")
+    if q_words and words:
+        n_q = len(q_words)
+        for i in range(len(words) - n_q + 1):
+            if words[i:i + n_q] == q_words:
+                return 855
+
+    # 1e. Prefix of a longer word (e.g. "paneer" -> "paneer...", but avoid short 3-letter noise like "dal" -> "dalimbi")
     if q_en and (en.startswith(q_en) or comp.startswith(q_comp)):
-        return 900
-    if q_en and (f" {q_en}" in en or (len(q_comp) >= 4 and q_comp in comp)):
-        return 840
-    if q_en and q_en in en:
-        return 780
+        return 830 if len(q_en) >= 4 else 720
+    if q_en and (f" {q_en}" in en or (len(q_comp) >= 5 and q_comp in comp)):
+        return 790
+    if q_en and len(q_en) >= 5 and q_en in en:
+        return 765
 
     # 2. Cross-language culinary synonym match (e.g. chaha -> Tea, bhaat -> Rice, batata -> Potato)
     if q_syn_words:
-        if q_syn_words & set(idx["words"]):
+        if q_syn_words & set(base_words):
+            # Prefer plain/head-noun matches for synonyms too (e.g. "bhaat" -> "Plain rice (bhat)")
+            if base_words and base_words[-1] in q_syn_words:
+                other = base_words[:-1]
+                if not other or all(w in _PURE_PLAIN_MODS for w in other):
+                    return 950
+                return 860
+            return 780
+        if q_syn_words & set(words):
             return 760
         if q_syn_words & idx["syn"]:
             return 750
@@ -489,7 +565,7 @@ def _match_score(f, q_raw, q_en, q_comp, q_phon, q_pcomp, q_words, q_pwords, q_s
         return 710
     if q_pwords and all(any(pw == fw or (len(pw) >= 3 and fw.startswith(pw)) for fw in idx["pwords"]) for pw in q_pwords):
         return 690
-    if q_pcomp and len(q_pcomp) >= 3 and (q_pcomp in pcomp or q_phon in phon):
+    if q_pcomp and len(q_pcomp) >= 4 and (q_pcomp in pcomp or q_phon in phon):
         return 660
 
     # 4. Typo-tolerant word edit distance & trigram similarity
@@ -531,7 +607,7 @@ def _match_score(f, q_raw, q_en, q_comp, q_phon, q_pcomp, q_words, q_pwords, q_s
 
 
 def search_foods(foods, query, pref_cuisine="", diet_pref="", allergies="", diet_only=False):
-    """Search ALL dishes with preferred-cuisine ranking first, typo tolerance, and 5 closest suggestions on miss."""
+    """Search ALL dishes prioritizing food-name relevance with bounded cuisine preference, typo tolerance, and 5 suggestions on miss."""
     q_orig = (query or "").strip()
     q_lat = script_to_latin(q_orig)
     q_en = norm_text(q_lat or q_orig)
@@ -559,12 +635,15 @@ def search_foods(foods, query, pref_cuisine="", diet_pref="", allergies="", diet
     for f in foods:
         sc = _match_score(f, q_raw_low, q_en, q_comp, q_phon, q_pcomp, q_words, q_pwords, q_syn_words, q_tris)
         if sc >= 460:
-            pref_rank = 0 if is_pref(f) else 1
-            scored.append((pref_rank, -sc, len(f["name"]), f))
+            pref = is_pref(f)
+            # Bounded cuisine boost (+25): breaks ties between equally relevant matches
+            # without ever overriding a substantially stronger food-name match.
+            eff = sc + (25 if pref else 0)
+            scored.append((-eff, -sc, 0 if pref else 1, len(f["name"]), f))
 
     if scored:
-        scored.sort(key=lambda x: (x[0], x[1], x[2]))
-        return [x[3] for x in scored], []
+        scored.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
+        return [x[4] for x in scored], []
 
     # No confident match: compute top 5 closest suggestions across full dataset
     sugg = []

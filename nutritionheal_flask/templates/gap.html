@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import flowhead, guest_save_btn with context %}
+{% from "_macros.html" import flowhead, guest_save_btn, cuisine_card with context %}
 {% block title %}Personalize Your Meal Suggestion - NutritionHeal{% endblock %}
 {% block body_class %}bg-sky{% endblock %}
 {% block body %}
@@ -52,15 +52,17 @@
       <div>
         <b><span class="pill" style="padding:.15rem .55rem;margin-right:.4rem">1</span> Choose a Cuisine</b>
         <div class="mut" style="font-size:.82rem;margin-top:.2rem">Pick a cuisine or food style you'd like for your next meal.</div>
-        <div class="opts-4 mt" id="cu" style="grid-template-columns:repeat(3,1fr)">
-          {% for g in groups %}
-          <div class="opt {{ 'sel' if g == sel }}" data-v="{{ g }}" tabindex="0" role="button">
-            <div class="opt-media" style="width:78px;height:56px">
-              <img src="{{ cuisine_img(g) }}" alt="{{ g }}">
-            </div>
-            <div style="font-size:.86rem">{{ g }}</div>
-          </div>
+        {% set primary_five = ['Maharashtrian', 'South Indian', 'North Indian', 'Indian Street Food', 'Chinese'] %}
+        {% set custom_sel = sel if sel not in primary_five and sel != 'Others' else '' %}
+        <div class="nh-gap-cu-grid mt" id="cu">
+          {% for g in primary_five %}
+            {{ cuisine_card(id=g, label=g, img=cuisine_img(g), landmark=cuisine_landmark(g), is_other=False, selected=(g == sel), data_v=g) }}
           {% endfor %}
+          {% if custom_sel %}
+            {{ cuisine_card(id=custom_sel, label=custom_sel, img=cuisine_img(custom_sel), landmark=cuisine_landmark(custom_sel), is_other=(custom_sel in ('Other', 'Others')), selected=True, data_v=custom_sel, data_others_slot=True) }}
+          {% else %}
+            {{ cuisine_card(id='Others', label='Others', img=cuisine_img('Others'), landmark=None, is_other=True, selected=('Others' == sel), data_v='Others', data_others_slot=True) }}
+          {% endif %}
         </div>
       </div>
 
@@ -89,21 +91,188 @@
       {{ guest_save_btn() }}
     </div>
   </div>
+
+  <div class="nh-cu-modal-backdrop hidden" id="cuModal" role="dialog" aria-modal="true" aria-labelledby="cuModalTitle">
+    <div class="nh-cu-modal">
+      <div class="nh-cu-modal-head">
+        <div class="nh-cu-modal-title-wrap">
+          <span class="nh-cu-modal-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+          </span>
+          <div>
+            <h2 id="cuModalTitle">{{ t('select_your_cuisine') }}</h2>
+            <p class="mut">Choose any regional cuisine supported by NutritionHeal.</p>
+          </div>
+        </div>
+        <button type="button" class="nh-cu-modal-close" id="cuModalClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="nh-cu-modal-body">
+        <div class="nh-cu-modal-grid" id="cuModalGrid">
+          {% for c in all_cuisines %}
+            {{ cuisine_card(id=c.id, label=c.label, img=c.img, landmark=c.landmark, is_other=c.is_other, selected=(c.id == sel), data_v=c.id) }}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
   {% endif %}
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
-function sel(box){ if(!box) return; $$('.opt',box).forEach(o=>o.onclick=()=>{ $$('.opt',box).forEach(x=>x.classList.remove('sel')); o.classList.add('sel'); }); }
-sel($('#cu')); sel($('#bu'));
-if($('#show')){
-  const mt = {{ (meal_time or '')|tojson }}, day = {{ (day or '')|tojson }};
-  $('#show').onclick = ()=>{
-    const qs = new URLSearchParams({cuisine: $('#cu .sel').dataset.v, budget: $('#bu .sel').dataset.v});
-    if (mt) qs.set('meal_time', mt);
-    if (day) qs.set('day', day);
-    location = '/analysis/recommendations?' + qs.toString();
+(function(){
+  const cuBox = $('#cu');
+  const buBox = $('#bu');
+  const modal = $('#cuModal');
+  const modalGrid = $('#cuModalGrid');
+  const modalClose = $('#cuModalClose');
+  const othersImg = {{ cuisine_img('Others')|tojson }};
+  const primaryFive = ['Maharashtrian', 'South Indian', 'North Indian', 'Indian Street Food', 'Chinese'];
+  const allMeta = {};
+  {% for c in all_cuisines or [] %}
+  allMeta[{{ c.id|tojson }}] = {
+    id: {{ c.id|tojson }},
+    label: {{ c.label|tojson }},
+    img: {{ c.img|tojson }},
+    landmark: {{ (c.landmark or '')|tojson }},
+    isOther: {{ 'true' if c.is_other else 'false' }}
   };
-}
+  {% endfor %}
+
+  function setSelectedCard(box, target){
+    if (!box || !target) return;
+    $$('.opt', box).forEach(x => {
+      x.classList.remove('sel');
+      x.setAttribute('aria-pressed', 'false');
+    });
+    target.classList.add('sel');
+    target.setAttribute('aria-pressed', 'true');
+  }
+
+  function resetOthersSlot(){
+    const slot = cuBox && $('[data-others-slot="1"]', cuBox);
+    if (!slot) return;
+    slot.dataset.id = 'Others';
+    slot.dataset.v = 'Others';
+    const lm = $('.nh-landmark', slot);
+    const fi = $('.nh-food-img', slot);
+    const nm = $('.nh-opt-name', slot);
+    if (lm) { lm.src = ''; lm.classList.add('hidden'); }
+    if (fi) { fi.src = othersImg; fi.alt = 'Others'; fi.classList.add('nh-other-img'); }
+    if (nm) { nm.textContent = 'Others'; }
+  }
+
+  function applyCuisineChoice(id){
+    if (!cuBox || !allMeta[id]) return;
+    const info = allMeta[id];
+    const primaryCard = primaryFive.includes(id) ? $$( '.opt', cuBox ).find(c => !c.dataset.othersSlot && c.dataset.v === id) : null;
+    if (primaryCard) {
+      resetOthersSlot();
+      setSelectedCard(cuBox, primaryCard);
+    } else {
+      const slot = $('[data-others-slot="1"]', cuBox);
+      if (slot) {
+        slot.dataset.id = info.id;
+        slot.dataset.v = info.id;
+        const lm = $('.nh-landmark', slot);
+        const fi = $('.nh-food-img', slot);
+        const nm = $('.nh-opt-name', slot);
+        if (lm) {
+          if (info.landmark) { lm.src = info.landmark; lm.classList.remove('hidden'); }
+          else { lm.src = ''; lm.classList.add('hidden'); }
+        }
+        if (fi) {
+          fi.src = info.img;
+          fi.alt = info.label;
+          fi.classList.toggle('nh-other-img', !!info.isOther);
+        }
+        if (nm) { nm.textContent = info.label; }
+        setSelectedCard(cuBox, slot);
+      }
+    }
+    syncModalSelection();
+  }
+
+  function syncModalSelection(){
+    if (!modalGrid || !cuBox) return;
+    const cur = ($('.opt.sel', cuBox) || {}).dataset ? $('.opt.sel', cuBox).dataset.v : '';
+    $$('.opt', modalGrid).forEach(card => {
+      const on = card.dataset.v === cur;
+      card.classList.toggle('sel', on);
+      card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function openCuisineModal(){
+    if (!modal) return;
+    syncModalSelection();
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    const selCard = $('.opt.sel', modalGrid) || $('.opt', modalGrid);
+    if (selCard) setTimeout(() => selCard.focus(), 40);
+  }
+
+  function closeCuisineModal(){
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  if (cuBox) {
+    $$('.opt', cuBox).forEach(o => {
+      const activate = () => {
+        if (o.dataset.othersSlot === '1') {
+          openCuisineModal();
+        } else {
+          setSelectedCard(cuBox, o);
+        }
+      };
+      o.onclick = activate;
+      o.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } };
+    });
+  }
+
+  if (modalGrid) {
+    $$('.opt', modalGrid).forEach(o => {
+      const pick = () => {
+        applyCuisineChoice(o.dataset.v);
+        closeCuisineModal();
+      };
+      o.onclick = pick;
+      o.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+    });
+  }
+
+  if (modalClose) modalClose.onclick = closeCuisineModal;
+  if (modal) {
+    modal.onclick = e => { if (e.target === modal) closeCuisineModal(); };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeCuisineModal();
+    });
+  }
+
+  if (buBox) {
+    $$('.opt', buBox).forEach(o => {
+      const pick = () => setSelectedCard(buBox, o);
+      o.onclick = pick;
+      o.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+    });
+  }
+
+  if ($('#show')) {
+    const mt = {{ (meal_time or '')|tojson }}, day = {{ (day or '')|tojson }};
+    $('#show').onclick = () => {
+      const cuSel = $('#cu .sel');
+      const buSel = $('#bu .sel');
+      const qs = new URLSearchParams({
+        cuisine: cuSel ? cuSel.dataset.v : 'Maharashtrian',
+        budget: buSel ? buSel.dataset.v : 'budget'
+      });
+      if (mt) qs.set('meal_time', mt);
+      if (day) qs.set('day', day);
+      location = '/analysis/recommendations?' + qs.toString();
+    };
+  }
+})();
 </script>
 {% endblock %}
